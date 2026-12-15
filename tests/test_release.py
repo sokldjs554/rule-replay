@@ -11,8 +11,27 @@ from rule_replay.release import evidence, service
 URL = "/v1/releases"
 
 
+def review_pair(client):
+    sheet = client.post("/v1/reviews").json()
+    for seat in ("a", "b"):
+        ballot = client.post(
+            f"/v1/reviews/{sheet['id']}/seats/{seat}/T01",
+            json={
+                "target": sheet["target"],
+                "clause": "standard",
+                "note": "경과 규정이 없어 담당자에게 확인합니다.",
+                "old": "거절",
+                "new": "검토",
+            },
+        )
+        assert ballot.status_code == 201, ballot.text
+    return sheet["id"]
+
+
 def start(client, fault="none", case="R10"):
-    response = client.post(URL, json={"case_id": case, "fault": fault})
+    response = client.post(
+        URL, json={"case_id": case, "fault": fault, "review_id": review_pair(client)}
+    )
     assert response.status_code == 201, response.text
     return response.json()
 

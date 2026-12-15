@@ -18,6 +18,7 @@ from rule_replay.models import AnalyzeRequest, Comparison, Workspace
 from rule_replay.policy.analysis import compare
 from rule_replay.policy.document import parse
 from rule_replay.release.service import routes as release_routes
+from rule_replay.reviews.rounds import routes as review_routes
 
 
 def create_app(engine: Engine | None = None) -> FastAPI:
@@ -32,9 +33,17 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     api = FastAPI(title="Rule Replay", version="0.1.0", lifespan=lifespan)
 
     api.include_router(release_routes(database))
+    api.include_router(review_routes(database))
 
     @api.exception_handler(RequestValidationError)
     async def invalid(_request: Request, _err: RequestValidationError):
+        if _request.url.path.startswith("/v1/reviews"):
+            return JSONResponse(
+                status_code=422,
+                content={
+                    "detail": "검토 역할과 근거를 확인하세요. 의견은 개인정보 없이 한글로 작성해 주세요."
+                },
+            )
         if _request.url.path == "/v1/checks/error-review":
             return JSONResponse(
                 status_code=422, content={"detail": "검토 결과와 교체 실험 값을 확인하세요."}

@@ -240,7 +240,7 @@ function Traffic({ release: r }: { release: Release }) {
   );
 }
 
-export function Releases() {
+export function Releases({ review }: { review: () => void }) {
   const [fault, setFault] = useState<Fault>("wrong_clause");
   const [release, setRelease] = useState<Release>();
   const [error, setError] = useState("");
@@ -275,7 +275,7 @@ export function Releases() {
   const active = last === "canary";
   const rolled = last === "rollback";
   const decision = r?.decision;
-  const canReview =
+  const eligible =
     r &&
     !active &&
     !rolled &&
@@ -285,6 +285,7 @@ export function Releases() {
     decision?.reasons.every((k) =>
       ["approval", "policy", "expired"].includes(k),
     );
+  const canReview = eligible && r.evidence.review_confirmed;
   const canPromote =
     !rolled &&
     !active &&
@@ -367,6 +368,9 @@ export function Releases() {
                       : describe(r.decision.reasons)}
             </p>
           </div>
+          {eligible && !canReview && (
+            <button onClick={review}>정책 검토함 열기</button>
+          )}
           {canReview && (
             <button disabled={busy} onClick={() => open("approve")}>
               <ShieldCheck />
@@ -399,6 +403,18 @@ export function Releases() {
           ))}
         </ol>
       </section>
+      {r && !rolled && (
+        <p className="rel-review-note">
+          {r.evidence.review_id
+            ? "검토 회차 " + r.evidence.review_id.slice(0, 8) + " · "
+            : ""}
+          {r.stale
+            ? "검토 대상이 바뀌었습니다. 새 검증을 실행하세요."
+            : r.evidence.review_confirmed
+              ? "T01 수동 검토 유지에 합의했습니다."
+              : "T01의 두 판정과 추가 검토한 배포 사례가 정답표와 일치해야 합니다. 검토 후 새 검증을 실행하세요."}
+        </p>
+      )}
       {r && (
         <div className="rel-grid" key={r.id + r.revision}>
           <EvidenceList release={r} />

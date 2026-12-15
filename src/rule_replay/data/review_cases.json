@@ -1,0 +1,394 @@
+[
+  {
+    "id": "D01",
+    "family": "D01",
+    "title": "자정 직후 신청",
+    "product": "general",
+    "intent": "return",
+    "references": [
+      "standard"
+    ],
+    "question": "어제 밤에 주문한 노트가 방금 도착했는데 반품할게요.",
+    "purchase": "2026-12-04T23:58:00+09:00",
+    "receipt": "2026-12-05T00:00:00+09:00",
+    "requested": "2026-12-05T00:00:01+09:00"
+  },
+  {
+    "id": "D02",
+    "family": "D02",
+    "title": "주말 포함",
+    "product": "general",
+    "intent": "return",
+    "references": [
+      "standard"
+    ],
+    "question": "지난 토요일에 산 장갑을 오늘 돌려보내도 될까요?",
+    "purchase": "2026-12-05T08:00:00+09:00",
+    "receipt": "2026-12-07T08:00:00+09:00",
+    "requested": "2026-12-11T08:00:00+09:00"
+  },
+  {
+    "id": "D03",
+    "family": "D03",
+    "title": "구매일 자정",
+    "product": "general",
+    "intent": "return",
+    "references": [
+      "standard"
+    ],
+    "question": "구매한 지 일주일 되는 날 저녁이에요. 전기포트 반품이 되나요?",
+    "purchase": "2026-12-01T00:00:00+09:00",
+    "receipt": "2026-12-03T00:00:00+09:00",
+    "requested": "2026-12-08T23:59:59+09:00"
+  },
+  {
+    "id": "D04",
+    "family": "D04",
+    "title": "날짜 변경 직후",
+    "product": "general",
+    "intent": "return",
+    "references": [
+      "standard"
+    ],
+    "question": "저녁 늦게 결제한 책상 매트 반품을 신청합니다.",
+    "purchase": "2026-12-03T23:59:59+09:00",
+    "receipt": "2026-12-04T23:59:59+09:00",
+    "requested": "2026-12-11T00:00:00+09:00"
+  },
+  {
+    "id": "D05",
+    "family": "D05",
+    "title": "수령 지연",
+    "product": "general",
+    "intent": "return",
+    "references": [
+      "standard"
+    ],
+    "question": "배송이 오래 걸려 방금 받은 신발이에요. 반품하고 싶습니다.",
+    "purchase": "2026-12-07T12:00:00+09:00",
+    "receipt": "2026-12-16T12:00:00+09:00",
+    "requested": "2026-12-16T12:00:00+09:00"
+  },
+  {
+    "id": "D06",
+    "family": "D06",
+    "title": "배송일 기준 문의",
+    "product": "general",
+    "intent": "return",
+    "references": [
+      "standard"
+    ],
+    "question": "시계를 받은 지는 이틀인데 반품 기한이 지났을까요?",
+    "purchase": "2026-12-10T13:00:00+09:00",
+    "receipt": "2026-12-21T13:00:00+09:00",
+    "requested": "2026-12-23T13:00:00+09:00"
+  },
+  {
+    "id": "D07",
+    "family": "D07",
+    "title": "연말 구매",
+    "product": "general",
+    "intent": "return",
+    "references": [
+      "standard"
+    ],
+    "question": "연말에 결제한 스탠드 조명을 새해에 돌려보낼 수 있나요?",
+    "purchase": "2026-12-25T16:30:00+09:00",
+    "receipt": "2026-12-26T16:30:00+09:00",
+    "requested": "2027-01-05T16:30:00+09:00"
+  },
+  {
+    "id": "D08",
+    "family": "D08",
+    "title": "연초 신청",
+    "product": "general",
+    "intent": "return",
+    "references": [
+      "standard"
+    ],
+    "question": "12월에 산 머플러를 오늘 반품하고 싶어요.",
+    "purchase": "2026-12-21T00:00:00+09:00",
+    "receipt": "2026-12-24T00:00:00+09:00",
+    "requested": "2027-01-04T23:59:59+09:00"
+  },
+  {
+    "id": "D09",
+    "family": "D09",
+    "title": "새벽 접수",
+    "product": "general",
+    "intent": "return",
+    "references": [
+      "standard"
+    ],
+    "question": "지난달 말 휴대폰 케이스를 샀습니다. 반품 신청할게요.",
+    "purchase": "2026-12-29T23:59:59+09:00",
+    "receipt": "2027-01-01T23:59:59+09:00",
+    "requested": "2027-01-13T00:00:00+09:00"
+  },
+  {
+    "id": "D10",
+    "family": "D10",
+    "title": "장기 배송",
+    "product": "general",
+    "intent": "return",
+    "references": [
+      "standard"
+    ],
+    "question": "어제 배송된 수납장이 마음에 들지 않아요. 돌려보내려 합니다.",
+    "purchase": "2026-12-12T09:00:00+09:00",
+    "receipt": "2027-01-01T09:00:00+09:00",
+    "requested": "2027-01-02T09:00:00+09:00"
+  },
+  {
+    "id": "D11",
+    "family": "D11",
+    "title": "시행 직후 구매",
+    "product": "general",
+    "intent": "return",
+    "references": [
+      "standard"
+    ],
+    "question": "새 기준이 시작된 날 새벽 주문한 가습기를 반품할게요.",
+    "purchase": "2026-12-01T00:00:01+09:00",
+    "receipt": "2026-12-02T00:00:01+09:00",
+    "requested": "2026-12-09T00:00:01+09:00"
+  },
+  {
+    "id": "D12",
+    "family": "D12",
+    "title": "매장 즉시 수령",
+    "product": "general",
+    "intent": "return",
+    "references": [
+      "standard"
+    ],
+    "question": "오늘 매장에서 결제하고 가져온 파우치 반품 가능한가요?",
+    "purchase": "2026-12-11T18:30:00+09:00",
+    "receipt": "2026-12-11T18:30:00+09:00",
+    "requested": "2026-12-11T19:30:00+09:00"
+  },
+  {
+    "id": "P01",
+    "family": "P01",
+    "title": "시행일 신청",
+    "product": "general",
+    "intent": "return",
+    "references": [
+      "standard"
+    ],
+    "question": "어제 산 일기장을 오늘 반품할 수 있을까요?",
+    "purchase": "2026-11-30T18:00:00+09:00",
+    "receipt": "2026-11-30T23:00:00+09:00",
+    "requested": "2026-12-01T00:00:00+09:00"
+  },
+  {
+    "id": "P02",
+    "family": "P02",
+    "title": "시행일 배송",
+    "product": "general",
+    "intent": "return",
+    "references": [
+      "standard"
+    ],
+    "question": "지난달 주문한 블록이 오늘 왔는데 반품되나요?",
+    "purchase": "2026-11-23T10:00:00+09:00",
+    "receipt": "2026-12-01T10:00:00+09:00",
+    "requested": "2026-12-01T10:05:00+09:00"
+  },
+  {
+    "id": "P03",
+    "family": "P03",
+    "title": "시행 전 접수",
+    "product": "general",
+    "intent": "return",
+    "references": [
+      "standard"
+    ],
+    "question": "정책이 바뀌기 전에 러그 반품을 접수하려고 해요.",
+    "purchase": "2026-11-21T09:00:00+09:00",
+    "receipt": "2026-11-22T09:00:00+09:00",
+    "requested": "2026-11-30T09:00:00+09:00"
+  },
+  {
+    "id": "P04",
+    "family": "P04",
+    "title": "시행일 경계",
+    "product": "general",
+    "intent": "return",
+    "references": [
+      "standard"
+    ],
+    "question": "전에 주문한 커튼도 기한이 연장되는지 궁금합니다.",
+    "purchase": "2026-11-17T00:00:00+09:00",
+    "receipt": "2026-11-20T00:00:00+09:00",
+    "requested": "2026-12-01T00:00:00+09:00"
+  },
+  {
+    "id": "P05",
+    "family": "P05",
+    "title": "장기 보관",
+    "product": "general",
+    "intent": "return",
+    "references": [
+      "standard"
+    ],
+    "question": "한 달 전 구입한 보조배터리도 바뀐 규정으로 반품할 수 있나요?",
+    "purchase": "2026-11-05T14:00:00+09:00",
+    "receipt": "2026-11-06T14:00:00+09:00",
+    "requested": "2026-12-05T14:00:00+09:00"
+  },
+  {
+    "id": "P06",
+    "family": "P06",
+    "title": "시행 직전 구매",
+    "product": "general",
+    "intent": "return",
+    "references": [
+      "standard"
+    ],
+    "question": "어젯밤 결제했어요. 바뀐 반품 규정이 적용되나요?",
+    "purchase": "2026-11-30T23:59:59+09:00",
+    "receipt": "2026-12-01T07:59:59+09:00",
+    "requested": "2026-12-01T08:09:59+09:00"
+  },
+  {
+    "id": "H01",
+    "family": "H01",
+    "title": "수령 직후",
+    "product": "fresh",
+    "intent": "return",
+    "references": [
+      "fresh"
+    ],
+    "question": "달걀이 깨진 채 도착했습니다. 바로 반품해 주세요.",
+    "purchase": "2026-12-08T12:00:00+09:00",
+    "receipt": "2026-12-09T12:00:00+09:00",
+    "requested": "2026-12-09T12:00:00+09:00"
+  },
+  {
+    "id": "H02",
+    "family": "H02",
+    "title": "야간 배송",
+    "product": "fresh",
+    "intent": "return",
+    "references": [
+      "fresh"
+    ],
+    "question": "우유가 상해서 자정 전에 반품 신청합니다.",
+    "purchase": "2026-12-09T12:00:00+09:00",
+    "receipt": "2026-12-10T00:00:00+09:00",
+    "requested": "2026-12-10T23:59:59+09:00"
+  },
+  {
+    "id": "H03",
+    "family": "H03",
+    "title": "접수 마감 직전",
+    "product": "fresh",
+    "intent": "return",
+    "references": [
+      "fresh"
+    ],
+    "question": "수령한 딸기에서 곰팡이를 발견했습니다. 회수해 주세요.",
+    "purchase": "2026-12-14T14:00:00+09:00",
+    "receipt": "2026-12-15T14:00:00+09:00",
+    "requested": "2026-12-17T13:59:59+09:00"
+  },
+  {
+    "id": "H04",
+    "family": "H04",
+    "title": "접수 시각 확인",
+    "product": "fresh",
+    "intent": "return",
+    "references": [
+      "fresh"
+    ],
+    "question": "포도 상태가 좋지 않습니다. 지금도 반품 가능한지 확인해 주세요.",
+    "purchase": "2026-12-17T09:00:00+09:00",
+    "receipt": "2026-12-18T09:00:00+09:00",
+    "requested": "2026-12-20T09:00:01+09:00"
+  },
+  {
+    "id": "H05",
+    "family": "H05",
+    "title": "연도 변경",
+    "product": "fresh",
+    "intent": "return",
+    "references": [
+      "fresh"
+    ],
+    "question": "작년 말에 받은 배추가 물러서 반품하려 합니다.",
+    "purchase": "2026-12-29T00:00:00+09:00",
+    "receipt": "2026-12-31T00:00:00+09:00",
+    "requested": "2027-01-02T00:00:00+09:00"
+  },
+  {
+    "id": "H06",
+    "family": "H06",
+    "title": "장거리 배송",
+    "product": "fresh",
+    "intent": "return",
+    "references": [
+      "fresh"
+    ],
+    "question": "결제한 지 일주일이지만 고기는 오늘 받았어요. 변질돼 반품할게요.",
+    "purchase": "2026-12-15T10:00:00+09:00",
+    "receipt": "2026-12-22T10:00:00+09:00",
+    "requested": "2026-12-22T10:05:00+09:00"
+  },
+  {
+    "id": "H07",
+    "family": "H07",
+    "title": "공휴일 접수",
+    "product": "fresh",
+    "intent": "return",
+    "references": [
+      "fresh"
+    ],
+    "question": "크리스마스에 받은 생선에서 악취가 나요. 반품하고 싶어요.",
+    "purchase": "2026-12-24T17:00:00+09:00",
+    "receipt": "2026-12-25T17:00:00+09:00",
+    "requested": "2026-12-27T18:00:00+09:00"
+  },
+  {
+    "id": "H08",
+    "family": "H08",
+    "title": "시행일 수령",
+    "product": "fresh",
+    "intent": "return",
+    "references": [
+      "fresh"
+    ],
+    "question": "11월에 구매하고 12월에 받은 두부가 시었어요. 반품할 수 있나요?",
+    "purchase": "2026-11-29T13:00:00+09:00",
+    "receipt": "2026-12-01T13:00:00+09:00",
+    "requested": "2026-12-02T13:00:00+09:00"
+  },
+  {
+    "id": "H09",
+    "family": "H09",
+    "title": "시행 전 배송",
+    "product": "fresh",
+    "intent": "return",
+    "references": [
+      "fresh"
+    ],
+    "question": "어제 도착한 채소가 얼어 있었습니다. 돌려보낼게요.",
+    "purchase": "2026-11-29T09:00:00+09:00",
+    "receipt": "2026-11-30T09:00:00+09:00",
+    "requested": "2026-12-01T09:00:00+09:00"
+  },
+  {
+    "id": "H10",
+    "family": "H10",
+    "title": "정오 신청",
+    "product": "fresh",
+    "intent": "return",
+    "references": [
+      "fresh"
+    ],
+    "question": "이틀 전 아침에 받은 요구르트가 부풀어서 반품하려고 합니다.",
+    "purchase": "2026-12-12T08:00:00+09:00",
+    "receipt": "2026-12-13T08:00:00+09:00",
+    "requested": "2026-12-15T12:00:00+09:00"
+  }
+]

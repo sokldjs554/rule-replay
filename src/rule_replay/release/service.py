@@ -22,6 +22,10 @@ Action = Literal["verify", "approve", "canary", "rollback"]
 Reason = Literal["manual", "incident", "telemetry_gap"]
 
 
+class Start(SimulationRequest):
+    review_id: Key | None = None
+
+
 class Target(Contract):
     revision: Annotated[StrictInt, Field(ge=1)]
     bundle: Hash
@@ -38,6 +42,7 @@ class Rollback(Target):
 
 class Event(Contract):
     action: Action
+    review_id: Key | None = None
     at: int
     bundle: Hash
     previous: Hash | None
@@ -85,7 +90,7 @@ def judge(
             false_completion=proof.check("false_completion"),
             known_critical=proof.check("known_critical"),
             complete=proof.complete,
-            policy_confirmed=approval is not None,
+            policy_confirmed=proof.review_confirmed and approval is not None,
             sufficient_sample=proof.sufficient_sample,
             lower_bound=proof.lower_bound,
         )
@@ -113,8 +118,15 @@ def history(conn: Connection, release_id: str) -> tuple[Event, ...]:
     return tuple(events)
 
 
+def encode(event: Event):
+    # Preserve hashes of pre-review histories when restoring old drills.
+    return event.model_dump(
+        mode="json", exclude={"review_id"} if event.review_id is None else set()
+    )
+
+
 def append(conn: Connection, release_id: str, revision: int, event: Event):
-    body = event.model_dump(mode="json")
+    body = encode(event)
     try:
         conn.execute(
             db.release_events.insert().values(
@@ -150,7 +162,8 @@ def view(key: str, events: tuple[Event, ...], proof: Evidence, at: int) -> Relea
     )
 
 
-def verify(conn: Connection, request: SimulationRequest) -> Release:
+def verify(conn: Connection, body: Start) -> Release:
+    request = SimulationRequest(**body.model_dump(exclude={"review_id"}))
     ws = store.workspace(conn)
     if request.baseline_fault != "none" or request.case_id not in {
         c.case_id for c in ws.oracle.labels
@@ -168,11 +181,12 @@ def verify(conn: Connection, request: SimulationRequest) -> Release:
         )
     except UnsupportedSimulation as exc:
         raise HTTPException(422, "지원하지 않는 모의 실행 조건입니다.") from exc
-    proof = collect(conn, ids)
+    proof = collect(conn, ids, body.review_id)
     key = uuid4().hex
     at = now()
     first = Event(
         action="verify",
+        review_id=body.review_id,
         at=at,
         bundle=proof.bundle,
         previous=None,
@@ -190,7 +204,7 @@ def transition(conn: Connection, key: str, action: Action, body: Target) -> Rele
         raise HTTPException(409, "검토한 버전과 현재 대상이 다릅니다.")
     if latest.action == "rollback" or (latest.action == "canary") != (action == "rollback"):
         raise HTTPException(409, "현재 단계에서 수행할 수 없는 작업입니다.")
-    proof = collect(conn, events[0].evidence)
+    proof = collect(conn, events[0].evidence, events[0].review_id)
     at = now()
     approval = latest.approval
     if action == "approve":
@@ -206,7 +220,7 @@ def transition(conn: Connection, key: str, action: Action, body: Target) -> Rele
         bundle=body.bundle,
         approval=approval,
         decision=decision,
-        previous=digest([key, len(events), latest.model_dump(mode="json")]),
+        previous=digest([key, len(events), encode(latest)]),
         reason=body.reason if isinstance(body, Rollback) else None,
     )
     append(conn, key, len(events) + 1, event)
@@ -217,7 +231,7 @@ def routes(database: Engine) -> APIRouter:
     router = APIRouter(prefix="/v1/releases", tags=["sandbox releases"])
 
     @router.post("", status_code=201)
-    def create(body: SimulationRequest) -> Release:
+    def create(body: Start) -> Release:
         with database.begin() as conn:
             return verify(conn, body)
 
@@ -225,7 +239,7 @@ def routes(database: Engine) -> APIRouter:
     def read(key: Key) -> Release:
         with database.connect() as conn:
             events = history(conn, key)
-            proof = collect(conn, events[0].evidence)
+            proof = collect(conn, events[0].evidence, events[0].review_id)
             return view(key, events, proof, now())
 
     @router.post("/{key}/approve")
@@ -248,7 +262,7 @@ def routes(database: Engine) -> APIRouter:
         """Route a synthetic conversation to one recorded output. Never perform a write."""
         with database.connect() as conn:
             events = history(conn, key)
-            proof = collect(conn, events[0].evidence)
+            proof = collect(conn, events[0].evidence, events[0].review_id)
             release = view(key, events, proof, now())
             item = next((f for f in proof.findings if f.case_id == body.case_id), None)
             if item is None:

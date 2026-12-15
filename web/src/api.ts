@@ -62,7 +62,7 @@ export type Comparison = {
   selection_note: string | null;
   metadata_changes: string[];
 };
-type Scenario = {
+export type Scenario = {
   id: string;
   intent: string;
   title: string;
@@ -343,6 +343,9 @@ export type Release = {
     bundle: string;
     commit: string | null;
     findings: Finding[];
+    review_id: string | null;
+    review_confirmed: boolean;
+    review_digest: string | null;
     lower_bound: number;
   };
   decision: { status: ReleaseStatus; reasons: string[] };
@@ -354,7 +357,7 @@ const releasePost = <T>(path: string, body: object) =>
     body: JSON.stringify(body),
   });
 export const verifyRelease = (case_id: string, fault: Fault) =>
-  releasePost<Release>("", { case_id, fault });
+  releasePost<Release>("", { case_id, fault, review_id: activeReview() });
 export const readRelease = (id: string) =>
   request<Release>("/v1/releases/" + encodeURIComponent(id));
 export const updateRelease = (
@@ -419,3 +422,51 @@ export type AuditReport = {
 };
 export const auditReturns = () =>
   request<AuditReport>("/v1/audits/returns", { method: "POST" });
+
+export type Seat = "a" | "b" | "arbiter";
+export type Ballot = { old: string; new: string; clause: string; note: string };
+export type ReviewSheet = {
+  id: string;
+  seat: Seat;
+  target: string;
+  current: boolean;
+  ready: boolean;
+  before: Document;
+  after: Document;
+  stats: {
+    paired: number;
+    agreed: number;
+    agreement: number | null;
+    kappa: number | null;
+    ambiguous: number;
+    finalized: number;
+  };
+  items: {
+    case: Scenario;
+    stage: "open" | "waiting" | "conflict" | "agreed" | "resolved";
+    submitted: boolean;
+    votes: (Ballot & { seat: Seat; at: number })[];
+  }[];
+};
+const roundKey = "rr.sandbox.reviewRounds";
+export const reviewIds = () =>
+  (sessionStorage.getItem(roundKey) ?? "")
+    .split(",")
+    .filter((s) => /^[a-f0-9]{32}$/.test(s));
+export const activeReview = () => reviewIds()[0] ?? null;
+export function rememberRound(id: string) {
+  sessionStorage.setItem(
+    roundKey,
+    [id, ...reviewIds().filter((v) => v !== id)].join(","),
+  );
+}
+export const reviewSheet = (id: string | null, seat: Seat) =>
+  id
+    ? request<ReviewSheet>("/v1/reviews/" + id + "/seats/" + seat)
+    : request<ReviewSheet>("/v1/reviews", { method: "POST" });
+export const cast = (s: ReviewSheet, id: string, ballot: Ballot) =>
+  request<ReviewSheet>(`/v1/reviews/${s.id}/seats/${s.seat}/${id}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...ballot, target: s.target }),
+  });

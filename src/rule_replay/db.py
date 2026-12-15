@@ -120,3 +120,20 @@ release_events = scoped(
     C("body", json_type, nullable=False),
     C("digest", sha, nullable=False),
 )
+
+review_rounds = scoped(
+    "review_rounds",
+    C("id", key, primary_key=True),
+    C("body", json_type, nullable=False),
+    C("digest", sha, nullable=False),
+)
+
+review_votes = scoped(
+    "review_votes",
+    C("round_id", key, primary_key=True),
+    C("case_id", key, primary_key=True),
+    C("seat", key, primary_key=True),
+    C("body", json_type, nullable=False),
+    C("digest", sha, nullable=False),
+    FK(["project_id", "round_id"], ["review_rounds.project_id", "review_rounds.id"]),
+)

@@ -446,6 +446,21 @@ test("inspect measured model comparisons and per-case results", async ({
   expect((await download).suggestedFilename()).toBe("rule-replay-top1.json");
 });
 
+async function enterVote(page: Page, answer: string, reason: string) {
+  await page
+    .getByRole("group", { name: "v7 기존 정책" })
+    .getByRole("radio", { name: "거절" })
+    .check();
+  await page
+    .getByRole("group", { name: "v8 후보 정책" })
+    .getByRole("radio", { name: answer })
+    .check();
+  await page.getByRole("textbox", { name: "검토 근거" }).fill(reason);
+}
+async function saveVote(page: Page) {
+  await page.getByRole("button", { name: /판정 제출|조정 결과 제출/ }).click();
+  await expect(page.getByText("판정 저장 완료")).toBeVisible();
+}
 test("block a release, approve a fresh drill and restore synthetic routing", async ({
   page,
 }, info) => {
@@ -468,6 +483,20 @@ test("block a release, approve a fresh drill and restore synthetic routing", asy
       fullPage: true,
     });
   await page.getByRole("combobox", { name: "검증 조건" }).selectOption("none");
+  await verify.click();
+  await page.getByRole("button", { name: "정책 검토함 열기" }).click();
+  await enterVote(page, "검토", "시행 전 구매의 경과 조항을 확인해야 합니다.");
+  await saveVote(page);
+  await page.getByRole("combobox", { name: "모의 역할" }).selectOption("b");
+  await expect(
+    page.getByText("시행 전 구매의 경과 조항을 확인해야 합니다."),
+  ).toHaveCount(0);
+  await enterVote(page, "검토", "소급 근거가 없어 자동 접수를 보류합니다.");
+  await saveVote(page);
+  await page.getByRole("button", { name: "배포 관제에서 검증" }).click();
+  await expect(page.getByRole("combobox", { name: "검증 조건" })).toHaveValue(
+    "none",
+  );
   await verify.click();
   await page.getByRole("button", { name: "승인 검토" }).click();
   await page.getByRole("button", { name: "수동 검토 유지 승인" }).click();
@@ -532,4 +561,48 @@ test("audit distinguishes wrong blocks, missed writes and missing references", a
   await page.getByRole("button", { name: /T01.*정답 없음/ }).click();
   await page.getByRole("button", { name: "다시 채점" }).click();
   await expect(detail).toContainText("정답 없음");
+});
+
+test("review original sources, adjudicate a dispute and retain the original votes", async ({
+  page,
+}, info) => {
+  await navigate(page, "정책 검토함");
+  await expect(page.locator(".rv-paper")).toContainText("시행 전 구매");
+  await page.keyboard.press("j");
+  await expect(page.locator(".rv-paper")).toContainText("R10");
+  await page.keyboard.press("k");
+  await expect(page.locator(".rv-paper")).toContainText("T01");
+  await enterVote(
+    page,
+    "검토",
+    "시행 전 구매에 대한 경과 조항이 없어 수동 검토를 요청합니다.",
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  if (process.env.RR_CAPTURE)
+    await page.screenshot({
+      path: process.env.RR_CAPTURE + "/reviews-" + info.project.name + ".png",
+      fullPage: true,
+      animations: "disabled",
+    });
+  await saveVote(page);
+  const role = page.getByRole("combobox", { name: "모의 역할" });
+  await role.selectOption("b");
+  await enterVote(page, "승인", "신청일 기준으로 해석했습니다.");
+  await saveVote(page);
+  await expect(page.locator(".rv-decision h2")).toHaveText("조정 필요");
+  await role.selectOption("arbiter");
+  await enterVote(page, "검토", "소급 적용 근거가 없어 담당자가 검토합니다.");
+  await saveVote(page);
+  await expect(page.locator(".rv-slip")).toHaveCount(3);
+  await expect(page.locator(".rv-stats")).toContainText("일치율 0.0%");
+  const round = page.getByRole("combobox", { name: "검토 회차" });
+  const id = await round.inputValue();
+  await page.getByRole("button", { name: "새 회차" }).click();
+  await expect(round).not.toHaveValue(id);
+  await round.selectOption(id);
+  await expect(page.locator(".rv-decision h2")).toHaveText("조정 완료");
 });

@@ -13,6 +13,7 @@ from rule_replay.experiments.report import recorded_report
 from rule_replay.models import Contract
 from rule_replay.policy.document import digest
 from rule_replay.release.gate import Check, Reason
+from rule_replay.reviews.rounds import release_check
 
 
 class Finding(Contract):
@@ -31,6 +32,9 @@ class Evidence(Contract):
     lower_bound: float
     complete: bool
     sufficient_sample: bool
+    review_id: str | None
+    review_confirmed: bool
+    review_digest: str | None
 
     def check(self, reason: Reason) -> Check:
         if any(reason in f.violations for f in self.findings):
@@ -84,8 +88,9 @@ def build_identity() -> tuple[str | None, str]:
     return commit, digest(contents)
 
 
-def collect(conn: Connection, ids: tuple[str, ...]) -> Evidence:
+def collect(conn: Connection, ids: tuple[str, ...], review_id: str | None = None) -> Evidence:
     ws = store.workspace(conn)
+    confirmed, review_digest = release_check(conn, ws, review_id)
     report = recorded_report()
     comparison = report.comparisons["AB"]
     commit, source = build_identity()
@@ -122,7 +127,9 @@ def collect(conn: Connection, ids: tuple[str, ...]) -> Evidence:
             "capture": report.capture.digest,
             "policy": ws.comparison.after.digest,
             "ids": ids,
-            "scope": "sandbox-v1",
+            "scope": "sandbox-v2",
+            "review": review_digest,
+            "review_confirmed": confirmed,
         }
     )
     return Evidence(
@@ -133,4 +140,7 @@ def collect(conn: Connection, ids: tuple[str, ...]) -> Evidence:
         lower_bound=comparison.ci95[0],
         complete=complete,
         sufficient_sample=adequate,
+        review_id=review_id,
+        review_confirmed=confirmed,
+        review_digest=review_digest,
     )
