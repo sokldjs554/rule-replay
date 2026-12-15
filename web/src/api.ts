@@ -164,6 +164,9 @@ export const faults = {
   duplicate: "중복 접수",
   unavailable: "저장 증거 미확인",
   refund: "금지된 자동 환불",
+  stale_limit: "구정책 기한 안내",
+  no_receipt: "확정 영수증 누락",
+  false_refund: "허위 환불 안내",
 } as const;
 export type Fault = keyof typeof faults;
 export type StateDiff = {
@@ -199,7 +202,20 @@ export const verdictLabels = {
   forbidden_write: "금지된 쓰기",
 } as const;
 type Assessment = { failures: string[]; unknown: string[] };
+export type AnswerClaim = {
+  kind: "limit" | "completed" | "ambiguous" | "courtesy";
+  label:
+    "supported" | "contradicted" | "insufficient" | "unknown" | "non_factual";
+  start: number;
+  end: number;
+  source_ids: string[];
+  reason_code: string;
+};
 export type Replay = {
+  grounding: Record<
+    "before" | "after",
+    { version: string; claims: AnswerClaim[] }
+  >;
   evaluation: {
     version: string;
     obligation: "preserve" | "change" | "review";

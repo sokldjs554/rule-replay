@@ -1,0 +1,119 @@
+.answer-check {
+  margin-bottom: 18px;
+  border-radius: 14px;
+  border: 1px solid #dae0ec;
+  box-shadow: 0 2px 4px #18275205;
+}
+.answer-title,
+.answer-title h2,
+.answer-title div,
+.proof-ids {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.answer-title {
+  padding: 13px 23px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--edge);
+}
+.answer-title h2 {
+  font-size: 1.05rem;
+}
+.answer-title h2 svg {
+  color: var(--accent);
+}
+.answer-title div {
+  border-radius: 9px;
+  padding: 3px;
+  background: var(--bg);
+  gap: 3px;
+}
+.answer-title button {
+  font-size: 0.83rem;
+  padding: 5px 11px;
+  border-color: transparent;
+  background: transparent;
+  transition: none;
+}
+.answer-title button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--edge);
+  background: white;
+  box-shadow: 0 1px 2px #1827520a;
+}
+.claim-alert {
+  color: #ac3243;
+  font-size: 0.75rem;
+}
+.answer-check ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 23px;
+}
+.answer-check li {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  align-items: start;
+  gap: 13px;
+  padding: 16px 0;
+  font-size: 0.94rem;
+  overflow-wrap: anywhere;
+}
+.answer-check li + li {
+  border-top: 1px solid var(--edge);
+}
+.claim-tag {
+  background: var(--surface, #f0f2f8);
+  padding: 4px 6px;
+  border-radius: 6px;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 680;
+}
+.answer-check li b {
+  font-weight: 620;
+}
+.answer-check li small {
+  margin-top: 4px;
+}
+.answer-check li p {
+  font-size: 0.87rem;
+  margin-top: 8px;
+  color: #36436b;
+}
+.proof-ids {
+  margin-top: 7px;
+}
+.proof-ids code {
+  background: var(--bg);
+  padding: 3px 7px;
+  border-radius: 5px;
+  color: #45547a;
+  font-size: 0.76rem;
+}
+@media (max-width: 700px) {
+  .answer-title {
+    padding: 12px;
+  }
+  .answer-title div {
+    width: 100%;
+  }
+  .answer-title button {
+    flex: 1;
+    padding: 7px 2px;
+  }
+  .answer-check ul {
+    padding: 0 12px;
+  }
+  .answer-check li {
+    grid-template-columns: 64px 1fr;
+    font-size: 0.87rem;
+    gap: 10px;
+  }
+  .claim-tag {
+    font-size: 0.76rem;
+    padding: 4px;
+  }
+}

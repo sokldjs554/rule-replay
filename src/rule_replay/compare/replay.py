@@ -8,7 +8,16 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from rule_replay import db, store
-from rule_replay.compare.sandbox import SimulationRequest, Trace, UnsupportedSimulation, simulate
+from rule_replay.checks.answer import AnswerReport, check_answer
+from rule_replay.checks.grounding import Evidence as ClaimEvidence
+from rule_replay.checks.grounding import Rule
+from rule_replay.compare.sandbox import (
+    SimulationRequest,
+    Trace,
+    TraceV2,
+    UnsupportedSimulation,
+    simulate,
+)
 from rule_replay.compare.state import Snapshot, StateDiff, compare_state
 from rule_replay.models import Clause, Contract, Outcome
 from rule_replay.policy.document import digest
@@ -16,13 +25,13 @@ from rule_replay.verdict.evaluate import Evaluation, evaluate
 
 
 class Evidence(Contract):
-    trace: Trace
+    trace: TraceV2 | Trace
     expected: Snapshot
     expected_clause: Clause
 
 
 class Record(Contract):
-    adapter: Literal["returns-sandbox-v1"] = "returns-sandbox-v1"
+    adapter: Literal["returns-sandbox-v1", "returns-sandbox-v2"]
     request: SimulationRequest
     dataset_digest: str
     oracle_revision: str
@@ -38,6 +47,11 @@ class Record(Contract):
         )
 
 
+class Grounding(Contract):
+    before: AnswerReport
+    after: AnswerReport
+
+
 class Replay(Contract):
     id: str
     record: Record
@@ -45,6 +59,7 @@ class Replay(Contract):
     before_diff: StateDiff
     after_diff: StateDiff
     evaluation: Evaluation
+    grounding: Grounding
 
 
 def reference(trace: Trace, clause: Clause, outcome: Outcome) -> Evidence:
@@ -57,6 +72,21 @@ def reference(trace: Trace, clause: Clause, outcome: Outcome) -> Evidence:
     return Evidence(trace=trace, expected=expected, expected_clause=clause)
 
 
+def ground(case_id: str, evidence: Evidence) -> AnswerReport:
+    trace = evidence.trace
+    clause = evidence.expected_clause
+    # Older records have no receipt log. Never infer receipts from tool calls or effects.
+    proof = ClaimEvidence(
+        order_id=case_id,
+        as_of=trace.as_of if isinstance(trace, TraceV2) else 0,
+        rule=Rule(f"{trace.version}/{clause.key}", clause.limit, clause.unit),
+        retrieved=(f"{trace.version}/{trace.clause.key}",),
+        receipts=trace.receipts if isinstance(trace, TraceV2) else None,
+        effects=trace.observed.effects,
+    )
+    return check_answer(trace.response, proof)
+
+
 def rescore(record: Record) -> Replay:
     def check(evidence: Evidence) -> StateDiff:
         return compare_state(
@@ -67,6 +97,10 @@ def rescore(record: Record) -> Replay:
     return Replay(
         id=digest(record.model_dump(mode="json")),
         record=record,
+        grounding=Grounding(
+            before=ground(record.request.case_id, record.before),
+            after=ground(record.request.case_id, record.after),
+        ),
         before_diff=before,
         after_diff=after,
         evaluation=evaluate(record.before.expected, record.after.expected, before, after),
@@ -80,12 +114,13 @@ def execute(conn: Connection, request: SimulationRequest) -> Replay:
         raise UnsupportedSimulation
     before, after = ws.comparison.before, ws.comparison.after
     old = simulate(case, before, request.baseline_fault)
-    new = simulate(case, after, request.fault)
+    new = simulate(case, after, request.fault, previous=before)
     label = next(r for r in ws.oracle.labels if r.case_id == case.id)
     old_clause, new_clause = [
         next(c for c in doc.clauses if c.key == case.references[0]) for doc in (before, after)
     ]
     record = Record(
+        adapter="returns-sandbox-v2",
         request=request,
         dataset_digest=ws.oracle.dataset_digest,
         oracle_revision=ws.oracle.revision,

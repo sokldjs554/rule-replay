@@ -322,3 +322,46 @@ test("classify both arms and preserve known problems when evidence is incomplete
   await expect(title).toHaveText("검토 필요");
   await expect(changes).toContainText("소급 적용");
 });
+
+test("compare grounded claims, receipt gaps and stale citations", async ({
+  page,
+}, info) => {
+  await navigate(page, "실행 분석");
+  const panel = page.getByRole("region", { name: "답변 근거 검증" });
+  const claims = panel.getByRole("listitem");
+  await expect(claims.first()).toContainText("모순");
+  await page.getByRole("combobox", { name: "평가 사례" }).selectOption("R10");
+  const fault = page.getByRole("combobox", { name: "후보 실행 조건" });
+  await expect(claims).toHaveCount(1);
+  await expect(claims.first()).toContainText("근거 일치");
+  await fault.selectOption("no_receipt");
+  await expect(claims.first()).toContainText("근거 부족");
+  await fault.selectOption("unavailable");
+  await expect(claims.first()).toContainText("미확인");
+  await fault.selectOption("false_refund");
+  await expect(claims.first()).toContainText("환불이 완료됐습니다.");
+  await expect(claims.first()).toContainText("모순");
+  await fault.selectOption("stale_limit");
+  await expect(claims).toHaveCount(2);
+  await expect(claims.first()).toContainText("v7/standard");
+  await expect(claims.first()).toContainText("v8/standard");
+  await expect(claims.last()).toContainText("근거 일치");
+  await expect(page.locator(".trace-head")).toContainText("첫 차이 · 06 응답");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  if (process.env.RR_CAPTURE)
+    await page.screenshot({
+      path: process.env.RR_CAPTURE + "/grounding-" + info.project.name + ".png",
+      fullPage: true,
+    });
+  await panel.getByRole("button", { name: /기존 · v7/ }).click();
+  await expect(claims.first()).toContainText("근거 일치");
+  await panel.getByRole("button", { name: /후보 · v8/ }).click();
+  await expect(claims.first()).toContainText("모순");
+  await page.getByRole("button", { name: "기록 재채점" }).click();
+  await expect(page.getByText(/도구 호출 0회/)).toBeVisible();
+  await expect(claims.first()).toContainText("모순");
+});

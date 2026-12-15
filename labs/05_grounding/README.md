@@ -2,25 +2,7 @@
 
 에이전트가 “반품 접수가 완료됐습니다”라고 답했다. 도구가 성공을 반환했어도 실제 접수 기록이 없을 수 있다. 이번에는 답변에서 미리 추출한 주장 하나를 실행 당시의 근거에 비춰 분류한다. 자연어에서 주장을 추출하는 작업은 실습 범위 밖이다.
 
-## 시작
-
-저장소 루트에서 브랜치를 처음 만들 때 실행한다. DB나 API 키는 필요 없다.
-
-```sh
-git switch main
-git pull --ff-only origin main
-git switch -c practice/grounding-05
-uv sync --frozen
-uv run --frozen pytest labs/05_grounding -q
-```
-
-처음에는 15개 검사가 NotImplementedError로 실패한다. 제출 전까지 이 폴더는 기본 CI의 pytest 대상에서 제외한다.
-
-## 직접 작성할 부분
-
-1. [grounding.py](grounding.py)의 `check_claim(claim, evidence)` 본문을 작성한다. 함수 서명과 자료형을 유지하고 입력을 변경하지 않는다.
-2. [test_grounding.py](test_grounding.py)에 테스트 두 개를 추가한다. 어떤 잘못된 판정을 잡는지 한 줄씩 설명한다.
-3. [audit.py](audit.py)로 합성 예제 11건의 혼동행렬을 확인한다. 제출할 때 근거 부족과 미확인을 구분해야 하는 이유를 한 문장으로 설명한다.
+[제출한 함수](https://github.com/sokldjs554/rule-replay/commit/770aec3)를 검토하고 [제품 코드](../../src/rule_replay/checks/grounding.py)에 옮겼다. 실습 테스트와 혼동행렬 스크립트는 이 구현을 불러온다. [실습 06](../06_resolution/)에서 요청 단위로 결과를 판단한다.
 
 ## 입력과 출력
 
@@ -63,16 +45,11 @@ check_claim(claim, evidence)
 Finding("contradicted")
 ```
 
-## 검증과 제출
+## 검증
 
 ```sh
-uv run --frozen ruff format labs/05_grounding
-uv run --frozen ruff check labs/05_grounding
 uv run --frozen pytest labs/05_grounding -q
 uv run --frozen python labs/05_grounding/audit.py
-git add labs/05_grounding/grounding.py labs/05_grounding/test_grounding.py
-git commit -m "Check policy claims and completion evidence"
-git push -u origin practice/grounding-05
 ```
 
 혼동행렬의 행은 기대 판정, 열은 함수가 반환한 판정이다. 이 예제는 채점 규칙을 연습하기 위한 공개 입력이다. 독립 평가나 실제 모델 성능 측정에 사용하지 않는다.

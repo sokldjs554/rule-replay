@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import Engine, exc
 
 from rule_replay import db, store
+from rule_replay.checks.answer import AnswerReport, GroundingRequest, check_answer
 from rule_replay.compare import replay
 from rule_replay.compare.sandbox import SimulationRequest, UnsupportedSimulation
 from rule_replay.models import AnalyzeRequest, Comparison, Workspace
@@ -26,6 +27,10 @@ def create_app(engine: Engine | None = None) -> FastAPI:
 
     @api.exception_handler(RequestValidationError)
     async def invalid(_request: Request, _err: RequestValidationError):
+        if _request.url.path == "/v1/checks/grounding":
+            return JSONResponse(
+                status_code=422, content={"detail": "답변, 근거 ID와 시각을 확인하세요."}
+            )
         detail = (
             "실행 ID, 평가 사례와 실행 조건을 확인하세요."
             if _request.url.path.startswith("/v1/state-replays")
@@ -58,6 +63,11 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         with database.connect() as conn:
             scenarios = store.load_cases(conn)
         return compare(parse(body.before), parse(body.after), scenarios)
+
+    @api.post("/v1/checks/grounding")
+    def grounding(body: GroundingRequest) -> AnswerReport:
+        """Check supported Korean templates against supplied evidence without saving it."""
+        return check_answer(body.answer, body.evidence())
 
     @api.post("/v1/state-replays")
     def run_state(body: SimulationRequest) -> replay.Replay:

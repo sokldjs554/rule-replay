@@ -19,6 +19,7 @@ import {
   type StateDiff,
   type Fault,
 } from "./api";
+import { GroundingPanel } from "./grounding";
 import "./replay.css";
 
 const stages = ["요청", "검색", "판단", "도구", "저장", "응답"];
@@ -125,7 +126,7 @@ function VerdictPanel({ result }: { result: Replay }) {
     >
       <div className="verdict-decision">
         <div>
-          <small>회귀 판정 · {obligationLabels[obligation]}</small>
+          <small>상태 회귀 판정 · {obligationLabels[obligation]}</small>
           <strong className={verdictTone[verdict.kind]}>
             {verdictLabels[verdict.kind]}
           </strong>
@@ -186,6 +187,10 @@ function Analysis({ result, row }: { result: Replay; row: Row }) {
   const { before, after } = result.record;
   const diff = result.after_diff;
   const flags = mismatch(diff, after);
+  const conflict = result.grounding.after.claims.some(
+    (c) => c.label === "contradicted",
+  );
+  flags[5] = conflict;
   const first = flags.indexOf(true);
   const [step, setStep] = useState(first < 0 ? 4 : first);
   const baseline = facts(before, row.sample.question);
@@ -196,7 +201,7 @@ function Analysis({ result, row }: { result: Replay; row: Row }) {
     after.expected.fields.decision,
     "접수 도구 " + after.expected.effects?.length + "회 호출",
     writes(after.expected.effects),
-    "응답 내용은 상태 비교 채점 범위에서 제외됩니다.",
+    after.expected_clause.quote,
   ];
   const status = first >= 0 ? "bad" : diff.effects_unknown ? "unknown" : "ok";
   const Icon =
@@ -209,7 +214,9 @@ function Analysis({ result, row }: { result: Replay; row: Row }) {
     <section className="trace-card" aria-label="상태 비교 결과">
       <div className={"trace-head " + status} role="status">
         <Icon />
-        <strong>{summary(diff)}</strong>
+        <strong>
+          {first === 5 ? "답변과 확인된 근거가 다릅니다" : summary(diff)}
+        </strong>
         <span>
           {first >= 0
             ? "첫 차이 · 0" + (first + 1) + " " + stages[first]
@@ -392,7 +399,13 @@ export function ReplayPanel({
       .filter((f) => {
         if (f === "wrong_clause")
           return row.sample.references.includes("fresh");
-        if (["missing", "duplicate", "reject"].includes(f))
+        if (f === "stale_limit")
+          return (
+            arm === "new" &&
+            row.sample.references.includes("standard") &&
+            row.expected?.new !== "검토"
+          );
+        if (["missing", "duplicate", "reject", "no_receipt"].includes(f))
           return row.expected?.[arm] === "승인";
         return true;
       })
@@ -472,7 +485,8 @@ export function ReplayPanel({
         <>
           {" "}
           <VerdictPanel result={result} />
-          <Analysis key={result.id} result={result} row={row} />{" "}
+          <GroundingPanel key={"answer-" + result.id} result={result} />
+          <Analysis key={result.id} result={result} row={row} />
         </>
       )}
     </div>

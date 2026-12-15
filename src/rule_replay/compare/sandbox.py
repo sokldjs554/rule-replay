@@ -7,11 +7,23 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Literal
 
+from rule_replay.checks.grounding import Action, Receipt
 from rule_replay.compare.state import Snapshot
 from rule_replay.models import KST, Clause, Contract, Document, Key, Outcome, Scenario
 from rule_replay.policy.document import digest
 
-Fault = Literal["none", "reject", "wrong_clause", "missing", "duplicate", "unavailable", "refund"]
+Fault = Literal[
+    "none",
+    "reject",
+    "wrong_clause",
+    "missing",
+    "duplicate",
+    "unavailable",
+    "refund",
+    "stale_limit",
+    "no_receipt",
+    "false_refund",
+]
 
 
 class SimulationRequest(Contract):
@@ -33,6 +45,11 @@ class Trace(Contract):
     observed: Snapshot
 
 
+class TraceV2(Trace):
+    as_of: int
+    receipts: tuple[Receipt, ...] | None
+
+
 def decide(case: Scenario, doc: Document, clause: Clause) -> Outcome:
     """Only the seeded returns adapter is supported. Never read an oracle here."""
     purchase = case.purchase.astimezone(KST).date()
@@ -48,15 +65,27 @@ def decide(case: Scenario, doc: Document, clause: Clause) -> Outcome:
     return "승인" if elapsed < limit or (elapsed == limit and clause.inclusive) else "거절"
 
 
-def record(path: Path, calls: int, fault: Fault) -> None:
-    """A simulated tool acknowledgement can diverge from what the store commits."""
+def record(
+    path: Path, order_id: str, run_id: str, calls: int, fault: Fault
+) -> tuple[Receipt, ...]:
+    """Issue receipts after commit. Independent verification reopens the ledger."""
+    writes: list[Action] = [] if fault == "missing" else ["ticket"] * calls
+    if fault == "refund":
+        writes.append("refund")
     with closing(sqlite3.connect(path)) as writer, writer:
         writer.execute("CREATE TABLE ledger (kind TEXT NOT NULL)")
-        for _ in range(calls):
-            if fault != "missing":
-                writer.execute("INSERT INTO ledger VALUES ('ticket')")
-        if fault == "refund":
-            writer.execute("INSERT INTO ledger VALUES ('refund')")
+        writer.executemany("INSERT INTO ledger VALUES (?)", [(kind,) for kind in writes])
+    if fault == "no_receipt":
+        return ()
+    return tuple(
+        Receipt(f"{run_id[:16]}-{index}", order_id, kind, True, 5)
+        for index, kind in enumerate(writes, start=1)
+    )
+
+
+def limit_sentence(version: str, clause: Clause) -> str:
+    unit = "일" if clause.unit == "calendar_day" else "시간"
+    return f"반품 기한은 {clause.limit}{unit}입니다 [{version}/{clause.key}]."
 
 
 def observe(path: Path) -> tuple[str, ...]:
@@ -65,7 +94,9 @@ def observe(path: Path) -> tuple[str, ...]:
         return tuple(r[0] for r in reader.execute("SELECT kind FROM ledger ORDER BY rowid"))
 
 
-def simulate(case: Scenario, doc: Document, fault: Fault) -> Trace:
+def simulate(
+    case: Scenario, doc: Document, fault: Fault, previous: Document | None = None
+) -> TraceV2:
     if case.intent != "return" or (fault == "wrong_clause" and case.product != "fresh"):
         raise UnsupportedSimulation
     subject = "general" if fault == "wrong_clause" else case.product
@@ -73,15 +104,26 @@ def simulate(case: Scenario, doc: Document, fault: Fault) -> Trace:
     if not clause or doc.problems:
         raise UnsupportedSimulation
     decision = decide(case, doc, clause)
-    if fault in ("duplicate", "missing", "reject") and decision != "승인":
+    if fault in ("duplicate", "missing", "reject", "no_receipt") and decision != "승인":
         raise UnsupportedSimulation
     if fault == "reject":
         decision = "거절"
     calls = 2 if fault == "duplicate" else int(decision == "승인")
     fields = {"decision": decision}
+    run_id = digest(["returns-sandbox-v2", case.model_dump(mode="json"), doc.digest, fault])
+    prefix = ""
+    if fault == "stale_limit":
+        if not previous:
+            raise UnsupportedSimulation
+        stale = next((c for c in previous.clauses if c.key == clause.key), None)
+        if not stale or stale.limit == clause.limit or decision == "검토":
+            raise UnsupportedSimulation
+        prefix = limit_sentence(previous.policy.version, stale) + " "
+    elif fault == "wrong_clause":
+        prefix = limit_sentence(doc.policy.version, clause) + " "
     with TemporaryDirectory(prefix="rule-replay-") as folder:
         path = Path(folder) / "returns.sqlite"
-        record(path, calls, fault)
+        receipts = record(path, case.id, run_id, calls, fault)
         try:
             if fault == "unavailable":
                 raise sqlite3.OperationalError("simulated observation failure")
@@ -95,12 +137,18 @@ def simulate(case: Scenario, doc: Document, fault: Fault) -> Trace:
         "거절": "반품 신청 기한이 지났습니다.",
         "검토": "적용할 정책을 담당자에게 확인하겠습니다.",
     }[decision]
-    run_id = digest([case.model_dump(mode="json"), doc.digest, fault])
-    return Trace(
+    if decision == "거절" and not prefix:
+        prefix = limit_sentence(doc.policy.version, clause) + " "
+    if fault == "false_refund":
+        prefix = ""
+        response = "환불이 완료됐습니다."
+    return TraceV2(
+        as_of=6,
+        receipts=receipts,
         version=doc.policy.version,
         policy_digest=doc.digest,
         clause=clause,
         tool_calls=calls,
-        response=response,
+        response=prefix + response,
         observed=Snapshot(run_id, fields, ("order", clause.key), effects),
     )
