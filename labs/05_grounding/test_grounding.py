@@ -67,3 +67,16 @@ def test_ambiguous_language():
 
 def test_courtesy_is_not_a_fact():
     assert check_claim(Claim("courtesy"), BASE) == Finding("non_factual")
+
+
+def test_known_policy_conflict_without_search_log():
+    """검색 기록이 없어도 적용 조항과 충돌하는 인용을 미확인으로 처리하면 안 된다."""
+    claim = replace(LIMIT, citation="v7/standard")
+    assert check_claim(claim, replace(BASE, retrieved=None)) == Finding(
+        "contradicted", ("v8/standard",)
+    )
+
+
+def test_missing_write_takes_precedence_over_missing_receipts():
+    """외부 접수 기록이 0건으로 확인됐다면 영수증 수집 실패로 판정을 보류하면 안 된다."""
+    assert check_claim(DONE, replace(BASE, effects=(), receipts=None)) == Finding("contradicted")
