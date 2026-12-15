@@ -1144,3 +1144,67 @@ footer {
     font-size: 0.8rem;
   }
 }
+.evidence {
+  margin: -6px 0 20px;
+  border: 1px solid #dae0ec;
+  border-radius: 12px;
+}
+.evidence summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.98rem;
+  font-weight: 660;
+  padding: 15px 20px;
+  list-style: none;
+}
+.evidence summary::-webkit-details-marker {
+  display: none;
+}
+.evidence summary strong {
+  color: var(--accent);
+}
+.evidence summary svg:last-child {
+  margin-left: auto;
+}
+.evidence[open] summary svg:last-child {
+  transform: rotate(90deg);
+}
+.evidence-body {
+  padding: 0 20px 18px;
+}
+.channels {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.channels button {
+  transition: none;
+  font-size: 0.85rem;
+  padding: 7px 10px;
+}
+.channels button[aria-pressed="true"] {
+  color: white;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.evidence-body .case-ids {
+  margin: 15px 0;
+}
+.inner .source-list {
+  color: var(--accent);
+  font-weight: 600;
+}
+@media (max-width: 700px) {
+  .evidence summary {
+    padding: 14px;
+  }
+  .evidence-body {
+    padding: 0 14px 16px;
+  }
+  .channels {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

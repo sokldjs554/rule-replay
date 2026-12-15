@@ -20,3 +20,5 @@ coverage/
 .coverage
 playwright-report/
 test-results/
+
+.cache/rule-replay-e5/

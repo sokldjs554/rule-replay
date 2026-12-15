@@ -2,25 +2,18 @@
 
 실습 02에서는 날짜 구간을 기준으로 먼저 볼 사례를 골랐다. 이번에는 조항 참조가 빠진 사례를 다른 검색으로 찾았을 때도 후보로 남기고, 어떤 경로 덕분에 찾았는지 보존한다.
 
-## 실행 환경
+## 실행
 
-저장소 루트에서 아래 명령을 실행한다. 브랜치는 처음에 한 번만 만든다.
+[제출한 함수](../../src/rule_replay/policy/retrieval.py)는 실제 검색 모듈에서 사용한다. 이 폴더의 retrieval.py는 같은 함수를 가져오며 [검사 13개](test_retrieval.py)를 기본 CI에서 실행한다.
 
 ```sh
-git switch main
-git pull --ff-only origin main
-git switch -c practice/retrieval-02b
 uv sync --frozen
 uv run --frozen pytest labs/02b_retrieval -q
+uv run --frozen python labs/02b_retrieval/audit.py
+uv run --frozen python scripts/audit_retrieval.py
 ```
 
-첫 실행에서 11개 검사가 모두 NotImplementedError로 실패하는 것이 정상이다. 제출 전까지 이 디렉터리는 기본 pytest 대상에서 제외한다. DB, 외부 모델, API 키는 필요 없다.
-
-## 직접 작성할 부분
-
-1. [retrieval.py](retrieval.py)의 `merge_hits(case_ids, hits)` 본문을 작성한다. 함수 서명, 자료형, 상수는 유지한다.
-2. [test_retrieval.py](test_retrieval.py)에 테스트 두 개를 추가한다. 각각 어떤 실수를 잡는지 한 줄로 설명한다.
-3. [audit.py](audit.py)를 실행하고 기존 판단을 유지해야 하는 사례 중 누락된 ID와 의미 검색만으로 찾은 사례가 모두 적절했는지 설명한다. 이 설명은 푸시한 뒤 채팅으로 보내면 된다.
+첫 번째 감사 명령은 실습의 고정 목록을 사용한다. 두 번째 명령은 기본 정책과 질문으로 앱의 검색 경로를 실행한다. DB나 API 키는 필요 없다.
 
 ## 입력과 출력
 
@@ -50,16 +43,8 @@ hits = {"semantic": ["B", "A", "B"], "clause": ["A"], "required": ["Z"]}
 )
 ```
 
-## 검증과 제출
+## 결과 해석
 
-```sh
-uv run --frozen ruff format labs/02b_retrieval
-uv run --frozen ruff check labs/02b_retrieval
-uv run --frozen pytest labs/02b_retrieval -q
-uv run --frozen python labs/02b_retrieval/audit.py
-git add labs/02b_retrieval/retrieval.py labs/02b_retrieval/test_retrieval.py
-git commit -m "Combine retrieval candidates and preserve selection reasons"
-git push -u origin practice/retrieval-02b
-```
+고정 목록에는 F49가 단 한 번도 등장하지 않는다. 의미 검색만으로 얻은 R00은 반품 사례이고 S01은 배송 확인이라 범위 밖이다. [앱의 검색 경로](../../src/rule_replay/policy/search.py)는 빠른 검증의 직접 영향·경계·보호·검토 사례를 모두 필수로 포함한다. [실행 결과와 재현 방법](../../docs/verification.md)을 참고한다.
 
-`audit.py`의 목록은 누락과 오탐을 관찰할 수 있도록 만든 고정 연습 입력이다. 실제 검색 모델을 호출하지 않는다. 기본 정책 쌍의 정답표 초안은 함수 실행 후에만 읽는다. 단독 기여는 다른 경로가 찾지 못한 ID다. 누락을 없애려고 입력을 바꾸거나 정답표를 함수에 전달하지 않는다. 이 출력으로 운영 검색 성능을 추정할 수 없다.
+다음 과제는 [실습 03 · 외부 상태 비교](../03_state/)다.

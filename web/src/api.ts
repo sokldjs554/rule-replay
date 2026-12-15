@@ -40,7 +40,19 @@ export type Delta = {
 };
 export type Group = "linked" | "guard" | "review" | "outside";
 export type Impact = { case_id: string; group: Group; reasons: string[] };
+export const sources = {
+  clause: "조항 연결",
+  keyword: "키워드",
+  semantic: "의미 검색",
+  required: "필수 검증",
+} as const;
+export type Source = keyof typeof sources;
 export type Comparison = {
+  retrieval: {
+    matches: { case_id: string; reasons: Source[] }[];
+    semantic_status: "ready" | "unavailable" | "not_applicable";
+    top_k: number;
+  };
   before: Document;
   after: Document;
   review_reasons: string[];
@@ -74,7 +86,12 @@ export type Workspace = {
   cases: Scenario[];
   oracle: { status: string; revision: string; labels: Expected[] };
 };
-export type Row = { sample: Scenario; impact: Impact; expected?: Expected };
+export type Row = {
+  sources: Source[];
+  sample: Scenario;
+  impact: Impact;
+  expected?: Expected;
+};
 export const groups: Record<Group, string> = {
   linked: "변경 연결",
   guard: "보호 대상",
@@ -100,6 +117,9 @@ export const kinds = {
   equivalent: "허용 구간 동일",
 };
 export function combine(ws: Workspace, diff: Comparison): Row[] {
+  const evidence = new Map(
+    diff.retrieval.matches.map((m) => [m.case_id, m.reasons]),
+  );
   const impacts = new Map(diff.impacts.map((i) => [i.case_id, i]));
   const matching =
     ws.comparison.after.digest === diff.after.digest &&
@@ -110,6 +130,7 @@ export function combine(ws: Workspace, diff: Comparison): Row[] {
     if (!impact) throw new Error("누락된 사례");
     return {
       sample,
+      sources: evidence.get(sample.id) ?? [],
       impact,
       expected: matching ? gold.get(sample.id) : undefined,
     };

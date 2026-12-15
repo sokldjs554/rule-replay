@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
+from rule_replay.policy.retrieval import Match
 from rule_replay.policy.selection import Selection
 from rule_replay.policy.window import Change
 
@@ -97,6 +98,12 @@ class Impact(Contract):
     reasons: list[str]
 
 
+class Retrieval(Contract):
+    matches: tuple[Match, ...]
+    semantic_status: Literal["ready", "unavailable", "not_applicable"]
+    top_k: int
+
+
 class Comparison(Contract):
     before: Document
     after: Document
@@ -104,6 +111,7 @@ class Comparison(Contract):
     metadata_changes: list[str]
     review_reasons: list[str]
     impacts: list[Impact]
+    retrieval: Retrieval
     selection: Selection
     selection_note: str | None
 

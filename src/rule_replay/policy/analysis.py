@@ -1,6 +1,7 @@
 """Clause alignment and a conservative reference graph. No gold labels are consulted."""
 
 from rule_replay.models import KST, Clause, Comparison, Delta, Document, Impact, Scenario
+from rule_replay.policy.search import retrieve
 from rule_replay.policy.selection import Candidate, Selection, select_cases
 from rule_replay.policy.window import Change, Window, compare_windows
 
@@ -179,6 +180,7 @@ def compare(before: Document, after: Document, cases: list[Scenario]) -> Compari
         metadata_changes=metadata,
         impacts=impacts,
         selection=selection,
+        retrieval=retrieve(cases, changed, selection),
         selection_note=note,
         review_reasons=issues,
     )

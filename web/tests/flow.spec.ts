@@ -144,3 +144,42 @@ test("quick checks open evidence and update with the calendar window", async ({
   await expect(page.getByRole("dialog")).toContainText("인접 경계 · 변경 구간");
   await expect(page.getByRole("dialog")).not.toContainText("거절 → 승인");
 });
+
+test("inspect merged evidence, controls and unselected cases", async ({
+  page,
+}, info) => {
+  await navigate(page, "영향 지도");
+  await page.getByText("검색 경로별 후보", { exact: false }).click();
+  const controls = page.getByRole("group", { name: "검색 경로 필터" });
+  const matches = page.getByRole("group", { name: "검색 경로별 사례" });
+  await expect(matches.getByRole("button")).toHaveCount(11);
+  await controls.getByRole("button", { name: "의미 검색 4" }).click();
+  await expect(matches.getByRole("button")).toHaveText([
+    "R15",
+    "R07",
+    "R14",
+    "F49",
+  ]);
+  await controls.getByRole("button", { name: "필수 검증 9" }).click();
+  await expect(matches.getByRole("button")).toHaveCount(9);
+  await expect(
+    controls.getByRole("button", { name: "필수 검증 9", pressed: true }),
+  ).toHaveCSS("background-color", "rgb(62, 80, 216)");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  if (process.env.RR_CAPTURE)
+    await page.screenshot({
+      path: process.env.RR_CAPTURE + "/evidence-" + info.project.name + ".png",
+      fullPage: true,
+    });
+  await matches.getByRole("button", { name: "F49" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("키워드 · 의미 검색 · 필수 검증");
+  await expect(dialog).toContainText("거절 → 거절");
+  await dialog.getByRole("button", { name: "닫기" }).click();
+  await controls.getByRole("button", { name: "미선정 1" }).click();
+  await expect(matches.getByRole("button")).toHaveText(["S01"]);
+});

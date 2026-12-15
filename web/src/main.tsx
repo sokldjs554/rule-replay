@@ -34,6 +34,7 @@ import {
   type Comparison,
   type Group,
   type Row,
+  sources,
   type Workspace,
 } from "./api";
 import { CaseDialog, Diff, Documents, Editor } from "./policy";
@@ -178,6 +179,84 @@ const priorities = [
   ["guard", "보호", "guard"],
   ["review", "검토 필요", "review"],
 ] as const;
+
+const channels = { all: "전체 후보", ...sources, excluded: "미선정" };
+type Channel = keyof typeof channels;
+function EvidencePanel({
+  rows,
+  retrieval,
+  open,
+}: {
+  rows: Row[];
+  retrieval: Comparison["retrieval"];
+  open: (row: Row) => void;
+}) {
+  const [channel, setChannel] = useState<Channel>("all");
+  const buckets = (Object.keys(channels) as Channel[]).map((key) => ({
+    key,
+    label: channels[key],
+    cases: rows.filter((row) => {
+      if (key === "all") return row.sources.length > 0;
+      if (key === "excluded") return !row.sources.length;
+      return row.sources.includes(key);
+    }),
+  }));
+  const selected = buckets.find((b) => b.key === channel)!.cases;
+  return (
+    <details className="evidence">
+      <summary>
+        <Search />
+        검색 경로별 후보{" "}
+        <strong>
+          {retrieval.matches.length} / {rows.length}
+        </strong>
+        <ChevronRight />
+      </summary>
+      <div className="evidence-body">
+        <div className="channels" role="group" aria-label="검색 경로 필터">
+          {buckets.map(({ key, label, cases }) => (
+            <button
+              key={key}
+              aria-pressed={channel === key}
+              onClick={() => setChannel(key)}
+            >
+              {label} <b>{cases.length}</b>
+            </button>
+          ))}
+        </div>
+        <div
+          className="case-ids linked"
+          role="group"
+          aria-label="검색 경로별 사례"
+        >
+          {selected.map((row) => (
+            <button
+              key={row.sample.id}
+              onClick={() => open(row)}
+              title={row.sample.title}
+            >
+              {row.sample.id}
+            </button>
+          ))}
+          {!selected.length && <small>해당 사례 없음</small>}
+        </div>
+        <small>
+          빠른 검증 대상과 각 검색 경로가 찾은 사례를 중복 없이 모았습니다.{" "}
+          {retrieval.semantic_status === "ready" ? (
+            <>
+              의미 검색은 상품군별로 E5 유사도가 높은 질문 {retrieval.top_k}건을
+              사용합니다.
+            </>
+          ) : retrieval.semantic_status === "unavailable" ? (
+            "현재 질문과 일치하는 점수가 없어 의미 검색을 제외했습니다."
+          ) : (
+            "검색할 변경 조항이 없습니다."
+          )}
+        </small>
+      </div>
+    </details>
+  );
+}
 
 function QuickSelection({
   rows,
@@ -412,6 +491,11 @@ function App({ workspace: w }: { workspace: Workspace }) {
               <QuickSelection
                 rows={rows}
                 comparison={comparison}
+                open={setDetail}
+              />
+              <EvidencePanel
+                rows={rows}
+                retrieval={comparison.retrieval}
                 open={setDetail}
               />
               <ImpactMap

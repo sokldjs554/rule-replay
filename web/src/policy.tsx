@@ -20,6 +20,7 @@ import {
   type Policy,
   type Row,
   groups,
+  sources,
 } from "./api";
 
 export function Dialog({
@@ -391,6 +392,10 @@ export function CaseDialog({
       <h3>선정 근거</h3>
       <p>{selectionReason(comparison, s.id)}</p>
       <p>{i.reasons.join(" / ")}</p>
+      <p className="source-list">
+        검색 경로 ·{" "}
+        {row.sources.map((key) => sources[key]).join(" · ") || "선정 근거 없음"}
+      </p>
       {comparison.after.clauses
         ?.filter((c) => s.references.includes(c.key))
         .map((c) => (
