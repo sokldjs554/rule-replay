@@ -1,0 +1,47 @@
+name: Rule Replay CI
+on: [push, pull_request]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: replay_test
+          POSTGRES_USER: ci
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U ci -d replay_test"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install uv==0.13.9
+      - run: uv sync --frozen
+      - run: uv run --frozen ruff check && uv run --frozen ruff format --check
+      - name: Test local store and migration
+        run: |
+          make init
+          uv run --frozen alembic check
+          uv run --frozen pytest -q
+        env:
+          DATABASE_URL: sqlite:///./test.db
+      - name: Test PostgreSQL adapter
+        env:
+          DATABASE_URL: postgresql+psycopg://ci@127.0.0.1:${{ job.services.postgres.ports[5432] }}/replay_test
+        run: |
+          make init
+          uv run --frozen alembic check
+          uv run --frozen pytest -q
