@@ -78,4 +78,15 @@ def test_priority_and_all_reasons():
     )
 
 
-# Add two tests here. Keep the public checks intact.
+def test_hold_precedes_expiry_without_losing_either_reason():
+    # 승인 만료가 표본 부족을 가리지 않도록 두 사유를 모두 남긴다.
+    request = replace(READY, sufficient_sample=False, now=SIGNED.approved_at + 86_400)
+    assert evaluate(request) == Decision("hold", ("sample", "expired"))
+
+
+def test_future_approval_still_checks_target_and_reviewer():
+    # 미래 시각의 승인도 대상 변경과 자기 승인을 검사해 단순 보류를 막는다.
+    request = replace(
+        READY, now=SIGNED.approved_at - 1, bundle="bundle-b", generation=5, author=SIGNED.reviewer
+    )
+    assert evaluate(request) == Decision("block", ("approval", "bundle", "generation", "reviewer"))
