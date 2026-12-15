@@ -23,7 +23,8 @@ export type Delta = {
   before: Clause | null;
   after: Clause | null;
   fields: string[];
-  kind: "changed" | "unchanged" | "wording" | "added" | "removed";
+  kind:
+    "changed" | "unchanged" | "wording" | "added" | "removed" | "unresolved";
 };
 export type Group = "linked" | "guard" | "review" | "outside";
 export type Impact = { case_id: string; group: Group; reasons: string[] };
@@ -81,6 +82,7 @@ export const kinds = {
   changed: "변경",
   wording: "표현 변경",
   unchanged: "유지",
+  unresolved: "대응 확인 필요",
 };
 export function combine(ws: Workspace, diff: Comparison): Row[] {
   const impacts = new Map(diff.impacts.map((i) => [i.case_id, i]));

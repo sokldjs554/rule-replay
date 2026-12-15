@@ -181,8 +181,8 @@ function ImpactMap({
   comparison: Comparison;
   choose: (f: Group) => void;
 }) {
-  const changed = c.changes.filter(
-    (d) => d.kind !== "unchanged" && d.kind !== "wording",
+  const changed = c.changes.filter((d) =>
+    ["changed", "added", "removed"].includes(d.kind),
   );
   return (
     <section className="graph">
@@ -192,7 +192,13 @@ function ImpactMap({
           {c.before.policy.version} → {c.after.policy.version}
         </small>
         <strong>반품 정책</strong>
-        <span>의미 변경 {changed.length}개 조항</span>
+        <span>
+          {c.before.problems.length || c.after.problems.length ? (
+            "조항 해석 보류"
+          ) : (
+            <>의미 변경 {changed.length}개 조항</>
+          )}
+        </span>
       </div>
       <div className="branches">
         {allGroups.map((k, j) => {

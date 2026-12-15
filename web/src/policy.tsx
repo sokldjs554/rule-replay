@@ -185,6 +185,10 @@ function Line({
   );
 }
 function DiffBlock({ delta }: { delta: Delta }) {
+  if (delta.kind === "unresolved")
+    return (
+      <div className="same">{delta.key} · 대응 조항을 확인할 수 없습니다.</div>
+    );
   const changed = delta.kind !== "unchanged";
   return (
     <div className="diffblock">
@@ -212,7 +216,12 @@ export function Diff({ comparison: c }: { comparison: Comparison }) {
       <div className="diffhead">
         <FileCode2 />
         <strong>returns.md</strong>
-        <span className="barsep" /> <span>{primary.length}개 조항 변경</span>
+        <span className="barsep" />{" "}
+        <span>
+          {c.after.problems.length || c.before.problems.length
+            ? "원문 확인 필요"
+            : primary.length + "개 조항 변경"}
+        </span>
         {stable.length > 0 && (
           <button
             className="plain"

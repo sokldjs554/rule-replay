@@ -71,3 +71,16 @@ test("unparsed text remains in review", async ({ page }) => {
   await navigate(page, "정책 원문");
   await expect(page.locator("pre").last()).toContainText("무료 반품");
 });
+
+test("a non-retroactive policy protects earlier orders", async ({ page }) => {
+  await page.getByRole("button", { name: "정책 편집" }).click();
+  await page.getByRole("combobox").selectOption("new_orders_only");
+  await page.getByRole("button", { name: "변경 분석" }).click();
+  await expect(
+    page.getByRole("heading", { name: "정책 변경 미리보기", level: 1 }),
+  ).toBeVisible();
+  await page.getByRole("searchbox").fill("T01");
+  await expect(page.locator(".caserow")).toContainText("보호 대상");
+  await page.locator(".caserow").click();
+  await expect(page.getByRole("dialog")).toContainText("신규 구매만 적용");
+});

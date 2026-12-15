@@ -13,9 +13,9 @@ def align(before: Document, after: Document) -> list[Delta]:
         left, right = old.get(key), new.get(key)
         fields = []
         if left is None:
-            kind = "added"
+            kind = "unresolved" if before.problems else "added"
         elif right is None:
-            kind = "removed"
+            kind = "unresolved" if after.problems else "removed"
         else:
             fields = [f for f in SEMANTIC_FIELDS if getattr(left, f) != getattr(right, f)]
             if fields:
@@ -53,6 +53,9 @@ def dependencies(
             reasons.append("시행 전 신청 · 적용 판본 확인 필요")
         if ambiguous or unresolved or requested < effective:
             group = "review"
+        elif purchase < effective and after.policy.transition == "new_orders_only":
+            group = "guard"
+            reasons.append("신규 구매만 적용 · 기존 구매의 규칙 보호")
         elif refs or case.product in subjects:
             group = "linked"
         elif affected:

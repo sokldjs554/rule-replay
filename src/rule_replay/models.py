@@ -45,7 +45,7 @@ class Delta(Contract):
     key: Key
     before: Clause | None
     after: Clause | None
-    kind: Literal["changed", "added", "removed", "wording", "unchanged"]
+    kind: Literal["changed", "added", "removed", "wording", "unchanged", "unresolved"]
     fields: list[str]
 
 

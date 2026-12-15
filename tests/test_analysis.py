@@ -110,3 +110,19 @@ def test_local_calendar_uses_korea():
 def test_bad_clock(value):
     with pytest.raises(ValidationError):
         Scenario.model_validate({**CASES[0].model_dump(), "purchase": value})
+
+
+def test_unreadable_clause_is_not_deletion():
+    result = analyze(V7.text.replace("7일", "7영업일"))
+    assert result.changes[0].kind == "unresolved"
+    assert result.changes[1].kind == "unchanged"
+
+
+@pytest.mark.parametrize(
+    ("transition", "group"),
+    [("existing_orders", "linked"), ("new_orders_only", "guard"), ("unspecified", "review")],
+)
+def test_policy_transition(transition, group):
+    candidate = V8.model_copy(update={"transition": transition})
+    diff = compare(parse(V7), parse(candidate), CASES)
+    assert next(r for r in diff.impacts if r.case_id == "T01").group == group

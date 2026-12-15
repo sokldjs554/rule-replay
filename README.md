@@ -1,0 +1,96 @@
+# Rule Replay
+
+[![CI](https://github.com/sokldjs554/rule-replay/actions/workflows/ci.yml/badge.svg)](https://github.com/sokldjs554/rule-replay/actions/workflows/ci.yml)
+
+일반 상품의 반품 기한을 7일에서 14일로 늘리면 어떤 상담 사례를 다시 검증해야 할까? Rule Replay는 두 정책의 변경 근거, 관련 사례, 버전별 기대 결과를 한 화면에 보여 준다.
+
+[첫 번째 Python 실습](labs/01_window/README.md) · [모바일 화면](docs/review-mobile.png) · [영향 지도](docs/impact-map.png) · [검증 기록](docs/verification.md)
+
+![변경 검토 화면](docs/review-desktop.png)
+
+## 첫 실습만 진행하기
+
+[uv](https://docs.astral.sh/uv/getting-started/installation/)와 Git을 준비한다. DB, 프론트엔드, 유료 모델 계정은 필요 없다.
+
+```sh
+git clone https://github.com/sokldjs554/rule-replay.git
+cd rule-replay
+uv sync --frozen
+git switch -c practice/window-01
+uv run pytest labs/01_window -q
+```
+
+[window.py](labs/01_window/window.py)의 `compare_windows`와 직접 고른 두 가지 추가 테스트가 과제다. 제공된 테스트 11개는 처음에 의도적으로 실패한다. 메인 앱과 CI에서는 이 미완성 함수를 호출하지 않는다. 제출 및 리뷰 방법은 [실습 안내](labs/01_window/README.md)에 있다.
+
+## 앱 실행
+
+Python 3.12, uv, Node.js 24, npm을 사용한다. 아래 명령은 저장소 루트를 기준으로 한다.
+
+```sh
+uv sync --frozen
+npm ci --prefix web
+uv run alembic upgrade head
+uv run python -m rule_replay.store
+uv run uvicorn rule_replay.api:app --host 127.0.0.1 --port 8765
+```
+
+두 번째 터미널에서 같은 폴더로 이동한 후 실행한다.
+
+```sh
+npm run dev --prefix web
+```
+
+[검토 화면](http://127.0.0.1:3000) · [FastAPI 문서](http://127.0.0.1:8765/docs) · [DB 준비 상태](http://127.0.0.1:8765/healthz)
+
+Make 사용자는 첫 터미널에서 `make install && make init && make api`, 두 번째 터미널에서 `make web`을 실행해도 된다. 기본은 로컬 SQLite다. Docker Compose v2, OpenSSL, Make가 있으면 초기화와 API 시작 명령을 `make postgres`로 대체할 수 있다. 최초 실행 때 .env에 로컬 전용 암호를 생성한다. DB는 127.0.0.1:55432에 연결한다. 종료할 때 `docker compose stop db`를 사용한다.
+
+### 직접 확인해 보기
+
+1. **변경 검토**에서 10일 사례와 15일 사례를 연다. 두 건 모두 같은 조항에 연결되지만 새 정답이 달라지는 것은 10일 사례다.
+2. **영향 지도 → 보호 대상 → 신선식품 72시간**에서 수령 시각과 바뀌지 않은 48시간 조항, 금지된 쓰기를 확인한다.
+3. **정책 편집**에서 14일을 9일로 바꾼다. 원본과 다른 정책에는 원본 정답표가 적용되지 않는다. 소급 조건을 ‘신규 구매만 적용’으로 바꾸면 T01은 기존 규칙 보호 대상으로 이동한다.
+4. **원본 복원** 후 T01을 다시 확인한다. 소급 근거가 없어 사람의 검토가 필요하다.
+
+## 데이터와 판정 범위
+
+- [정책 원본](src/rule_replay/data)은 합성 구매일 기준 예제다. 일반 상품은 구매일, 신선식품 품질 문제는 수령 시각을 기준으로 한다. 실제 외부 서비스에는 연결하지 않는다.
+- [해석기](src/rule_replay/policy/document.py)는 한 줄에 하나의 조항을 읽는다. 조항 ID를 고정하고 대상, 기산 사건, 단위, 숫자, 이내·미만을 구조화한다. 예시 문장 내 어미와 공백 변화도 다룬다. 해석 실패, 중복, 조항 추가·삭제 등은 검토 대상으로 남긴다. 임의의 한국어 정책 전체를 해석하는 모델은 아직 연결하지 않았다.
+- [영향 분석](src/rule_replay/policy/analysis.py)은 조항 참조·상품·업무·시행일을 이용해 후보와 보호 대조군을 연결한다. 연결은 재검증 필요성을 나타낸다. 실제 결과가 바뀌거나 회귀가 발생했다는 뜻으로 해석하면 안 된다.
+- [정답표 초안](src/rule_replay/data/oracle.json)은 분석기와 별도로 작성했다. 데이터셋과 정책 원문 해시를 고정해 다른 판본에 재사용하지 않는다. 입력 12건 중 배송 조회는 제외군이며 반품 11건에 기대값이 있다. 모두 개발 예시이고 독립 검수와 평가용 데이터 동결은 남아 있다.
+- 1단계는 로컬 개발용이다. 합성 입력만 사용한다. 실제 고객 정보, 운영 도구, API 키를 입력하지 않는다. 인증·인가와 운영 배포 기능은 포함하지 않는다.
+
+## API
+
+| 요청 | 결과 |
+|---|---|
+| GET /healthz | DB와 시드 일관성 검사. 실패 시 503 |
+| GET /v1/workspace | 기본 정책, 사례 및 독립 정답표, 변경 근거와 후보 관계 |
+| POST /v1/policy-diffs | before, after 두 정책을 받아 후보 연결만 계산한다. 저장이나 정답표 조회 없이 응답한다. 잘못된 입력 형식은 422 |
+
+기본 정책 쌍을 API에서 다시 분석하는 예시다.
+
+```sh
+uv run python - <<'PY'
+import httpx2 as http
+base = "http://127.0.0.1:8765/v1"
+pair = http.get(base + "/workspace").json()["comparison"]
+body = {key: pair[key]["policy"] for key in ("before", "after")}
+result = http.post(base + "/policy-diffs", json=body)
+result.raise_for_status()
+print([(item["key"], item["fields"]) for item in result.json()["changes"]])
+PY
+```
+
+## 검증
+
+```sh
+make check
+# Docker를 쓰는 경우
+make db && sh scripts/postgres.sh test
+# 최초 한 번 Chromium 설치
+cd web
+npx playwright install chromium --only-shell
+npm test
+```
+
+브라우저 테스트는 별도 SQLite 파일과 로컬 포트 8791, 3191을 사용한다. 이미 Chromium이 있다면 설치 대신 `CHROMIUM_PATH=/usr/bin/chromium npm test`도 가능하다. GitHub Actions는 동일한 커밋에서 Python, 두 DB의 마이그레이션과 API, 프런트엔드 빌드, 두 화면 크기의 브라우저 테스트를 실행한다. CI는 제품 배포를 수행하지 않는다.
