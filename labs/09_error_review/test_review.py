@@ -29,4 +29,14 @@ def test_review(case, category, candidate):
     assert classify(case) == Finding(category, candidate)
 
 
-# Add two independent counterexamples here.
+def test_missing_reference_precedes_hold():
+    # 가설: 평가기가 보류하면 항상 abstained다.
+    # 반례: 독립 검토 결과가 없으면 보류 여부보다 정답 부재가 우선한다.
+    assert classify(Review(None, "hold")) == Finding("unverified", "not_applicable")
+
+
+def test_unrun_retrieval_does_not_hide_contradiction():
+    # 가설: 검색 단독 실험을 하지 않았다면 원인 후보는 항상 unknown이다.
+    # 반례: 도구만 바꾸면 회복됐지만 함께 바꾸면 실패했다는 증거가 이미 있다.
+    case = Review("block", "pass", retrieval_fixed=None, tool_fixed=True, joint_fixed=False)
+    assert classify(case) == Finding("missed_violation", "inconsistent")
