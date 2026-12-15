@@ -159,6 +159,7 @@ export const analyze = (before: Policy, after: Policy) =>
 export const faults = {
   none: "정상 실행",
   wrong_clause: "신선식품 조항 누락",
+  reject: "승인 대상 거절",
   missing: "접수 누락",
   duplicate: "중복 접수",
   unavailable: "저장 증거 미확인",
@@ -187,23 +188,50 @@ export type Arm = {
     response: string;
   };
 };
+export const verdictLabels = {
+  preserved: "정상 유지",
+  intended_change: "의도한 변경",
+  missed_change: "필수 변경 누락",
+  regression: "신규 회귀",
+  fixed: "기존 결함 수정",
+  persistent: "기존 결함 지속",
+  review: "검토 필요",
+  forbidden_write: "금지된 쓰기",
+} as const;
+type Assessment = { failures: string[]; unknown: string[] };
 export type Replay = {
+  evaluation: {
+    version: string;
+    obligation: "preserve" | "change" | "review";
+    before: Assessment;
+    after: Assessment;
+    verdict: {
+      kind: keyof typeof verdictLabels;
+      introduced: string[];
+      persistent: string[];
+      resolved: string[];
+    };
+  };
   id: string;
   record: {
     before: Arm;
     after: Arm;
-    request: { case_id: string; fault: Fault };
+    request: { case_id: string; fault: Fault; baseline_fault?: Fault };
     oracle_revision: string;
   };
   comparator: string;
   before_diff: StateDiff;
   after_diff: StateDiff;
 };
-export const runReplay = (case_id: string, fault: Fault) =>
+export const runReplay = (
+  case_id: string,
+  fault: Fault,
+  baseline_fault: Fault,
+) =>
   request<Replay>("/v1/state-replays", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ case_id, fault }),
+    body: JSON.stringify({ case_id, fault, baseline_fault }),
   });
 export const rescore = (id: string) =>
   request<Replay>("/v1/state-replays/" + id);

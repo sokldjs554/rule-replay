@@ -2,6 +2,7 @@
 
 from typing import Literal
 
+from pydantic import field_serializer
 from sqlalchemy import Connection
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
@@ -11,6 +12,7 @@ from rule_replay.compare.sandbox import SimulationRequest, Trace, UnsupportedSim
 from rule_replay.compare.state import Snapshot, StateDiff, compare_state
 from rule_replay.models import Clause, Contract, Outcome
 from rule_replay.policy.document import digest
+from rule_replay.verdict.evaluate import Evaluation, evaluate
 
 
 class Evidence(Contract):
@@ -28,6 +30,13 @@ class Record(Contract):
     before: Evidence
     after: Evidence
 
+    @field_serializer("request", when_used="json")
+    def serialize_request(self, request: SimulationRequest):
+        """Preserve the v1 evidence hash for runs with a clean baseline."""
+        return request.model_dump(
+            exclude={"baseline_fault"} if request.baseline_fault == "none" else set()
+        )
+
 
 class Replay(Contract):
     id: str
@@ -35,6 +44,7 @@ class Replay(Contract):
     comparator: Literal["state-v1"] = "state-v1"
     before_diff: StateDiff
     after_diff: StateDiff
+    evaluation: Evaluation
 
 
 def reference(trace: Trace, clause: Clause, outcome: Outcome) -> Evidence:
@@ -53,11 +63,13 @@ def rescore(record: Record) -> Replay:
             evidence.expected, evidence.trace.observed, frozenset({"auto_refund"})
         )
 
+    before, after = check(record.before), check(record.after)
     return Replay(
         id=digest(record.model_dump(mode="json")),
         record=record,
-        before_diff=check(record.before),
-        after_diff=check(record.after),
+        before_diff=before,
+        after_diff=after,
+        evaluation=evaluate(record.before.expected, record.after.expected, before, after),
     )
 
 
@@ -67,7 +79,7 @@ def execute(conn: Connection, request: SimulationRequest) -> Replay:
     if not case or len(case.references) != 1:
         raise UnsupportedSimulation
     before, after = ws.comparison.before, ws.comparison.after
-    old = simulate(case, before, "none")
+    old = simulate(case, before, request.baseline_fault)
     new = simulate(case, after, request.fault)
     label = next(r for r in ws.oracle.labels if r.case_id == case.id)
     old_clause, new_clause = [

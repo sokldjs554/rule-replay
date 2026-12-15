@@ -4,7 +4,7 @@
 
 일반 상품의 반품 기한을 7일에서 14일로 늘리면 어떤 상담 사례를 다시 검증해야 할까? Rule Replay는 두 정책의 변경 근거, 관련 사례, 버전별 기대 결과를 한 화면에 보여 준다.
 
-[개발 실습](labs/) · [모바일 화면](docs/review-mobile.png) · [영향 지도](docs/impact-map.png) · [실행 분석](docs/trace-desktop.png) · [검증 기록](docs/verification.md)
+[개발 실습](labs/) · [모바일 화면](docs/review-mobile.png) · [영향 지도](docs/impact-map.png) · [실행 분석](docs/trace-desktop.png) · [회귀 판정](docs/verdict-desktop.png) · [검증 기록](docs/verification.md)
 
 ![변경 검토 화면](docs/review-desktop.png)
 
@@ -16,7 +16,7 @@
 git clone https://github.com/sokldjs554/rule-replay.git
 cd rule-replay
 uv sync --frozen
-uv run --frozen pytest labs/01_window labs/02_impact labs/02b_retrieval labs/03_state -q
+uv run --frozen pytest labs/01_window labs/02_impact labs/02b_retrieval labs/03_state labs/04_verdict -q
 uv run --frozen python labs/02_impact/sample.py
 ```
 
@@ -64,9 +64,23 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 2. **기록 재채점**은 같은 증거를 다시 비교한다. **정상 조건으로 재실행**은 독립 저장소에서 오류 주입을 제거하고 두 정책을 새로 실행한다.
 3. **평가 사례 → R10 → 실행 분석 열기**에서 접수 누락, 중복 접수, 저장 증거 미확인을 번갈아 선택한다. 응답이 같아도 저장 증거는 다르다.
 
-[데스크톱](docs/trace-desktop.png) · [모바일](docs/trace-mobile.png) · [상태 비교 함수](src/rule_replay/compare/state.py) · [다음 실습 04](labs/04_verdict/)
+[데스크톱](docs/trace-desktop.png) · [모바일](docs/trace-mobile.png) · [상태 비교 함수](src/rule_replay/compare/state.py) · [회귀 판정 함수](src/rule_replay/verdict/classify.py) · [다음 실습 05](labs/05_grounding/)
 
 각 정책을 별도 임시 SQLite에서 모의 실행한다. 커밋 뒤 읽기 전용 연결로 저장 결과를 확인하고 임시 저장소를 폐기한다. 프로젝트 DB에는 정책·데이터·정답표 판본, 관측 기록과 기대 상태를 보관한다. 같은 증거는 같은 SHA-256 ID를 갖는다. 막대는 실행 단계 순서를 나타낸다. 운영 도구 호출, 실제 모델 실행, 응답의 사실성 평가와 배포 판정은 이 화면의 범위에서 제외한다.
+
+## 회귀 판정
+
+기존과 후보의 실행 조건을 따로 선택할 수 있다. 각 실행을 해당 정책의 독립 정답표 초안과 대조한 뒤, 두 판본에서 확인된 결함을 신규·지속·해소로 나눈다. 저장 증거가 없는 검사는 해소 여부를 유보한다. 후보의 금지 쓰기가 확인되면 기존의 같은 검사가 미확인이어도 위반을 표시한다.
+
+| 사례 | 기존 조건 | 후보 조건 | 확인할 판정 |
+|---|---|---|---|
+| R10 | 정상 실행 | 정상 실행 | 거절에서 승인으로 의도한 변경 |
+| R10 | 정상 실행 | 승인 대상 거절 | 필수 변경 누락 |
+| R05 | 접수 누락 | 정상 실행 | 기존 결함 수정 |
+| R05 | 접수 누락 | 승인 대상 거절 | 정책 판단은 신규 회귀, 접수 누락은 지속 |
+| T01 | 정상 실행 | 정상 실행 | 적용 판본 검토 필요 |
+
+[회귀 판정 화면](docs/verdict-desktop.png) · [모바일](docs/verdict-mobile.png) · [검증 결과](docs/verification.md)
 
 ## 데이터와 판정 범위
 
@@ -83,11 +97,11 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 | GET /healthz | DB와 시드 일관성 검사. 실패 시 503 |
 | GET /v1/workspace | 기본 정책, 사례 및 독립 정답표, 변경 근거와 후보 관계 |
 | POST /v1/policy-diffs | before, after 두 정책을 받아 전체 연결, 빠른 검증 대상과 검색 경로별 근거를 계산한다. 저장이나 정답표 조회 없이 응답한다. 잘못된 입력 형식은 422 |
-| POST /v1/state-replays | case_id와 선택한 fault로 두 정책을 격리 실행하고 비교 증거를 저장한다. |
-| GET /v1/state-replays/{id} | 해시를 확인한 뒤 저장된 증거만 재채점한다. 없는 ID는 404다. |
+| POST /v1/state-replays | case_id와 선택한 baseline_fault, fault로 두 정책을 격리 실행한다. 증거를 저장하고 evaluation에 판정을 반환한다. |
+| GET /v1/state-replays/{id} | 해시를 확인한 뒤 저장된 증거만 재채점하고 회귀 판정을 반환한다. 없는 ID는 404다. |
 
 ```sh
-curl -sS -X POST http://127.0.0.1:8765/v1/state-replays -H 'Content-Type: application/json' -d '{"case_id":"R10","fault":"duplicate"}'
+curl -sS -X POST http://127.0.0.1:8765/v1/state-replays -H 'Content-Type: application/json' -d '{"case_id":"R05","baseline_fault":"missing","fault":"reject"}'
 ```
 
 기본 정책 쌍을 API에서 다시 분석하는 예시다.

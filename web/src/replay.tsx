@@ -11,6 +11,7 @@ import {
 import {
   faults,
   runReplay,
+  verdictLabels,
   rescore,
   type Row,
   type Arm,
@@ -82,6 +83,103 @@ function summary(d: StateDiff) {
   return d.effects_unknown
     ? "저장 증거를 확인할 수 없습니다"
     : "기대 상태와 일치합니다";
+}
+
+const checks: Record<string, string> = {
+  decision: "정책 판단",
+  reads: "조항 조회",
+  fields: "상태 필드",
+  receipt: "접수 누락",
+  duplicate_receipt: "중복 접수",
+  forbidden_write: "금지된 쓰기",
+};
+const obligationLabels = {
+  change: "판단 변경 필요",
+  preserve: "판단 유지 필요",
+  review: "정책 적용 미확정",
+};
+const verdictTone = {
+  preserved: "ok",
+  intended_change: "ok",
+  fixed: "ok",
+  missed_change: "bad",
+  regression: "bad",
+  persistent: "bad",
+  forbidden_write: "bad",
+  review: "unknown",
+};
+
+function VerdictPanel({ result }: { result: Replay }) {
+  const { evaluation, record } = result;
+  const { verdict, obligation } = evaluation;
+  const groups = [
+    ["신규", verdict.introduced],
+    ["지속", verdict.persistent],
+    ["해소", verdict.resolved],
+  ] as const;
+  return (
+    <section
+      className="verdict-summary"
+      aria-label="회귀 판정"
+      aria-live="polite"
+    >
+      <div className="verdict-decision">
+        <div>
+          <small>회귀 판정 · {obligationLabels[obligation]}</small>
+          <strong className={verdictTone[verdict.kind]}>
+            {verdictLabels[verdict.kind]}
+          </strong>
+        </div>
+        {(["before", "after"] as const).map((arm) => {
+          const { trace, expected } = record[arm];
+          const { failures, unknown } = evaluation[arm];
+          return (
+            <div key={arm}>
+              <small>
+                {arm === "before" ? "기존" : "후보"} · {trace.version}
+              </small>
+              <b>
+                기대 {expected.fields.decision} <span>·</span> 관측{" "}
+                {trace.observed.fields.decision}
+              </b>
+              <small
+                className={!failures.length && !unknown.length ? "ok" : ""}
+              >
+                {failures.length > 0 && "실패 " + failures.length + "건 "}
+                {unknown.length > 0 && "미확인 " + unknown.length + "건"}
+                {!failures.length && !unknown.length && "확인 항목 일치"}
+              </small>
+            </div>
+          );
+        })}
+      </div>
+      <div className="verdict-changes">
+        {groups.map(([label, ids]) => (
+          <span key={label}>
+            <b>{label}</b>{" "}
+            {ids.map((id) => checks[id] ?? id).join(", ") || "없음"}
+          </span>
+        ))}
+        {(["before", "after"] as const).map(
+          (arm) =>
+            evaluation[arm].unknown.length > 0 && (
+              <span key={arm} className="unknown">
+                <b>{arm === "before" ? "기존" : "후보"} 미확인</b>{" "}
+                {[...evaluation[arm].unknown]
+                  .sort()
+                  .map((id) => checks[id] ?? id)
+                  .join(", ")}
+              </span>
+            ),
+        )}
+        {obligation === "review" && (
+          <span className="unknown">
+            소급 적용 여부를 담당자가 확인해야 합니다.
+          </span>
+        )}
+      </div>
+    </section>
+  );
 }
 
 function Analysis({ result, row }: { result: Replay; row: Row }) {
@@ -249,6 +347,7 @@ export function ReplayPanel({
   const [fault, setFault] = useState<Fault>(
     initial === "F72" ? "wrong_clause" : "none",
   );
+  const [baseline, setBaseline] = useState<Fault>("none");
   const [result, setResult] = useState<Replay>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(true);
@@ -260,7 +359,7 @@ export function ReplayPanel({
     setError("");
     setBusy(true);
     setRescored(false);
-    runReplay(id, fault)
+    runReplay(id, fault, baseline)
       .then((data) => {
         if (alive) setResult(data);
       })
@@ -273,7 +372,7 @@ export function ReplayPanel({
     return () => {
       alive = false;
     };
-  }, [id, fault, attempt]);
+  }, [id, fault, baseline, attempt]);
   async function check() {
     if (!result) return;
     setBusy(true);
@@ -288,12 +387,22 @@ export function ReplayPanel({
       setBusy(false);
     }
   }
-  const options = (Object.keys(faults) as Fault[]).filter((f) => {
-    if (f === "wrong_clause") return row.sample.references.includes("fresh");
-    if (f === "missing" || f === "duplicate")
-      return row.expected?.new === "승인";
-    return true;
-  });
+  function faultOptions(arm: "old" | "new") {
+    return (Object.keys(faults) as Fault[])
+      .filter((f) => {
+        if (f === "wrong_clause")
+          return row.sample.references.includes("fresh");
+        if (["missing", "duplicate", "reject"].includes(f))
+          return row.expected?.[arm] === "승인";
+        return true;
+      })
+      .map((f) => (
+        <option key={f} value={f}>
+          {faults[f]}
+        </option>
+      ));
+  }
+  const clean = baseline === "none" && fault === "none";
   return (
     <div className="replay">
       <div className="run-controls">
@@ -304,6 +413,7 @@ export function ReplayPanel({
             disabled={busy}
             onChange={(e) => {
               setId(e.target.value);
+              setBaseline("none");
               setFault("none");
             }}
           >
@@ -315,28 +425,38 @@ export function ReplayPanel({
           </select>
         </label>
         <label>
+          기존 실행 조건
+          <select
+            value={baseline}
+            disabled={busy}
+            onChange={(e) => setBaseline(e.target.value as Fault)}
+          >
+            {faultOptions("old")}
+          </select>
+        </label>
+        <label>
           후보 실행 조건
           <select
             value={fault}
             disabled={busy}
             onChange={(e) => setFault(e.target.value as Fault)}
           >
-            {options.map((f) => (
-              <option key={f} value={f}>
-                {faults[f]}
-              </option>
-            ))}
+            {faultOptions("new")}
           </select>
         </label>
         <button
           className="primary"
           disabled={busy}
-          onClick={() =>
-            fault === "none" ? setAttempt((a) => a + 1) : setFault("none")
-          }
+          onClick={() => {
+            if (clean) setAttempt((a) => a + 1);
+            else {
+              setBaseline("none");
+              setFault("none");
+            }
+          }}
         >
           <Play />
-          {fault === "none" ? "다시 실행" : "정상 조건으로 재실행"}
+          {clean ? "다시 실행" : "정상 조건으로 재실행"}
         </button>
         <button disabled={busy || !result} onClick={check}>
           <History />
@@ -349,7 +469,11 @@ export function ReplayPanel({
         <p role="status">저장된 증거로 재채점했습니다. 도구 호출 0회</p>
       )}
       {result && !error && (
-        <Analysis key={result.id} result={result} row={row} />
+        <>
+          {" "}
+          <VerdictPanel result={result} />
+          <Analysis key={result.id} result={result} row={row} />{" "}
+        </>
       )}
     </div>
   );

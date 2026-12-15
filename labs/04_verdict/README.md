@@ -2,22 +2,14 @@
 
 10일째 반품은 v7에서 거절, v8에서 승인이 맞다. 두 답변은 서로 다르지만 각각 자기 정책을 만족한다. 반대로 v8이 승인이라고 답해도 접수 기록이 사라졌다면 별도 결함이다. 이번 과제는 각 판본의 독립 채점 결과를 받아 이런 차이를 분류하는 것이다.
 
-## 시작
+## 실행
 
-저장소 루트에서 새 브랜치를 처음 만들 때 실행한다. DB, 모델, API 키가 필요 없다.
+[제출한 분류 함수](../../src/rule_replay/verdict/classify.py)를 실행 기록 채점에 연결했다. [원본 검사 15개](test_classify.py)는 프로젝트 함수를 가져와 기본 CI에서 실행한다. 다음 명령은 별도 DB나 API 키 없이 실행할 수 있다.
 
 ```sh
-git switch main
-git pull --ff-only origin main
-git switch -c practice/verdict-04
 uv sync --frozen
-uv run --frozen pytest labs/04_verdict -q
+uv run --frozen pytest labs/04_verdict tests/test_verdict.py -q
 ```
-
-처음에는 13개 검사가 NotImplementedError로 실패한다. 제출 전까지 이 폴더는 기본 pytest 수집 대상에서 제외한다.
-
-1. [classify.py](classify.py)의 `classify(obligation, before, after)` 본문을 작성한다. 자료형과 함수 서명은 유지한다.
-2. [test_classify.py](test_classify.py)에 기존 검사가 놓칠 수 있는 테스트 2개를 직접 추가하고, 각 테스트가 어떤 오류를 잡는지 한 줄씩 설명한다.
 
 ## 입력 계약
 
@@ -59,13 +51,8 @@ Verdict("regression", introduced=("receipt",))
 
 실습 03의 StateDiff는 실행 한 건의 관측 차이를 다룬다. 실습 04의 입력에는 각 검사에서 그 차이를 평가한 결과가 들어온다. 최종 배포 승인과 차단은 이후 별도 과제에서 다룬다.
 
-## 검증과 제출
+## 프로젝트 연결
 
-```sh
-uv run --frozen ruff format labs/04_verdict
-uv run --frozen ruff check labs/04_verdict
-uv run --frozen pytest labs/04_verdict -q
-git add labs/04_verdict/classify.py labs/04_verdict/test_classify.py
-git commit -m "Classify intended policy changes and regressions by check"
-git push -u origin practice/verdict-04
-```
+[근거별 평가](../../src/rule_replay/verdict/evaluate.py)는 같은 기록의 두 판본을 각각 자기 기대 상태와 대조하고 분류 함수에 전달한다. [실행 분석 예시](../../docs/verdict-desktop.png)에서는 R05의 기존 실행에 접수 누락을, 후보 실행에 승인 대상 거절을 넣었다. 정책 판단은 새로 실패하고 접수 누락은 계속된다.
+
+다음 과제는 [실습 05 · 답변 근거 검증](../05_grounding/)이다.

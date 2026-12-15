@@ -11,12 +11,13 @@ from rule_replay.compare.state import Snapshot
 from rule_replay.models import KST, Clause, Contract, Document, Key, Outcome, Scenario
 from rule_replay.policy.document import digest
 
-Fault = Literal["none", "wrong_clause", "missing", "duplicate", "unavailable", "refund"]
+Fault = Literal["none", "reject", "wrong_clause", "missing", "duplicate", "unavailable", "refund"]
 
 
 class SimulationRequest(Contract):
     case_id: Key
     fault: Fault = "none"
+    baseline_fault: Fault = "none"
 
 
 class UnsupportedSimulation(Exception):
@@ -72,8 +73,10 @@ def simulate(case: Scenario, doc: Document, fault: Fault) -> Trace:
     if not clause or doc.problems:
         raise UnsupportedSimulation
     decision = decide(case, doc, clause)
-    if fault in ("duplicate", "missing") and decision != "승인":
+    if fault in ("duplicate", "missing", "reject") and decision != "승인":
         raise UnsupportedSimulation
+    if fault == "reject":
+        decision = "거절"
     calls = 2 if fault == "duplicate" else int(decision == "승인")
     fields = {"decision": decision}
     with TemporaryDirectory(prefix="rule-replay-") as folder:

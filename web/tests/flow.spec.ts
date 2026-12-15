@@ -266,3 +266,59 @@ test("a preview cannot run against the original oracle", async ({ page }) => {
   await expect(page.getByText("원본 정책에서 실행 가능")).toBeVisible();
   expect(writes).toBe(0);
 });
+
+test("classify both arms and preserve known problems when evidence is incomplete", async ({
+  page,
+}, info) => {
+  await navigate(page, "실행 분석");
+  const panel = page.getByRole("region", { name: "회귀 판정" });
+  const title = panel.locator("strong");
+  const changes = panel.locator(".verdict-changes");
+  const before = page.getByRole("combobox", { name: "기존 실행 조건" });
+  const after = page.getByRole("combobox", { name: "후보 실행 조건" });
+  const scenario = page.getByRole("combobox", { name: "평가 사례" });
+  await expect(title).toHaveText("금지된 쓰기");
+  await scenario.selectOption("R10");
+  await expect(title).toHaveText("의도한 변경");
+  await after.selectOption("reject");
+  await expect(title).toHaveText("필수 변경 누락");
+  await expect(changes).toContainText("신규 정책 판단, 접수 누락");
+  await scenario.selectOption("R05");
+  await expect(title).toHaveText("정상 유지");
+  await before.selectOption("missing");
+  await expect(title).toHaveText("기존 결함 수정");
+  await after.selectOption("missing");
+  await expect(title).toHaveText("기존 결함 지속");
+  await after.selectOption("reject");
+  await expect(title).toHaveText("신규 회귀");
+  await expect(changes).toContainText("지속 접수 누락");
+  await expect(changes).toContainText("신규 정책 판단");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  if (process.env.RR_CAPTURE)
+    await page.screenshot({
+      path: process.env.RR_CAPTURE + "/verdict-" + info.project.name + ".png",
+      fullPage: true,
+    });
+  await after.selectOption("unavailable");
+  await expect(title).toHaveText("검토 필요");
+  await expect(changes).toContainText("해소 없음");
+  await before.selectOption("unavailable");
+  await expect(changes).toContainText("기존 미확인");
+  await after.selectOption("refund");
+  await expect(title).toHaveText("금지된 쓰기");
+  await expect(changes).toContainText("신규 없음");
+  await page.getByRole("button", { name: "기록 재채점" }).click();
+  await expect(page.getByText(/도구 호출 0회/)).toBeVisible();
+  await expect(title).toHaveText("금지된 쓰기");
+  await page.getByRole("button", { name: "정상 조건으로 재실행" }).click();
+  await expect(title).toHaveText("정상 유지");
+  await expect(before).toHaveValue("none");
+  await expect(after).toHaveValue("none");
+  await scenario.selectOption("T01");
+  await expect(title).toHaveText("검토 필요");
+  await expect(changes).toContainText("소급 적용");
+});

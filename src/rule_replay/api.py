@@ -61,7 +61,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
 
     @api.post("/v1/state-replays")
     def run_state(body: SimulationRequest) -> replay.Replay:
-        """Run both seeded policies in separate stores. Inject faults only in the candidate."""
+        """Run both seeded policies in separate stores. Allow independent faults in both arms."""
         try:
             with database.begin() as conn:
                 return replay.execute(conn, body)
