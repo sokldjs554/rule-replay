@@ -70,3 +70,22 @@ def test_contradictory_expected_fields():
 def test_expected_effects_must_be_known():
     with pytest.raises(ValueError):
         compare_state(Snapshot("a", {}, effects=None), Snapshot("b", {}))
+
+
+def test_equal_write_totals_can_hide_missing_and_extra_effects():
+    """저장 총건수가 같아도 종류별 부족분과 초과분을 중복 횟수까지 구분해야 한다."""
+    expected = Snapshot("ref", {"status": "accepted"}, effects=("ticket", "note", "ticket"))
+    observed = Snapshot("run", {"status": "accepted"}, effects=("refund", "log", "refund"))
+    assert compare_state(expected, observed) == StateDiff(
+        missing_effects=("note", "ticket", "ticket"),
+        extra_effects=("log", "refund", "refund"),
+    )
+
+
+def test_unknown_effects_preserve_business_id_and_read_count_differences():
+    """저장 증거가 없어도 업무 필드의 run_id 변경과 중복 조회를 감지해야 한다."""
+    expected = Snapshot("ref", {"run_id": "A"}, ("order",))
+    observed = Snapshot("run", {"run_id": "B"}, ("order", "order"), effects=None)
+    assert compare_state(expected, observed) == StateDiff(
+        changed_fields=("run_id",), reads_differ=True, effects_unknown=True
+    )
