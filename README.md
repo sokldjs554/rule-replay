@@ -4,7 +4,7 @@
 
 일반 상품의 반품 기한을 7일에서 14일로 늘리면 어떤 상담 사례를 다시 검증해야 할까? Rule Replay는 두 정책의 변경 근거, 관련 사례, 버전별 기대 결과를 한 화면에 보여 준다.
 
-[첫 번째 Python 실습](labs/01_window/README.md) · [모바일 화면](docs/review-mobile.png) · [영향 지도](docs/impact-map.png) · [검증 기록](docs/verification.md)
+[실습 01 · 기간 비교](labs/01_window/README.md) · [실습 02 · 영향 사례 선정](labs/02_impact/README.md) · [모바일 화면](docs/review-mobile.png) · [영향 지도](docs/impact-map.png) · [검증 기록](docs/verification.md)
 
 ![변경 검토 화면](docs/review-desktop.png)
 
