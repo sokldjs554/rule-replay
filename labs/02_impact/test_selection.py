@@ -69,3 +69,16 @@ def test_demo_integration():
         boundary=("R15", "R07"),
         guard=("F72", "F48", "F49"),
     )
+
+
+def test_same_window_still_reviews_missing_day():
+    """정책이 같아도 날짜가 없는 연결 사례를 검토 대상에서 빼면 안 된다."""
+    rows = [Candidate("A", "linked"), Candidate("B", "linked", 0)]
+    assert select_cases(Change("same"), rows) == Selection(review=("A",))
+
+
+def test_duplicate_ids_among_excluded_cases():
+    """선정 결과가 비어 있어도 제외된 사례끼리의 ID 중복을 검사해야 한다."""
+    rows = [Candidate("X", "linked", 5), Candidate("X", "outside")]
+    with pytest.raises(ValueError):
+        select_cases(EXPAND, rows)
