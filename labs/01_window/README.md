@@ -1,6 +1,6 @@
 # 실습 01 · 반품 기간의 의미 변화
 
-직접 작성할 파일은 `window.py`의 **compare_windows** 본문과 본인이 추가할 테스트 두 개다. Python 3.12와 pytest만 있으면 된다. DB, npm, API 키는 필요 없다.
+[제출한 함수](../../src/rule_replay/policy/window.py)는 프로젝트 모듈로 옮겼다. 기존 `window.py`는 테스트에서 같은 구현을 가져올 수 있도록 유지한다. Python 3.12와 pytest만 있으면 된다. DB, npm, API 키는 필요 없다.
 
 ## 실행
 
@@ -11,7 +11,7 @@ uv sync --frozen
 uv run pytest labs/01_window -q
 ```
 
-처음에는 제공한 11개 검사가 모두 NotImplementedError로 실패한다. 정상적인 출발점이다. 일반 CI의 tests/와 분리되어 있고 미완성 함수는 서버에서 호출하지 않는다.
+기본 11개 검사는 CI에도 포함된다. [test_window.py](test_window.py)에 본인이 선택한 테스트 두 개를 추가한다.
 
 ## 계약
 
@@ -22,8 +22,6 @@ uv run pytest labs/01_window -q
 - 예시로 구매일 기준 7일 이내가 14일 이내로 바뀌면 Change("expand", 8, 14)가 나온다. 7일 이내와 8일 미만은 Change("same")이다.
 - 전체 시점을 나열하지 말고 입력 객체를 변경하지 않는다. 직접 추가할 테스트는 기존 예제가 다루지 않는 경계와 검토 조건을 하나씩 선택한다. 정답표를 코드에서 읽지 않는다.
 
-## 제출
+## 추가 테스트 제출
 
-`git switch -c practice/window-01` 후 함수를 구현한다. 테스트 추가 후 `uv run pytest labs/01_window -q` 결과와 두 파일의 diff를 이 대화로 보내거나 해당 브랜치를 푸시하고 이름을 알려 준다. 공개 저장소이므로 개인정보와 실제 고객 데이터는 넣지 않는다.
-
-리뷰 시 기산일·제외 집합, 경계 포함, 대칭성, 대규모 기한의 동작을 확인한다. 통과한 본인 코드를 src/rule_replay/policy/window.py로 이동하고 실습 테스트를 운영 테스트에 편입한 뒤 diff의 정규화 결과와 연결한다. 다음 과제에서 영향 후보의 선택과 우선순위를 구현한다.
+기존 `practice/window-01` 브랜치에서 `labs/01_window/test_window.py`에 두 가지 사례를 추가하고 테스트를 실행한다. 해당 브랜치에 있는 기존 함수는 그대로 둔다. 추가 테스트가 담긴 커밋을 푸시해 리뷰를 요청한다. 공개 저장소이므로 개인정보와 실제 고객 데이터는 넣지 않는다.

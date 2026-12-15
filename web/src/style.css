@@ -1047,3 +1047,18 @@ footer {
     gap: 10px;
   }
 }
+.window-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 10px clamp(12px, 2vw, 20px);
+  color: #33436b;
+  font-size: 0.9rem;
+  border-bottom: 1px solid var(--edge);
+  background: #f8f9ff;
+}
+.window-summary strong {
+  color: var(--accent);
+  font-weight: 650;
+}

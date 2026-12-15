@@ -84,3 +84,16 @@ test("a non-retroactive policy protects earlier orders", async ({ page }) => {
   await page.locator(".caserow").click();
   await expect(page.getByRole("dialog")).toContainText("신규 구매만 적용");
 });
+
+test("show the approved window comparison and recompute a preview", async ({
+  page,
+}) => {
+  await expect(page.locator(".window-summary")).toContainText("구매 후 8~14일");
+  await page.getByRole("button", { name: "정책 편집" }).click();
+  const text = page.getByRole("textbox", { name: "후보 정책 원문" });
+  await text.fill((await text.inputValue()).replace("14일 이내", "8일 미만"));
+  await page.getByRole("button", { name: "변경 분석" }).click();
+  await expect(page.locator(".window-summary")).toContainText(
+    "허용되는 날짜는 같습니다",
+  );
+});

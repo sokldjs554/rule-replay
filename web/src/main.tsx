@@ -322,7 +322,7 @@ function App({ workspace: w }: { workspace: Workspace }) {
                     <ArrowRight />
                     <code>{comparison.after.policy.version}</code>
                     <span className="barsep" />
-                    구매일 기준 예제
+                    {preview ? "정책 미리보기" : "구매일 기준 예제"}
                     <span className="barsep" />
                     합성 데이터
                   </>

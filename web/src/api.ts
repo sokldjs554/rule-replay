@@ -15,6 +15,7 @@ export type Clause = {
   line: number;
   quote: string;
   limit: number;
+  anchor: "purchase" | "receipt";
   unit: "calendar_day" | "elapsed_hour";
   subject: "general" | "fresh";
 };
@@ -23,8 +24,19 @@ export type Delta = {
   before: Clause | null;
   after: Clause | null;
   fields: string[];
+  window_change: {
+    kind: "same" | "expand" | "shrink" | "review";
+    first: number | null;
+    last: number | null;
+  } | null;
   kind:
-    "changed" | "unchanged" | "wording" | "added" | "removed" | "unresolved";
+    | "changed"
+    | "unchanged"
+    | "wording"
+    | "added"
+    | "removed"
+    | "unresolved"
+    | "equivalent";
 };
 export type Group = "linked" | "guard" | "review" | "outside";
 export type Impact = { case_id: string; group: Group; reasons: string[] };
@@ -83,6 +95,7 @@ export const kinds = {
   wording: "표현 변경",
   unchanged: "유지",
   unresolved: "대응 확인 필요",
+  equivalent: "허용 구간 동일",
 };
 export function combine(ws: Workspace, diff: Comparison): Row[] {
   const impacts = new Map(diff.impacts.map((i) => [i.case_id, i]));

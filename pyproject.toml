@@ -29,5 +29,5 @@ line-length = 99
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I", "B", "UP"]
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "labs/01_window"]
 addopts = "-ra"

@@ -6,6 +6,8 @@ from zoneinfo import ZoneInfo
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
+from rule_replay.policy.window import Change
+
 Key = Annotated[str, Field(pattern=r"^[a-zA-Z0-9_-]{1,40}$")]
 Outcome = Literal["승인", "거절", "검토"]
 KST = ZoneInfo("Asia/Seoul")
@@ -45,8 +47,11 @@ class Delta(Contract):
     key: Key
     before: Clause | None
     after: Clause | None
-    kind: Literal["changed", "added", "removed", "wording", "unchanged", "unresolved"]
+    kind: Literal[
+        "changed", "added", "removed", "wording", "unchanged", "unresolved", "equivalent"
+    ]
     fields: list[str]
+    window_change: Change | None
 
 
 class Scenario(Contract):

@@ -1,8 +1,13 @@
 """Clause alignment and a conservative reference graph. No gold labels are consulted."""
 
-from rule_replay.models import KST, Comparison, Delta, Document, Impact, Scenario
+from rule_replay.models import KST, Clause, Comparison, Delta, Document, Impact, Scenario
+from rule_replay.policy.window import Change, Window, compare_windows
 
 SEMANTIC_FIELDS = ("subject", "anchor", "unit", "limit", "inclusive")
+
+
+def window_of(clause: Clause) -> Window:
+    return Window(clause.anchor, clause.unit, clause.limit, clause.inclusive)
 
 
 def align(before: Document, after: Document) -> list[Delta]:
@@ -12,19 +17,40 @@ def align(before: Document, after: Document) -> list[Delta]:
     for key in dict.fromkeys([*old, *new]):
         left, right = old.get(key), new.get(key)
         fields = []
+        window_change = None
         if left is None:
             kind = "unresolved" if before.problems else "added"
         elif right is None:
             kind = "unresolved" if after.problems else "removed"
         else:
             fields = [f for f in SEMANTIC_FIELDS if getattr(left, f) != getattr(right, f)]
+            if left.subject != right.subject:
+                window_change = Change("review")
+            elif not (before.problems or after.problems):
+                window_change = compare_windows(window_of(left), window_of(right))
             if fields:
                 kind = "changed"
+                if window_change and window_change.kind == "same":
+                    # Dates are discrete. Whole-hour samples alone cannot establish
+                    # equivalence between two different elapsed-time cutoffs.
+                    if left.unit == "calendar_day":
+                        kind = "equivalent"
+                    else:
+                        window_change = Change("review")
             elif left.quote != right.quote:
                 kind = "wording"
             else:
                 kind = "unchanged"
-        changes.append(Delta(key=key, before=left, after=right, kind=kind, fields=fields))
+        changes.append(
+            Delta(
+                key=key,
+                before=left,
+                after=right,
+                kind=kind,
+                fields=fields,
+                window_change=window_change,
+            )
+        )
     return changes
 
 
@@ -35,6 +61,7 @@ def dependencies(
     after: Document,
     metadata: list[str],
     ambiguous: bool,
+    review_subjects: set[str],
 ) -> Impact:
     """Return all linked cases, sibling controls and unknowns without interval pruning."""
     reasons = []
@@ -51,7 +78,9 @@ def dependencies(
             reasons.append("시행 전 구매 · 소급 적용 근거 없음")
         if requested < effective:
             reasons.append("시행 전 신청 · 적용 판본 확인 필요")
-        if ambiguous or unresolved or requested < effective:
+        if case.product in review_subjects:
+            reasons.append("기간 비교 기준 확인 필요")
+        if ambiguous or unresolved or requested < effective or case.product in review_subjects:
             group = "review"
         elif purchase < effective and after.policy.transition == "new_orders_only":
             group = "guard"
@@ -84,10 +113,22 @@ def compare(before: Document, after: Document, cases: list[Scenario]) -> Compari
         issues.append("대상 또는 조항 구성 변경 · 연결 관계 확인 필요")
     if after.policy.effective_from < before.policy.effective_from:
         issues.append("시행일 역전 · 비교 순서 확인 필요")
-    changed = [c for c in changes if c.kind not in ("wording", "unchanged")]
+    changed = [c for c in changes if c.kind not in ("wording", "unchanged", "equivalent")]
     subjects = {part.subject for c in changed for part in (c.before, c.after) if part}
     keys = {c.key for c in changed}
-    impacts = [dependencies(case, keys, subjects, after, metadata, bool(issues)) for case in cases]
+    review_subjects = {
+        part.subject
+        for c in changed
+        if c.window_change and c.window_change.kind == "review"
+        for part in (c.before, c.after)
+        if part
+    }
+    impacts = [
+        dependencies(case, keys, subjects, after, metadata, bool(issues), review_subjects)
+        for case in cases
+    ]
+    if review_subjects:
+        issues.append("기산 사건, 단위 또는 적용 범위가 달라 직접 비교할 수 없습니다.")
     if any(i.group == "review" for i in impacts) and not issues:
         issues.append("구매일과 시행일에 따른 적용 판본을 확인하세요.")
     return Comparison(

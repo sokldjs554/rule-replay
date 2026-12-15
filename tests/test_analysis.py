@@ -126,3 +126,26 @@ def test_policy_transition(transition, group):
     candidate = V8.model_copy(update={"transition": transition})
     diff = compare(parse(V7), parse(candidate), CASES)
     assert next(r for r in diff.impacts if r.case_id == "T01").group == group
+
+
+def test_equivalent_date_wording_keeps_field_evidence_without_false_impact():
+    result = analyze(V7.text.replace("7일 이내", "8일 미만"))
+    delta = result.changes[0]
+    assert delta.kind == "equivalent"
+    assert delta.fields == ["limit", "inclusive"]
+    assert delta.window_change.kind == "same"
+    assert all(i.group == "outside" for i in result.impacts)
+
+
+def test_elapsed_time_is_not_rounded_to_whole_hour_for_equivalence():
+    result = analyze(V7.text.replace("48시간 이내", "49시간 미만"))
+    assert result.changes[1].window_change.kind == "review"
+    assert next(i for i in result.impacts if i.case_id == "F49").group == "review"
+    assert next(i for i in result.impacts if i.case_id == "R10").group == "guard"
+
+
+def test_noncomparable_change_requests_targeted_review():
+    result = analyze(V7.text.replace("구매 후", "수령 후"))
+    assert result.changes[0].window_change.kind == "review"
+    assert next(i for i in result.impacts if i.case_id == "R10").group == "review"
+    assert next(i for i in result.impacts if i.case_id == "F72").group == "guard"

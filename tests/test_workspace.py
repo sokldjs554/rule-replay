@@ -96,3 +96,14 @@ def test_configured_database_readonly():
     with TestClient(create_app()) as client:
         assert client.get("/healthz").status_code == 200
         assert len(client.get("/v1/workspace").json()["oracle"]["labels"]) == 11
+
+
+def test_window_details_in_workspace_and_preview(client):
+    original = client.get("/v1/workspace").json()["comparison"]
+    assert original["changes"][0]["window_change"] == {"kind": "expand", "first": 8, "last": 14}
+    assert original["changes"][1]["window_change"]["kind"] == "same"
+    pair = {k: original[k]["policy"].copy() for k in ("before", "after")}
+    pair["after"]["text"] = pair["after"]["text"].replace("14일", "4일")
+    preview = client.post("/v1/policy-diffs", json=pair).json()
+    assert preview["changes"][0]["window_change"] == {"kind": "shrink", "first": 5, "last": 7}
+    assert "oracle" not in preview

@@ -8,7 +8,7 @@
 
 ![변경 검토 화면](docs/review-desktop.png)
 
-## 첫 실습만 진행하기
+## 기간 비교 함수 검증
 
 [uv](https://docs.astral.sh/uv/getting-started/installation/)와 Git을 준비한다. DB, 프론트엔드, 유료 모델 계정은 필요 없다.
 
@@ -16,11 +16,10 @@
 git clone https://github.com/sokldjs554/rule-replay.git
 cd rule-replay
 uv sync --frozen
-git switch -c practice/window-01
 uv run pytest labs/01_window -q
 ```
 
-[window.py](labs/01_window/window.py)의 `compare_windows`와 직접 고른 두 가지 추가 테스트가 과제다. 제공된 테스트 11개는 처음에 의도적으로 실패한다. 메인 앱과 CI에서는 이 미완성 함수를 호출하지 않는다. 제출 및 리뷰 방법은 [실습 안내](labs/01_window/README.md)에 있다.
+[기간 비교 함수](src/rule_replay/policy/window.py)는 두 버전의 기한과 경계 포함 여부를 비교한다. 7일 이내에서 14일 이내로 바꾸면 구매 후 8~14일이 추가로 허용된다. 이 구간은 해당 조항에 대한 결과이며 소급 적용 여부는 별도로 확인한다. [실습 테스트](labs/01_window/test_window.py)는 기본 CI에도 포함된다.
 
 ## 앱 실행
 

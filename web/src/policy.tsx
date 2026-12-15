@@ -184,6 +184,41 @@ function Line({
     </div>
   );
 }
+function WindowSummary({ delta }: { delta: Delta }) {
+  const change = delta.window_change;
+  const clause = delta.after;
+  if (!clause || !change || !delta.fields.length) return null;
+  if (change.kind === "same")
+    return (
+      <div className="window-summary">
+        표현은 달라도 허용되는 날짜는 같습니다.
+      </div>
+    );
+  if (change.kind === "review")
+    return (
+      <div className="window-summary">
+        기간을 직접 비교할 수 없어 검토가 필요합니다.
+      </div>
+    );
+  const anchor = clause.anchor === "purchase" ? "구매" : "수령";
+  const days = clause.unit === "calendar_day";
+  const range =
+    change.first === change.last
+      ? change.first
+      : change.first + "~" + change.last;
+  return (
+    <div className="window-summary">
+      <strong>
+        {change.kind === "expand" ? "허용 구간 확대" : "허용 구간 축소"}
+      </strong>
+      <span>
+        {anchor} 후 {range}
+        {days ? "일" : "시간 (정수 시점 기준)"}
+      </span>
+    </div>
+  );
+}
+
 function DiffBlock({ delta }: { delta: Delta }) {
   if (delta.kind === "unresolved")
     return (
@@ -198,6 +233,7 @@ function DiffBlock({ delta }: { delta: Delta }) {
       {delta.after && changed && (
         <Line clause={delta.after} other={delta.before} added />
       )}
+      <WindowSummary delta={delta} />
       {!changed && (
         <div className="same">
           <Check />
