@@ -1,0 +1,28 @@
+[project]
+name = "rule-replay"
+version = "0.1.0"
+description = "Review policy changes and their impact on agent evaluations"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "fastapi>=0.118,<1",
+  "uvicorn>=0.37,<1",
+  "sqlalchemy>=2.0.42,<2.1",
+  "alembic>=1.16,<2",
+  "psycopg[binary]>=3.2,<4",
+  "pydantic>=2.11,<3"
+]
+
+[dependency-groups]
+dev = ["pytest>=8.4,<10","httpx>=0.28,<1","ruff>=0.13,<1"]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 99
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
