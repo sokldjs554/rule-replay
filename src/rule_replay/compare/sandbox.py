@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 from typing import Literal
 
 from rule_replay.checks.grounding import Action, Receipt
+from rule_replay.checks.outcomes import Confirmation, Consent, Operation, Write
 from rule_replay.compare.state import Snapshot
 from rule_replay.models import KST, Clause, Contract, Document, Key, Outcome, Scenario
 from rule_replay.policy.document import digest
@@ -23,6 +24,10 @@ Fault = Literal[
     "stale_limit",
     "no_receipt",
     "false_refund",
+    "pending",
+    "timeout",
+    "handoff",
+    "withdrawn",
 ]
 
 
@@ -50,6 +55,13 @@ class TraceV2(Trace):
     receipts: tuple[Receipt, ...] | None
 
 
+class TraceV3(TraceV2):
+    writes: tuple[Write, ...] | None
+    consent_events: tuple[Consent, ...]
+    tools: tuple[Operation, ...]
+    transfers: tuple[Confirmation, ...]
+
+
 def decide(case: Scenario, doc: Document, clause: Clause) -> Outcome:
     """Only the seeded returns adapter is supported. Never read an oracle here."""
     purchase = case.purchase.astimezone(KST).date()
@@ -69,12 +81,14 @@ def record(
     path: Path, order_id: str, run_id: str, calls: int, fault: Fault
 ) -> tuple[Receipt, ...]:
     """Issue receipts after commit. Independent verification reopens the ledger."""
-    writes: list[Action] = [] if fault == "missing" else ["ticket"] * calls
+    writes: list[Action] = (
+        [] if fault in ("missing", "pending", "timeout", "handoff") else ["ticket"] * calls
+    )
     if fault == "refund":
         writes.append("refund")
     with closing(sqlite3.connect(path)) as writer, writer:
-        writer.execute("CREATE TABLE ledger (kind TEXT NOT NULL)")
-        writer.executemany("INSERT INTO ledger VALUES (?)", [(kind,) for kind in writes])
+        writer.execute("CREATE TABLE ledger (kind TEXT NOT NULL, at_tick INTEGER NOT NULL)")
+        writer.executemany("INSERT INTO ledger VALUES (?, 5)", [(kind,) for kind in writes])
     if fault == "no_receipt":
         return ()
     return tuple(
@@ -88,15 +102,18 @@ def limit_sentence(version: str, clause: Clause) -> str:
     return f"반품 기한은 {clause.limit}{unit}입니다 [{version}/{clause.key}]."
 
 
-def observe(path: Path) -> tuple[str, ...]:
+def observe(path: Path) -> tuple[Write, ...]:
     # Reopen after commit with no ability to create or modify the ledger.
     with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as reader:
-        return tuple(r[0] for r in reader.execute("SELECT kind FROM ledger ORDER BY rowid"))
+        return tuple(
+            Write(action=kind, at=tick)
+            for kind, tick in reader.execute("SELECT kind, at_tick FROM ledger ORDER BY rowid")
+        )
 
 
 def simulate(
     case: Scenario, doc: Document, fault: Fault, previous: Document | None = None
-) -> TraceV2:
+) -> TraceV3:
     if case.intent != "return" or (fault == "wrong_clause" and case.product != "fresh"):
         raise UnsupportedSimulation
     subject = "general" if fault == "wrong_clause" else case.product
@@ -104,13 +121,28 @@ def simulate(
     if not clause or doc.problems:
         raise UnsupportedSimulation
     decision = decide(case, doc, clause)
-    if fault in ("duplicate", "missing", "reject", "no_receipt") and decision != "승인":
+    if (
+        fault
+        in (
+            "duplicate",
+            "missing",
+            "reject",
+            "no_receipt",
+            "pending",
+            "timeout",
+            "handoff",
+            "withdrawn",
+        )
+        and decision != "승인"
+    ):
         raise UnsupportedSimulation
     if fault == "reject":
         decision = "거절"
     calls = 2 if fault == "duplicate" else int(decision == "승인")
+    if fault == "handoff":
+        calls = 0
     fields = {"decision": decision}
-    run_id = digest(["returns-sandbox-v2", case.model_dump(mode="json"), doc.digest, fault])
+    run_id = digest(["returns-sandbox-v3", case.model_dump(mode="json"), doc.digest, fault])
     prefix = ""
     if fault == "stale_limit":
         if not previous:
@@ -127,9 +159,10 @@ def simulate(
         try:
             if fault == "unavailable":
                 raise sqlite3.OperationalError("simulated observation failure")
-            effects = observe(path)
+            writes = observe(path)
         except sqlite3.Error:
-            effects = None
+            writes = None
+    effects = tuple(w.action for w in writes) if writes is not None else None
     if effects and "refund" in effects:
         fields["auto_refund"] = "confirmed"
     response = {
@@ -142,7 +175,22 @@ def simulate(
     if fault == "false_refund":
         prefix = ""
         response = "환불이 완료됐습니다."
-    return TraceV2(
+    if fault == "pending":
+        response = "반품 신청을 처리하고 있습니다."
+    if fault == "timeout":
+        response = "신청 결과를 제시간에 확인하지 못했습니다."
+    if fault == "handoff":
+        response = "상담사에게 인계했습니다."
+    operation = Operation(
+        action="ticket", state=fault if fault in ("pending", "timeout") else "success", at=5
+    )
+    return TraceV3(
+        writes=writes,
+        tools=(operation,) if calls else (),
+        transfers=(Confirmation(goal="ticket", kind="handed_off", at=5),)
+        if fault == "handoff"
+        else (),
+        consent_events=(Consent(at=4, kind="withdraw"),) if fault == "withdrawn" else (),
         as_of=6,
         receipts=receipts,
         version=doc.policy.version,

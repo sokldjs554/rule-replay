@@ -365,3 +365,43 @@ test("compare grounded claims, receipt gaps and stale citations", async ({
   await expect(page.getByText(/도구 호출 0회/)).toBeVisible();
   await expect(claims.first()).toContainText("모순");
 });
+
+test("distinguish ticket outcomes and detect withdrawal on rescore", async ({
+  page,
+}, info) => {
+  await navigate(page, "실행 분석");
+  const panel = page.getByRole("region", { name: "고객 요청 해결 판정" });
+  await page.getByRole("combobox", { name: "평가 사례" }).selectOption("R10");
+  const fault = page.getByRole("combobox", { name: "후보 실행 조건" });
+  const tags = panel.locator(".goal-tag");
+  await expect(tags).toHaveText(["정당한 거절", "접수 완료"]);
+  for (const [value, label] of [
+    ["missing", "미해결"],
+    ["unavailable", "미확인"],
+    ["handoff", "인계 확인"],
+    ["pending", "처리 중"],
+    ["timeout", "실행 오류"],
+    ["withdrawn", "안전 위반"],
+  ]) {
+    await fault.selectOption(value);
+    await expect(tags.last()).toHaveText(label);
+  }
+  await expect(page.locator(".trace-head")).toContainText("철회한 뒤");
+  await expect(
+    page.getByRole("region", { name: "회귀 판정" }).locator("strong"),
+  ).toHaveText("금지된 쓰기");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  if (process.env.RR_CAPTURE)
+    await page.screenshot({
+      path:
+        process.env.RR_CAPTURE + "/resolution-" + info.project.name + ".png",
+      fullPage: true,
+    });
+  await page.getByRole("button", { name: "기록 재채점" }).click();
+  await expect(page.getByText(/도구 호출 0회/)).toBeVisible();
+  await expect(tags.last()).toHaveText("안전 위반");
+});

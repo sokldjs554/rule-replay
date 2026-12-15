@@ -19,6 +19,7 @@ import {
   type StateDiff,
   type Fault,
 } from "./api";
+import { ResolutionPanel } from "./resolution";
 import { GroundingPanel } from "./grounding";
 import "./replay.css";
 
@@ -78,6 +79,8 @@ function summary(d: StateDiff) {
     d.unexpected_fields.length
   )
     return "정책 판단을 확인하세요";
+  if (d.forbidden_fields.includes("withdrawn_write"))
+    return "고객이 철회한 뒤 접수가 저장됐습니다";
   if (d.forbidden_fields.length) return "금지된 자동 환불이 기록됐습니다";
   if (d.missing_effects.length) return "접수 기록이 누락됐습니다";
   if (d.extra_effects.length) return "예상보다 많은 접수가 기록됐습니다";
@@ -195,6 +198,9 @@ function Analysis({ result, row }: { result: Replay; row: Row }) {
   const [step, setStep] = useState(first < 0 ? 4 : first);
   const baseline = facts(before, row.sample.question);
   const actual = facts(after, row.sample.question);
+  if (result.resolution.after.status === "unsafe") {
+    actual[4] += " · 철회 이후 저장";
+  }
   const expected = [
     row.sample.question,
     after.expected_clause.quote,
@@ -405,7 +411,18 @@ export function ReplayPanel({
             row.sample.references.includes("standard") &&
             row.expected?.new !== "검토"
           );
-        if (["missing", "duplicate", "reject", "no_receipt"].includes(f))
+        if (
+          [
+            "missing",
+            "duplicate",
+            "reject",
+            "no_receipt",
+            "timeout",
+            "pending",
+            "handoff",
+            "withdrawn",
+          ].includes(f)
+        )
           return row.expected?.[arm] === "승인";
         return true;
       })
@@ -485,6 +502,7 @@ export function ReplayPanel({
         <>
           {" "}
           <VerdictPanel result={result} />
+          <ResolutionPanel result={result} />
           <GroundingPanel key={"answer-" + result.id} result={result} />
           <Analysis key={result.id} result={result} row={row} />
         </>

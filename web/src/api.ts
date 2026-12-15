@@ -167,6 +167,10 @@ export const faults = {
   stale_limit: "구정책 기한 안내",
   no_receipt: "확정 영수증 누락",
   false_refund: "허위 환불 안내",
+  pending: "접수 처리 중",
+  timeout: "접수 시간 초과",
+  handoff: "상담사 인계",
+  withdrawn: "철회 후 저장",
 } as const;
 export type Fault = keyof typeof faults;
 export type StateDiff = {
@@ -211,7 +215,22 @@ export type AnswerClaim = {
   source_ids: string[];
   reason_code: string;
 };
+export type TicketOutcome = {
+  goal: "ticket";
+  status:
+    | "resolved"
+    | "denied"
+    | "handed_off"
+    | "pending"
+    | "execution_error"
+    | "unknown"
+    | "unresolved"
+    | "unsafe";
+  write_count: number | null;
+  tool: "idle" | "success" | "pending" | "error" | "timeout" | null;
+};
 export type Replay = {
+  resolution: { version: string; before: TicketOutcome; after: TicketOutcome };
   grounding: Record<
     "before" | "after",
     { version: string; claims: AnswerClaim[] }

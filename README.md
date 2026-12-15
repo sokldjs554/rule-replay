@@ -4,7 +4,7 @@
 
 일반 상품의 반품 기한을 7일에서 14일로 늘리면 어떤 상담 사례를 다시 검증해야 할까? Rule Replay는 두 정책의 변경 근거, 관련 사례, 버전별 기대 결과를 한 화면에 보여 준다.
 
-[개발 실습](labs/) · [모바일 화면](docs/review-mobile.png) · [영향 지도](docs/impact-map.png) · [실행 분석](docs/trace-desktop.png) · [회귀 판정](docs/verdict-desktop.png) · [답변 근거](docs/grounding-desktop.png) · [검증 기록](docs/verification.md)
+[개발 실습](labs/) · [모바일 화면](docs/review-mobile.png) · [영향 지도](docs/impact-map.png) · [실행 분석](docs/trace-desktop.png) · [회귀 판정](docs/verdict-desktop.png) · [답변 근거](docs/grounding-desktop.png) · [요청 해결](docs/resolution-desktop.png) · [검증 기록](docs/verification.md)
 
 ![변경 검토 화면](docs/review-desktop.png)
 
@@ -64,7 +64,7 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 2. **기록 재채점**은 같은 증거를 다시 비교한다. **정상 조건으로 재실행**은 독립 저장소에서 오류 주입을 제거하고 두 정책을 새로 실행한다.
 3. **평가 사례 → R10 → 실행 분석 열기**에서 접수 누락, 중복 접수, 저장 증거 미확인을 번갈아 선택한다. 응답이 같아도 저장 증거는 다르다.
 
-[데스크톱](docs/trace-desktop.png) · [모바일](docs/trace-mobile.png) · [상태 비교 함수](src/rule_replay/compare/state.py) · [회귀 판정 함수](src/rule_replay/verdict/classify.py) · [다음 실습 06](labs/06_resolution/)
+[데스크톱](docs/trace-desktop.png) · [모바일](docs/trace-mobile.png) · [상태 비교 함수](src/rule_replay/compare/state.py) · [회귀 판정 함수](src/rule_replay/verdict/classify.py) · [다음 실습 07](labs/07_ablation/)
 
 각 정책을 별도 임시 SQLite에서 모의 실행한다. 커밋 뒤 읽기 전용 연결로 저장 결과를 확인하고 임시 저장소를 폐기한다. 프로젝트 DB에는 정책·데이터·정답표 판본, 관측 기록과 기대 상태를 보관한다. 같은 증거는 같은 SHA-256 ID를 갖는다. 막대는 실행 단계 순서를 나타낸다. 운영 도구 호출, 실제 모델 실행과 배포 판정은 이 화면의 범위에서 제외한다.
 
@@ -75,6 +75,14 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 [데스크톱](docs/grounding-desktop.png) · [모바일](docs/grounding-mobile.png) · [주장 판정 함수](src/rule_replay/checks/grounding.py) · [혼동행렬 재현](labs/05_grounding/)
 
 샌드박스는 저장 커밋 후 영수증을 발급하고 별도 연결에서 실제 저장을 확인한다. 답변의 기한·단위·인용과 접수·환불 완료를 정해진 한국어 문장 형식에서만 검증한다. 지원하지 않는 표현은 근거 부족으로 남긴다. 과거 기록에 없는 영수증은 추정하지 않는다. 저장 0건이 확인되면 영수증 없이도 완료 안내를 반박할 수 있다. 답변 판정과 상태 회귀 판정은 별도로 표시한다.
+
+## 요청 해결
+
+**실행 분석 → R10 → 후보 실행 조건 → 철회 후 저장**에서 접수 사실과 안전 위반을 동시에 확인할 수 있다. 고객이 논리 시각 4에 철회했는데 시각 5에 저장됐다. 완료 안내는 저장 사실과 일치한다. 요청은 안전 위반이며, 상태 회귀 판정에는 금지된 쓰기로 반영한다. **접수 처리 중**, **접수 시간 초과**, **상담사 인계**도 같은 사례에서 비교할 수 있다.
+
+화면은 반품 접수를 평가 목표로 고정한다. 접수 2건은 접수 목표를 달성해도 중복 저장 검사에서 실패한다. 기존 v1·v2 기록은 저장된 판단과 조회 결과만 사용하고, 기록되지 않은 도구 상태는 null로 남긴다. 예전 기록에서 철회 시점을 복원할 수는 없다.
+
+[데스크톱](docs/resolution-desktop.png) · [모바일](docs/resolution-mobile.png) · [해결 함수](src/rule_replay/checks/resolution.py) · [입력과 우선순위](labs/06_resolution/)
 
 ## 회귀 판정
 
@@ -105,9 +113,20 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 | GET /healthz | DB와 시드 일관성 검사. 실패 시 503 |
 | GET /v1/workspace | 기본 정책, 사례 및 독립 정답표, 변경 근거와 후보 관계 |
 | POST /v1/policy-diffs | before, after 두 정책을 받아 전체 연결, 빠른 검증 대상과 검색 경로별 근거를 계산한다. 저장이나 정답표 조회 없이 응답한다. 잘못된 입력 형식은 422 |
-| POST /v1/state-replays | case_id와 선택한 baseline_fault, fault로 두 정책을 격리 실행한다. 증거를 저장하고 evaluation에 상태 회귀 판정, grounding에 두 답변의 주장별 판정을 반환한다. |
+| POST /v1/state-replays | case_id와 선택한 baseline_fault, fault로 두 정책을 격리 실행한다. 증거를 저장하고 evaluation에 상태 회귀 판정, grounding에 두 답변의 주장별 판정, resolution에 접수 목표별 판정을 반환한다. |
 | GET /v1/state-replays/{id} | 해시를 확인한 뒤 저장된 증거만 재채점하고 회귀 판정을 반환한다. 없는 ID는 404다. |
 | POST /v1/checks/grounding | 제공한 증거만 사용한다. 원문을 저장하지 않고 각 주장의 위치, 판정, 근거 ID와 이유 코드를 반환한다. 위치는 유니코드 코드 포인트 기준이며 끝 위치는 제외한다. |
+| POST /v1/checks/resolution | 한 주문의 goals 순서로 평가 시점까지 확인된 결과와 누락 증거를 반환한다. 원문을 저장하거나 도구를 실행하지 않는다. |
+
+목표가 반품 접수와 환불이라면 아래 예시에서 각각 `resolved`와 `pending`이 나온다.
+
+```sh
+curl -sS -X POST http://127.0.0.1:8765/v1/checks/resolution -H 'Content-Type: application/json' -d '{"order_id":"O1","goals":["ticket","refund"],"as_of":6,"effects":[{"at":5,"action":"ticket"}],"consent_events":[],"tools":[{"at":6,"state":"pending","action":"refund"}]}'
+```
+
+- 모든 이벤트는 한 주문에 속한다. `at`과 `as_of`는 같은 논리 시계의 정수다. 이후에 도착한 저장 증거가 있다면 평가 시각을 바꿔 다시 요청한다. `effects: []`는 조회 결과 0건, `effects: null`은 조회 실패다.
+- `consent_events`는 철회(withdraw)와 재동의(grant)의 순서를 제공한다. 저장과 동의 이벤트의 순서가 모호하면 422를 반환한다. 재동의가 이전 위반을 지우지는 않는다.
+- 정보 요청(information)의 `messages`에는 핵심 주장에 대한 근거 판정과 시각을 보낸다. `confirmations`에는 목표별로 검증된 거절 또는 인계만 전달한다. 이 API는 호출자가 검증한 구조화된 입력을 신뢰한다.
 
 다음 예제에서는 실제 접수 0건이 확인되므로 `contradicted`가 반환된다. `effects`를 생략하면 조회 실패로 보아 `unknown`이 된다.
 

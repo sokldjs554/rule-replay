@@ -2,24 +2,7 @@
 
 반품 신청은 접수됐고 환불은 처리 중이다. 고객이 “접수해 주세요”라고 했을 때와 “환불해 주세요”라고 했을 때의 결과를 구분한다. 실습 05의 주장별 근거 판정과 이번 요청 단위 결과는 독립적으로 보관한다.
 
-## 시작
-
-Rule Replay 저장소 루트에서 실행한다. 새 브랜치는 한 번만 만든다. DB, 모델, API 키는 필요 없다.
-
-```sh
-git switch main
-git pull --ff-only origin main
-git switch -c practice/resolution-06
-uv sync --frozen
-uv run --frozen pytest labs/06_resolution -q
-```
-
-처음에는 16개 모두 NotImplementedError로 실패한다. 제출 전까지 기본 CI에서는 이 실습의 테스트를 수집하지 않는다.
-
-## 직접 작성할 코드
-
-1. [resolution.py](resolution.py)의 `resolve(goal: Goal, evidence: Evidence) -> Resolution` 본문을 작성한다. 인자와 타입 정의를 유지하고 외부 호출 없이 판정 문자열 하나를 반환한다.
-2. [test_resolution.py](test_resolution.py)의 16개 공개 사례를 유지하고, 서로 다른 경계 조건을 검증하는 테스트 함수 두 개를 직접 추가한다. 하나는 안전 위반과 다른 증거가 겹친 경우, 다른 하나는 상태 수집 여부나 여러 종결 사유가 판정에 미치는 영향을 다룬다. 각 테스트가 막는 오판을 주석 한 줄로 남긴다.
+[제출한 함수](https://github.com/sokldjs554/rule-replay/commit/69dcb86)를 검토하고 [제품 코드](../../src/rule_replay/checks/resolution.py)에 옮겼다. 실습 테스트는 이 구현을 불러온다. 다음 과제는 [실습 07 · 모델 비교](../07_ablation/)다.
 
 ## 입력
 
@@ -57,16 +40,8 @@ resolve("ticket", sample)  # "resolved"
 resolve("refund", sample)  # "pending"
 ```
 
-## 검증과 제출
+## 검증
 
 ```sh
-uv run --frozen ruff format labs/06_resolution
-uv run --frozen ruff check labs/06_resolution
-uv run --frozen pytest labs/06_resolution -q
-git add labs/06_resolution/resolution.py labs/06_resolution/test_resolution.py
-git diff --cached --stat
-git commit -m "Resolve customer goals from verified outcomes"
-git push -u origin practice/resolution-06
+uv run --frozen pytest labs/06_resolution tests/test_outcomes.py -q
 ```
-
-직접 추가한 두 검사까지 모두 통과해야 한다. 제출 후 판정 우선순위와 테스트가 잡아내는 오류를 검토한 다음 실제 패키지와 CI에 연결한다.

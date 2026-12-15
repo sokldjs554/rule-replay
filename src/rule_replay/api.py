@@ -7,6 +7,7 @@ from sqlalchemy import Engine, exc
 
 from rule_replay import db, store
 from rule_replay.checks.answer import AnswerReport, GroundingRequest, check_answer
+from rule_replay.checks.outcomes import ResolutionReport, ResolutionRequest, check_goals
 from rule_replay.compare import replay
 from rule_replay.compare.sandbox import SimulationRequest, UnsupportedSimulation
 from rule_replay.models import AnalyzeRequest, Comparison, Workspace
@@ -30,6 +31,10 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         if _request.url.path == "/v1/checks/grounding":
             return JSONResponse(
                 status_code=422, content={"detail": "답변, 근거 ID와 시각을 확인하세요."}
+            )
+        if _request.url.path == "/v1/checks/resolution":
+            return JSONResponse(
+                status_code=422, content={"detail": "목표와 증거의 종류 및 순서를 확인하세요."}
             )
         detail = (
             "실행 ID, 평가 사례와 실행 조건을 확인하세요."
@@ -68,6 +73,11 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def grounding(body: GroundingRequest) -> AnswerReport:
         """Check supported Korean templates against supplied evidence without saving it."""
         return check_answer(body.answer, body.evidence())
+
+    @api.post("/v1/checks/resolution")
+    def resolution(body: ResolutionRequest) -> ResolutionReport:
+        """Score a single order's verified events at a logical cutoff without saving them."""
+        return check_goals(body)
 
     @api.post("/v1/state-replays")
     def run_state(body: SimulationRequest) -> replay.Replay:

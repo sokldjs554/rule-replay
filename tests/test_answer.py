@@ -151,6 +151,8 @@ def test_replay_without_receipt_log_does_not_invent_evidence(client, engine, fau
     record = simulate(client, fault)["record"]
     record["adapter"] = "returns-sandbox-v1"
     for key in ("before", "after"):
+        for field in ("writes", "consent_events", "tools", "transfers"):
+            del record[key]["trace"][field]
         del record[key]["trace"]["receipts"], record[key]["trace"]["as_of"]
     key = digest(record)
     with engine.begin() as conn:
