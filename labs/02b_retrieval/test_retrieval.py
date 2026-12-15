@@ -52,3 +52,19 @@ def test_stale_hit():
 def test_unknown_source_is_not_ignored():
     with pytest.raises(ValueError):
         merge_hits(["A"], {"unknown": ["A"]})
+
+
+def test_unknown_source_with_empty_results():
+    """검색 결과가 비어 있어도 잘못된 경로 이름을 지나치면 안 된다."""
+    with pytest.raises(ValueError):
+        merge_hits(["A"], {"unknown": []})
+
+
+def test_repeated_hits_do_not_mix_reasons_between_cases():
+    """중복 결과가 섞여도 한 사례의 선정 근거가 다른 사례에 붙으면 안 된다."""
+    hits = {"required": ["B", "A", "B"], "keyword": ["A", "C", "A"]}
+    assert merge_hits(["C", "B", "A"], hits) == (
+        Match("C", ("keyword",)),
+        Match("B", ("required",)),
+        Match("A", ("keyword", "required")),
+    )
