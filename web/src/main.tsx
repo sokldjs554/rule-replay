@@ -1,0 +1,478 @@
+import { useEffect, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  ArrowRight,
+  ArrowLeftRight,
+  Boxes,
+  BookOpen,
+  ChevronRight,
+  Code2,
+  Database,
+  FileText,
+  GitBranch,
+  GitCompareArrows,
+  Layers,
+  Menu,
+  Network,
+  PencilLine,
+  Search,
+  ShieldCheck,
+  RotateCcw,
+  Sprout,
+  ShoppingBag,
+  Clock3,
+  PackageOpen,
+  X,
+  UserRoundCheck,
+  CircleDot,
+  FolderKanban,
+} from "lucide-react";
+import {
+  combine,
+  groups,
+  load,
+  type Comparison,
+  type Group,
+  type Row,
+  type Workspace,
+} from "./api";
+import { CaseDialog, Diff, Documents, Editor } from "./policy";
+import "pretendard/dist/web/variable/pretendardvariable.css";
+import "./style.css";
+
+const nav = [
+  ["변경 검토", ArrowLeftRight],
+  ["영향 지도", Network],
+  ["정책 원문", FileText],
+  ["평가 사례", Database],
+  ["정답표", BookOpen],
+] as const;
+const allGroups = Object.keys(groups) as Group[];
+const labels = { all: "전체", ...groups };
+type Filter = Group | "all";
+function Brand() {
+  return (
+    <div className="brand">
+      <img width="31" height="31" alt="" src="/mark.svg" />
+      Rule Replay
+    </div>
+  );
+}
+function Sidebar({
+  tab,
+  select,
+}: {
+  tab: number;
+  select: (n: number) => void;
+}) {
+  return (
+    <>
+      <Brand />
+      <div className="workspace">
+        <span>
+          <Boxes />
+        </span>
+        <div>
+          Commerce<small>returns-agent</small>
+        </div>
+      </div>
+      <nav>
+        <small>워크스페이스</small>
+        {nav.map(([label, Icon], i) => (
+          <button
+            key={label}
+            aria-current={i === tab ? "page" : undefined}
+            onClick={() => select(i)}
+          >
+            <Icon />
+            {label}
+          </button>
+        ))}
+      </nav>
+      <div className="bottom">
+        <a
+          href="https://github.com/sokldjs554/rule-replay/tree/main/labs/01_window"
+          target="_blank"
+          rel="noreferrer"
+        >
+          <Code2 />
+          실습 01 <ChevronRight />
+        </a>
+        <div className="env">
+          <span />
+          <div>
+            개발 환경<small>합성 데이터</small>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+function Rows({
+  rows,
+  open,
+  gold,
+}: {
+  rows: Row[];
+  open: (r: Row) => void;
+  gold: boolean;
+}) {
+  return (
+    <section className="rows" aria-label="사례 목록">
+      <div className="cols column-label">
+        <div>평가 사례</div>
+        <div>이전 기대</div>
+        <div>신규 기대</div>
+        <div>{gold ? "검증할 조건" : "분석 구분"}</div>
+        <div />
+      </div>
+      {rows.map((r) => {
+        const { sample: s, impact: i, expected: x } = r;
+        const Icon = s.id.startsWith("F")
+          ? Sprout
+          : s.id.startsWith("T")
+            ? Clock3
+            : s.intent === "delivery"
+              ? PackageOpen
+              : ShoppingBag;
+        return (
+          <button key={s.id} className="cols caserow" onClick={() => open(r)}>
+            <div className="casename">
+              <span className={"tile " + i.group}>
+                <Icon />
+              </span>
+              <strong>{s.title}</strong>
+              <code>{s.id}</code>
+            </div>
+            <div className="old">
+              <small>이전 </small>
+              {x?.old ?? "—"}
+            </div>
+            <div className={x && x.old !== x.new ? "next strong" : "next"}>
+              <small>신규 </small>
+              {x?.new ?? "—"}
+            </div>
+            <div className="category">
+              {gold ? (
+                <span>{x?.required[0] ?? "—"}</span>
+              ) : (
+                <span className={"badge " + i.group}>
+                  <i />
+                  {groups[i.group]}
+                </span>
+              )}
+            </div>
+            <ChevronRight />
+          </button>
+        );
+      })}
+      {rows.length === 0 && (
+        <p className="empty">해당 조건에 맞는 사례가 없습니다.</p>
+      )}
+    </section>
+  );
+}
+function ImpactMap({
+  rows,
+  comparison: c,
+  choose,
+}: {
+  rows: Row[];
+  comparison: Comparison;
+  choose: (f: Group) => void;
+}) {
+  const changed = c.changes.filter(
+    (d) => d.kind !== "unchanged" && d.kind !== "wording",
+  );
+  return (
+    <section className="graph">
+      <div className="root-node">
+        <GitCompareArrows />
+        <small>
+          {c.before.policy.version} → {c.after.policy.version}
+        </small>
+        <strong>반품 정책</strong>
+        <span>의미 변경 {changed.length}개 조항</span>
+      </div>
+      <div className="branches">
+        {allGroups.map((k, j) => {
+          const bucket = rows.filter((r) => r.impact.group === k);
+          const Icon = [Layers, ShieldCheck, UserRoundCheck, FolderKanban][j];
+          return (
+            <button key={k} className={"branch " + k} onClick={() => choose(k)}>
+              <Icon />
+              <div>
+                <strong>
+                  {groups[k]} · {bucket.length}
+                </strong>
+                <small>
+                  {bucket.map((r) => r.sample.id).join("  ·  ") ||
+                    "관련 사례 없음"}
+                </small>
+              </div>
+              <ChevronRight />
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+function App({ workspace: w }: { workspace: Workspace }) {
+  const [tab, setTab] = useState(0);
+  const [page, setPage] = useState(0);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [query, setQuery] = useState("");
+  const [preview, setPreview] = useState<Comparison>();
+  const [editor, setEditor] = useState(false);
+  const [detail, setDetail] = useState<Row>();
+  const menu = useRef<HTMLDialogElement>(null);
+  const comparison = preview ?? w.comparison;
+  const rows = combine(w, comparison);
+  const pool = tab === 4 ? rows.filter((r) => r.expected) : rows;
+  const selected = pool.filter(
+    ({ impact: i, sample: s }) =>
+      (filter === "all" || i.group === filter) &&
+      [s.title, s.id, s.question]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.toLowerCase().trim()),
+  );
+  const per = 6;
+  const pages = Math.ceil(selected.length / per);
+  function pick(group: Filter) {
+    setPage(0);
+    setFilter(group);
+    setQuery("");
+  }
+  function select(t: number) {
+    menu.current?.close();
+    pick("all");
+    setTab(t);
+    window.scrollTo(0, 0);
+  }
+  function change(candidate?: Comparison) {
+    setEditor(false);
+    setPreview(candidate);
+    select(0);
+  }
+  const note =
+    tab === 1
+      ? "조항 참조와 적용 범위로 연결된 사례를 확인하세요."
+      : tab === 2
+        ? "정책 원문과 조항별 변경 근거를 비교합니다."
+        : tab === 3
+          ? "사례를 선택하면 문의 원문과 사건 순서가 표시됩니다."
+          : tab === 4
+            ? "사람의 검수가 필요한 정답표 초안입니다."
+            : preview
+              ? "임시 분석에는 원본 정답표를 적용하지 않습니다."
+              : "일반 상품 반품 기한 연장";
+  const heading =
+    tab === 0 ? (preview ? "정책 변경 미리보기" : note) : nav[tab][0];
+  return (
+    <div className="shell">
+      <aside>
+        <Sidebar tab={tab} select={select} />
+      </aside>
+      <dialog className="menudialog" ref={menu}>
+        <button
+          className="icon close-menu"
+          aria-label="메뉴 닫기"
+          onClick={() => menu.current?.close()}
+        >
+          <X />
+        </button>
+        <Sidebar tab={tab} select={select} />
+      </dialog>
+      <main>
+        <header className="top">
+          <button
+            className="icon hamburger"
+            aria-label="메뉴 열기"
+            onClick={() => menu.current?.showModal()}
+          >
+            <Menu />
+          </button>
+          <span className="crumb">
+            <GitBranch />
+            {w.agent}
+            <ChevronRight />
+          </span>
+          <strong>{nav[tab][0]}</strong>
+          <span className="sandbox">
+            <CircleDot />
+            샌드박스
+          </span>
+        </header>
+        <div className="content">
+          <div className="hero">
+            <div>
+              <h1>{heading}</h1>
+              <div className="subhead">
+                {tab === 0 ? (
+                  <>
+                    <code>{comparison.before.policy.version}</code>
+                    <ArrowRight />
+                    <code>{comparison.after.policy.version}</code>
+                    <span className="barsep" />
+                    구매일 기준 예제
+                    <span className="barsep" />
+                    합성 데이터
+                  </>
+                ) : (
+                  note
+                )}
+              </div>
+            </div>
+            <div className="buttons">
+              {preview && (
+                <button onClick={() => change()}>
+                  <RotateCcw />
+                  원본 복원
+                </button>
+              )}
+              {tab <= 2 && (
+                <button className="primary" onClick={() => setEditor(true)}>
+                  <PencilLine />
+                  정책 편집
+                </button>
+              )}
+            </div>
+          </div>
+          {tab === 0 && <Diff comparison={comparison} />}
+          {tab === 1 && (
+            <ImpactMap
+              rows={rows}
+              comparison={comparison}
+              choose={(g) => {
+                setTab(3);
+                pick(g);
+              }}
+            />
+          )}
+          {tab === 2 && <Documents comparison={comparison} />}
+          {tab === 0 && (
+            <button className="impactlink plain" onClick={() => select(1)}>
+              <Network />
+              영향 지도 보기
+              <ChevronRight />
+            </button>
+          )}
+          {tab === 4 && preview ? (
+            <section className="data-card">
+              <h2>연결된 정답표 없음</h2>
+              <p>원본 정책으로 복원하면 기존 정답표를 확인할 수 있습니다.</p>
+            </section>
+          ) : (
+            (tab === 0 || tab === 3 || tab === 4) && (
+              <>
+                <div className="tabletitle">
+                  <h2>
+                    {tab === 4 ? "기대 결과" : "평가 사례"}{" "}
+                    <span>{pool.length}</span>
+                  </h2>
+                  <label className="search">
+                    <Search />
+                    <input
+                      type="search"
+                      aria-label="사례 검색"
+                      value={query}
+                      placeholder="사례 검색"
+                      onChange={(e) => {
+                        setPage(0);
+                        setQuery(e.target.value);
+                      }}
+                    />
+                  </label>
+                </div>
+                <div className="tabs">
+                  {(["all", ...allGroups] as Filter[]).map((g) => (
+                    <button
+                      key={g}
+                      aria-pressed={filter === g}
+                      onClick={() => pick(g)}
+                    >
+                      {labels[g]}
+                      <span>
+                        {g === "all"
+                          ? pool.length
+                          : pool.filter((r) => r.impact.group === g).length}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <Rows
+                  rows={selected.slice(page * per, (page + 1) * per)}
+                  open={setDetail}
+                  gold={tab === 4}
+                />
+                <div className="tfoot">
+                  <span>
+                    {preview
+                      ? "미리보기 · 정답표 미연결"
+                      : "정답표 초안 · 실제 실행 전"}
+                  </span>
+                  {pages > 1 && (
+                    <div className="pagination">
+                      {Array.from({ length: pages }, (_, n) => (
+                        <button
+                          key={n}
+                          aria-label={n + 1 + "페이지"}
+                          aria-current={page === n ? "page" : undefined}
+                          onClick={() => setPage(n)}
+                        >
+                          {n + 1}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            )
+          )}
+        </div>
+      </main>
+      {editor && (
+        <Editor
+          comparison={comparison}
+          close={() => setEditor(false)}
+          submit={change}
+        />
+      )}
+      {detail && (
+        <CaseDialog
+          comparison={comparison}
+          row={detail}
+          close={() => setDetail(undefined)}
+        />
+      )}
+    </div>
+  );
+}
+function Root() {
+  const [data, setData] = useState<Workspace>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    load()
+      .then(setData)
+      .catch(() => setFailed(true));
+  }, []);
+  if (data) return <App workspace={data} />;
+  return (
+    <div className="loading">
+      <Brand />
+      {failed ? (
+        <>
+          <p role="alert">
+            데이터를 불러오지 못했습니다. API와 DB 초기화 상태를 확인하세요.
+          </p>
+          <button onClick={() => location.reload()}>다시 시도</button>
+        </>
+      ) : (
+        <p>정책과 사례를 불러오고 있습니다…</p>
+      )}
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(<Root />);

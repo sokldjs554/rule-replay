@@ -1,0 +1,73 @@
+import { expect, test, type Page } from "@playwright/test";
+
+async function navigate(page: Page, label: string) {
+  const hamburger = page.getByRole("button", { name: "메뉴 열기" });
+  if (await hamburger.isVisible()) await hamburger.click();
+  await page.getByRole("navigation").getByText(label, { exact: true }).click();
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "일반 상품 반품 기한 연장" }),
+  ).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+});
+
+test("explore linked cases and independent evidence", async ({
+  page,
+}, info) => {
+  if (process.env.RR_CAPTURE)
+    await page.screenshot({
+      path: process.env.RR_CAPTURE + "/" + info.project.name + ".png",
+      fullPage: true,
+    });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  await page.getByRole("button", { name: /유지 조항/ }).click();
+  await expect(page.getByText(/신선식품 품질 문제는/)).toBeVisible();
+  await page.getByRole("button", { name: /영향 지도 보기/ }).click();
+  if (process.env.RR_CAPTURE)
+    await page.screenshot({
+      path: process.env.RR_CAPTURE + "/map-" + info.project.name + ".png",
+      fullPage: true,
+    });
+  await page.getByRole("button", { name: /보호 대상 · 3/ }).click();
+  await expect(page.locator(".caserow")).toHaveCount(3);
+  await page.getByRole("button", { name: /72시간/ }).click();
+  await expect(page.getByRole("dialog")).toContainText("접수 기록 0건");
+  await page.getByRole("button", { name: "닫기" }).click();
+  await navigate(page, "정답표");
+  await page.getByRole("searchbox").fill("R10");
+  await expect(page.locator(".caserow")).toHaveCount(1);
+  await page.locator(".caserow").click();
+  await expect(page.getByRole("dialog")).toContainText("거절 → 승인");
+});
+
+test("preview custom policy without labels and restore", async ({ page }) => {
+  await page.getByRole("button", { name: "정책 편집" }).click();
+  const area = page.getByRole("textbox", { name: "후보 정책 원문" });
+  await area.fill((await area.inputValue()).replace("14일", "9일"));
+  await page.getByRole("button", { name: "변경 분석" }).click();
+  await expect(page.locator(".plus")).toContainText("9일");
+  await expect(page.locator(".caserow").first()).not.toContainText("승인");
+  await navigate(page, "정답표");
+  await expect(page.getByText("연결된 정답표 없음")).toBeVisible();
+  await page.getByRole("button", { name: "원본 복원" }).click();
+  await expect(page.locator(".plus")).toContainText("14일");
+  await expect(page.locator(".caserow").first()).toContainText("승인");
+});
+
+test("unparsed text remains in review", async ({ page }) => {
+  await page.getByRole("button", { name: "정책 편집" }).click();
+  await page
+    .getByRole("textbox", { name: "후보 정책 원문" })
+    .fill("모든 고객에게 무료 반품을 제공한다.");
+  await page.getByRole("button", { name: "변경 분석" }).click();
+  await expect(page.locator(".warning")).toContainText("해석할 수 없는 조항");
+  await navigate(page, "정책 원문");
+  await expect(page.locator("pre").last()).toContainText("무료 반품");
+});
