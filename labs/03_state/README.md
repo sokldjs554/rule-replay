@@ -2,24 +2,16 @@
 
 에이전트가 반품을 접수했다고 답해도 실제 접수 기록이 없거나 두 번 저장됐을 수 있다. 이 실습에서는 이미 수집된 합성 증거를 비교한다. 실행할 때마다 바뀌는 ID와 독립 조회 순서는 무시하고, 누락된 증거와 중복 쓰기는 드러내야 한다.
 
-## 시작
+## 실행
 
-저장소 루트에서 브랜치를 처음 만들 때 실행한다. Python 3.12와 uv만 필요하다.
+[제출한 함수](../../src/rule_replay/compare/state.py)를 실제 비교 모듈로 옮겼다. 실습 파일은 동일한 함수를 가져온다. [검사 13개](test_state_diff.py)는 기본 CI에 포함된다.
 
 ```sh
-git switch main
-git pull --ff-only origin main
-git switch -c practice/state-03
 uv sync --frozen
-uv run --frozen pytest labs/03_state -q
+uv run --frozen pytest labs/03_state tests/test_replay.py -q
 ```
 
-처음에는 제공된 검사 11개가 모두 NotImplementedError로 실패한다. 제출 전까지 기본 CI의 pytest 대상에서 분리했다. DB, 외부 API, 키는 사용하지 않는다.
-
-## 직접 작성할 부분
-
-- [state_diff.py](state_diff.py)의 `compare_state(expected, observed, forbidden)` 본문을 작성한다. 제공된 자료형과 서명을 유지하고 입력은 변경하지 않는다.
-- [test_state_diff.py](test_state_diff.py)에 기존 검사가 놓칠 수 있는 테스트 2개를 추가한다. 각 테스트가 잡는 오류를 한 줄씩 설명한다.
+DATABASE_URL이 없으면 설정된 DB에 실행 기록을 저장하는 검사 한 건이 생략된다. 나머지 통합 검사는 임시 SQLite를 사용한다.
 
 ## 입력과 출력
 
@@ -46,13 +38,8 @@ compare_state(expected, observed)
 StateDiff(extra_effects=("ticket",))
 ```
 
-## 검증과 제출
+## 프로젝트 연결
 
-```sh
-uv run --frozen ruff format labs/03_state
-uv run --frozen ruff check labs/03_state
-uv run --frozen pytest labs/03_state -q
-git add labs/03_state/state_diff.py labs/03_state/test_state_diff.py
-git commit -m "Compare observed external state with expected effects"
-git push -u origin practice/state-03
-```
+[실행 분석 화면](../../docs/trace-desktop.png)에서 후보 정책의 잘못된 조항 선택, 접수 누락, 중복 접수, 금지된 자동 환불, 저장 증거 미확인을 재현할 수 있다. [검증 기록](../../docs/verification.md)에 실험 입력과 결과를 남겼다.
+
+다음 과제는 [실습 04 · 의도한 정책 변경과 회귀 구분하기](../04_verdict/)다.

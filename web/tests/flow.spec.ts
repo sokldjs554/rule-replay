@@ -183,3 +183,86 @@ test("inspect merged evidence, controls and unselected cases", async ({
   await controls.getByRole("button", { name: "미선정 1" }).click();
   await expect(matches.getByRole("button")).toHaveText(["S01"]);
 });
+
+test("trace a missing fresh clause, rescore the record and repeat without the fault", async ({
+  page,
+}, info) => {
+  let posts = 0;
+  page.on("request", (r) => {
+    if (r.url().endsWith("/v1/state-replays") && r.method() === "POST") posts++;
+  });
+  await navigate(page, "실행 분석");
+  const result = page.getByRole("region", { name: "상태 비교 결과" });
+  await expect(result).toContainText("첫 차이 · 02 검색");
+  await expect(result.locator(".trace-facts")).toContainText("신선식품");
+  await expect(result.locator(".trace-facts")).toContainText("일반 상품");
+  await expect(result.locator(".trace-ledger")).toContainText(
+    "독립 조회 결과접수 1건",
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  if (process.env.RR_CAPTURE)
+    await page.screenshot({
+      path: process.env.RR_CAPTURE + "/trace-" + info.project.name + ".png",
+      fullPage: true,
+    });
+  await page.getByRole("button", { name: "다음 단계" }).click();
+  await expect(result.locator(".trace-facts")).toContainText("승인");
+  await page.getByRole("button", { name: "기록 재채점" }).click();
+  await expect(page.getByText(/도구 호출 0회/)).toBeVisible();
+  expect(posts).toBe(1);
+  await page.getByRole("button", { name: "정상 조건으로 재실행" }).click();
+  await expect(result.locator(".trace-head")).toContainText("기대 상태와 일치");
+  await expect(result.locator(".trace-ledger")).toContainText(
+    "독립 조회 결과접수 0건",
+  );
+  expect(posts).toBe(2);
+});
+
+test("case to sandbox separates missing duplicate and unknown writes", async ({
+  page,
+}) => {
+  await page.getByRole("searchbox").fill("R10");
+  await page.locator(".caserow").click();
+  await page.getByRole("button", { name: "실행 분석 열기" }).click();
+  await expect(page.getByRole("combobox", { name: "평가 사례" })).toHaveValue(
+    "R10",
+  );
+  const fault = page.getByRole("combobox", { name: "후보 실행 조건" });
+  const result = page.locator(".trace-head");
+  await expect(result).toContainText("기대 상태와 일치");
+  for (const [kind, message, observed] of [
+    ["missing", "접수 기록이 누락", "접수 0건"],
+    ["duplicate", "예상보다 많은", "접수 2건"],
+    ["unavailable", "저장 증거를 확인할 수 없습니다", "저장 증거 미확인"],
+    ["refund", "금지된 자동 환불", "환불 1건"],
+  ]) {
+    await fault.selectOption(kind);
+    await expect(result).toContainText(message);
+    if (kind === "duplicate")
+      await expect(result).toContainText("첫 차이 · 04 도구");
+    if (kind === "missing")
+      await expect(result).toContainText("첫 차이 · 05 저장");
+    await expect(page.locator(".trace-ledger>div").last()).toContainText(
+      observed,
+    );
+  }
+});
+
+test("a preview cannot run against the original oracle", async ({ page }) => {
+  let writes = 0;
+  page.on("request", (r) => {
+    if (r.url().endsWith("/v1/state-replays")) writes++;
+  });
+  await page.getByRole("button", { name: "정책 편집" }).click();
+  const area = page.getByRole("textbox", { name: "후보 정책 원문" });
+  await area.fill((await area.inputValue()).replace("14일", "9일"));
+  await page.getByRole("button", { name: "변경 분석" }).click();
+  await expect(page.locator(".plus")).toContainText("9일");
+  await navigate(page, "실행 분석");
+  await expect(page.getByText("원본 정책에서 실행 가능")).toBeVisible();
+  expect(writes).toBe(0);
+});

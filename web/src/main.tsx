@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Activity,
   ArrowRight,
   ArrowLeftRight,
   Boxes,
@@ -37,6 +38,7 @@ import {
   sources,
   type Workspace,
 } from "./api";
+import { ReplayPanel } from "./replay";
 import { CaseDialog, Diff, Documents, Editor } from "./policy";
 import "pretendard/dist/web/variable/pretendardvariable.css";
 import "./style.css";
@@ -47,6 +49,7 @@ const nav = [
   ["정책 원문", FileText],
   ["평가 사례", Database],
   ["정답표", BookOpen],
+  ["실행 분석", Activity],
 ] as const;
 const allGroups = Object.keys(groups) as Group[];
 const labels = { all: "전체", ...groups };
@@ -364,6 +367,7 @@ function ImpactMap({
   );
 }
 function App({ workspace: w }: { workspace: Workspace }) {
+  const [replayId, setReplayId] = useState("F72");
   const [tab, setTab] = useState(0);
   const [page, setPage] = useState(0);
   const [filter, setFilter] = useState<Filter>("all");
@@ -402,17 +406,19 @@ function App({ workspace: w }: { workspace: Workspace }) {
     select(0);
   }
   const note =
-    tab === 1
-      ? "사례 ID를 누르면 선정 근거를, 아래 지도에서 전체 연결 관계를 볼 수 있습니다."
-      : tab === 2
-        ? "정책 원문과 조항별 변경 근거를 비교합니다."
-        : tab === 3
-          ? "사례를 선택하면 문의 원문과 사건 순서가 표시됩니다."
-          : tab === 4
-            ? "사람의 검수가 필요한 정답표 초안입니다."
-            : preview
-              ? "임시 분석에는 원본 정답표를 적용하지 않습니다."
-              : "일반 상품 반품 기한 연장";
+    tab === 5
+      ? "합성 사례 · 조건을 선택하면 두 정책을 별도 저장소에서 모의 실행합니다."
+      : tab === 1
+        ? "사례 ID를 누르면 선정 근거를, 아래 지도에서 전체 연결 관계를 볼 수 있습니다."
+        : tab === 2
+          ? "정책 원문과 조항별 변경 근거를 비교합니다."
+          : tab === 3
+            ? "사례를 선택하면 문의 원문과 사건 순서가 표시됩니다."
+            : tab === 4
+              ? "사람의 검수가 필요한 정답표 초안입니다."
+              : preview
+                ? "임시 분석에는 원본 정답표를 적용하지 않습니다."
+                : "일반 상품 반품 기한 연장";
   const heading =
     tab === 0 ? (preview ? "정책 변경 미리보기" : note) : nav[tab][0];
   return (
@@ -485,6 +491,18 @@ function App({ workspace: w }: { workspace: Workspace }) {
               )}
             </div>
           </div>
+          {tab === 5 &&
+            (preview ? (
+              <section className="data-card">
+                <h2>원본 정책에서 실행 가능</h2>
+                <p>
+                  미리보기에는 독립 정답표가 없습니다. 원본을 복원한 뒤 실행
+                  분석을 열어 주세요.
+                </p>
+              </section>
+            ) : (
+              <ReplayPanel rows={rows} initial={replayId} />
+            ))}
           {tab === 0 && <Diff comparison={comparison} />}
           {tab === 1 && (
             <>
@@ -601,6 +619,15 @@ function App({ workspace: w }: { workspace: Workspace }) {
         <CaseDialog
           comparison={comparison}
           row={detail}
+          replay={
+            preview
+              ? undefined
+              : () => {
+                  setReplayId(detail.sample.id);
+                  setDetail(undefined);
+                  select(5);
+                }
+          }
           close={() => setDetail(undefined)}
         />
       )}

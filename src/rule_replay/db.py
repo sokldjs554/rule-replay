@@ -99,3 +99,16 @@ def make_engine(url: str | None = None) -> sa.Engine:
             conn.execute("PRAGMA foreign_keys=ON")
 
     return engine
+
+
+state_replays = scoped(
+    "state_replays",
+    C("digest", sha, primary_key=True),
+    C("dataset_id", key, nullable=False),
+    C("case_id", key, nullable=False),
+    C("evidence", json_type, nullable=False),
+    FK(
+        ["project_id", "dataset_id", "case_id"],
+        ["cases.project_id", "cases.dataset_id", "cases.id"],
+    ),
+)

@@ -155,3 +155,55 @@ export const analyze = (before: Policy, after: Policy) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ before, after }),
   });
+
+export const faults = {
+  none: "정상 실행",
+  wrong_clause: "신선식품 조항 누락",
+  missing: "접수 누락",
+  duplicate: "중복 접수",
+  unavailable: "저장 증거 미확인",
+  refund: "금지된 자동 환불",
+} as const;
+export type Fault = keyof typeof faults;
+export type StateDiff = {
+  changed_fields: string[];
+  missing_fields: string[];
+  unexpected_fields: string[];
+  forbidden_fields: string[];
+  reads_differ: boolean;
+  missing_effects: string[];
+  extra_effects: string[];
+  effects_unknown: boolean;
+};
+type Snapshot = { fields: { decision: string }; effects: string[] | null };
+export type Arm = {
+  expected: Snapshot;
+  expected_clause: Clause;
+  trace: {
+    version: string;
+    observed: Snapshot;
+    clause: Clause;
+    tool_calls: number;
+    response: string;
+  };
+};
+export type Replay = {
+  id: string;
+  record: {
+    before: Arm;
+    after: Arm;
+    request: { case_id: string; fault: Fault };
+    oracle_revision: string;
+  };
+  comparator: string;
+  before_diff: StateDiff;
+  after_diff: StateDiff;
+};
+export const runReplay = (case_id: string, fault: Fault) =>
+  request<Replay>("/v1/state-replays", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ case_id, fault }),
+  });
+export const rescore = (id: string) =>
+  request<Replay>("/v1/state-replays/" + id);

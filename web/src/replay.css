@@ -1,0 +1,299 @@
+.open-run {
+  margin-top: 18px;
+  width: 100%;
+}
+.run-controls {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr auto auto;
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 24px;
+}
+.run-controls label {
+  font-size: 0.86rem;
+  font-weight: 620;
+  min-width: 0;
+}
+.run-controls select {
+  display: block;
+  width: 100%;
+  padding: 0 10px;
+  color: #253352;
+  font-size: 0.93rem;
+  font-weight: 500;
+  background: white;
+  border-radius: 8px;
+  border: 1px solid #ced5e3;
+  margin-top: 6px;
+}
+.run-controls select,
+.run-controls button {
+  min-height: 44px;
+}
+.replay > p {
+  margin: 14px 0;
+  color: var(--accent);
+}
+.replay > p[role="alert"] {
+  color: #ab3045;
+}
+.trace-card {
+  border: 1px solid #dae0ec;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 2px 4px #18275205;
+}
+.replay .bad {
+  color: #ad3042;
+  --signal: #d74c61;
+  --surface: #fff1f2;
+}
+.replay .unknown {
+  color: #965109;
+  --signal: #dd9429;
+  --surface: #fff6e5;
+}
+.replay .ok {
+  color: #116b52;
+  --surface: #e9f9f1;
+}
+.trace-head,
+.trace-caption,
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.trace-head {
+  background: var(--surface);
+  padding: 15px 24px;
+  flex-wrap: wrap;
+}
+.trace-head span {
+  margin-left: auto;
+  font-size: 0.88rem;
+  font-weight: 580;
+}
+.trace-pad {
+  padding: 22px 24px 12px;
+}
+.trace-caption {
+  justify-content: space-between;
+}
+.trace-caption code {
+  font-size: 0.81rem;
+  letter-spacing: 0;
+  color: var(--muted);
+  font-weight: 500;
+}
+.stepper button {
+  padding: 7px;
+}
+.stepper button:disabled {
+  cursor: default;
+}
+.track {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  padding-left: 148px;
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  margin: 14px 0 22px;
+  overflow: hidden;
+}
+.track button {
+  padding: 10px 0 14px;
+  border: none;
+  display: block;
+  background: none;
+  border-radius: 0;
+  font-size: 0.84rem;
+  border-left: 1px dashed #d2d8e8;
+}
+.track button:hover {
+  background: #eef1fc;
+}
+.track button[aria-pressed="true"] {
+  background: var(--surface, #e8edff);
+  box-shadow: inset 0 0 0 2px var(--signal, var(--accent));
+  border-radius: 6px;
+}
+.track button:focus-visible {
+  outline-offset: -3px;
+}
+.track-bars,
+.track-names {
+  margin-top: 10px;
+  display: grid;
+  grid-template-rows: repeat(6, 24px);
+  align-items: center;
+}
+.track-names {
+  position: absolute;
+  bottom: 14px;
+  left: 16px;
+  color: #4c5975;
+  pointer-events: none;
+}
+.track-bars i {
+  margin: 0 5px;
+  border-radius: 3px;
+  height: 10px;
+}
+.track-bars .full {
+  margin: 0;
+  border-radius: 0;
+  background: #9eb1fa;
+}
+.track-bars .event {
+  background: var(--signal, #586dd8);
+}
+.trace-facts,
+.trace-ledger {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  font-size: 0.95rem;
+  font-weight: 540;
+  overflow-wrap: anywhere;
+}
+.trace-facts {
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-top: 12px;
+}
+.trace-facts > div,
+.trace-ledger > div {
+  padding: 16px;
+}
+.trace-facts > div + div {
+  border-left: 1px solid var(--edge);
+}
+.trace-facts .bad {
+  background: var(--surface);
+}
+.trace-facts small,
+.trace-ledger small {
+  margin-bottom: 6px;
+}
+.trace-ledger > div {
+  padding: 18px 16px;
+}
+.trace-ledger > div:last-child {
+  font-weight: 680;
+}
+.trace-pad > small {
+  border-top: 1px solid var(--edge);
+  padding-top: 16px;
+}
+.replay pre {
+  font: 0.8rem/1.65 monospace;
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 300px;
+  overflow: auto;
+}
+@media (max-width: 1120px) {
+  .run-controls {
+    grid-template-columns: 1.1fr 1fr;
+  }
+  .track {
+    padding-left: 124px;
+  }
+  .track-names {
+    left: 10px;
+  }
+  .track-names code {
+    font-size: 0.78rem;
+  }
+}
+@media (max-width: 700px) {
+  .run-controls {
+    gap: 10px;
+    margin-bottom: 16px;
+    grid-template-columns: 1.25fr 1fr;
+  }
+  .run-controls label {
+    grid-column: 1/-1;
+  }
+  .run-controls button {
+    font-size: 0.8rem;
+    padding: 8px 5px;
+  }
+  .trace-pad {
+    padding: 14px 12px 8px;
+  }
+  .trace-head {
+    padding: 14px;
+    gap: 5px;
+  }
+  .trace-head span {
+    margin-left: 24px;
+  }
+  .trace-caption {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .trace-caption h2 {
+    font-size: 1.02rem;
+  }
+  .trace-caption code {
+    font-size: 0.72rem;
+  }
+  .trace-caption small {
+    font-size: 0.72rem;
+  }
+  .track {
+    padding: 0;
+    margin: 12px 0 18px;
+  }
+  .track-names {
+    display: none;
+  }
+  .track button {
+    font-size: 0.78rem;
+    padding: 7px 4px 8px;
+  }
+  .track button span:first-child {
+    display: block;
+    max-width: 2em;
+    margin: auto;
+    line-height: 1.4;
+  }
+  .track-bars {
+    grid-template-rows: repeat(6, 14px);
+    margin-top: 6px;
+  }
+  .track-bars i {
+    margin: 0 2px;
+    height: 7px;
+  }
+  .track-bars i.full {
+    margin: 0;
+  }
+  .trace-facts,
+  .trace-ledger {
+    grid-template-columns: 1fr;
+  }
+  .trace-facts > div,
+  .trace-ledger > div {
+    padding: 11px 12px;
+    font-size: 0.9rem;
+  }
+  .trace-facts > div + div {
+    border-left: none;
+    border-top: 1px solid var(--edge);
+  }
+  .trace-ledger {
+    padding: 10px 0;
+  }
+  .trace-ledger > div {
+    padding: 5px 0;
+  }
+  .trace-facts small,
+  .trace-ledger small {
+    margin-bottom: 3px;
+  }
+}

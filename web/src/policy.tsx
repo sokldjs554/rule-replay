@@ -357,10 +357,12 @@ function selectionReason(comparison: Comparison, id: string) {
 }
 
 export function CaseDialog({
+  replay,
   row,
   close,
   comparison,
 }: {
+  replay?: () => void;
   row: Row;
   close: () => void;
   comparison: Comparison;
@@ -418,10 +420,12 @@ export function CaseDialog({
       ) : (
         <p>현재 조합에 연결된 정답표가 없습니다.</p>
       )}
-      <small>
-        합성 사례입니다. 실제 에이전트 실행과 외부 상태 검증은 수행하지
-        않았습니다.
-      </small>
+      <small>합성 사례 · 실제 주문 서비스에는 연결하지 않습니다.</small>
+      {x && replay && (
+        <button className="primary open-run" onClick={replay}>
+          실행 분석 열기
+        </button>
+      )}
     </Dialog>
   );
 }

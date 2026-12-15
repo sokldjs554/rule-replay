@@ -1,11 +1,13 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Path, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import Engine, exc
 
 from rule_replay import db, store
+from rule_replay.compare import replay
+from rule_replay.compare.sandbox import SimulationRequest, UnsupportedSimulation
 from rule_replay.models import AnalyzeRequest, Comparison, Workspace
 from rule_replay.policy.analysis import compare
 from rule_replay.policy.document import parse
@@ -24,9 +26,12 @@ def create_app(engine: Engine | None = None) -> FastAPI:
 
     @api.exception_handler(RequestValidationError)
     async def invalid(_request: Request, _err: RequestValidationError):
-        return JSONResponse(
-            status_code=422, content={"detail": "정책 본문, 버전 ID, 시행일을 확인하세요."}
+        detail = (
+            "실행 ID, 평가 사례와 실행 조건을 확인하세요."
+            if _request.url.path.startswith("/v1/state-replays")
+            else "정책 본문, 버전 ID, 시행일을 확인하세요."
         )
+        return JSONResponse(status_code=422, content={"detail": detail})
 
     @api.exception_handler(exc.SQLAlchemyError)
     @api.exception_handler(ValueError)
@@ -53,6 +58,26 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         with database.connect() as conn:
             scenarios = store.load_cases(conn)
         return compare(parse(body.before), parse(body.after), scenarios)
+
+    @api.post("/v1/state-replays")
+    def run_state(body: SimulationRequest) -> replay.Replay:
+        """Run both seeded policies in separate stores. Inject faults only in the candidate."""
+        try:
+            with database.begin() as conn:
+                return replay.execute(conn, body)
+        except UnsupportedSimulation as exc:
+            raise HTTPException(
+                422, "이 사례에서는 선택한 실행 조건을 사용할 수 없습니다."
+            ) from exc
+
+    @api.get("/v1/state-replays/{replay_id}")
+    def read_state(replay_id: str = Path(pattern=r"^[0-9a-f]{64}$")) -> replay.Replay:
+        """Recompute the state differences from saved evidence without any tool writes."""
+        with database.connect() as conn:
+            result = replay.read(conn, replay_id)
+        if result is None:
+            raise HTTPException(404, "실행 기록을 찾을 수 없습니다.")
+        return result
 
     return api
 

@@ -4,7 +4,7 @@
 
 일반 상품의 반품 기한을 7일에서 14일로 늘리면 어떤 상담 사례를 다시 검증해야 할까? Rule Replay는 두 정책의 변경 근거, 관련 사례, 버전별 기대 결과를 한 화면에 보여 준다.
 
-[실습 01 · 기간 비교](labs/01_window/README.md) · [실습 02 · 영향 사례 선정](labs/02_impact/README.md) · [실습 02B · 검색 결과 합치기](labs/02b_retrieval/README.md) · [실습 03 · 외부 상태 비교](labs/03_state/README.md) · [모바일 화면](docs/review-mobile.png) · [영향 지도](docs/impact-map.png) · [검증 기록](docs/verification.md)
+[개발 실습](labs/) · [모바일 화면](docs/review-mobile.png) · [영향 지도](docs/impact-map.png) · [실행 분석](docs/trace-desktop.png) · [검증 기록](docs/verification.md)
 
 ![변경 검토 화면](docs/review-desktop.png)
 
@@ -16,7 +16,7 @@
 git clone https://github.com/sokldjs554/rule-replay.git
 cd rule-replay
 uv sync --frozen
-uv run --frozen pytest labs/01_window labs/02_impact labs/02b_retrieval -q
+uv run --frozen pytest labs/01_window labs/02_impact labs/02b_retrieval labs/03_state -q
 uv run --frozen python labs/02_impact/sample.py
 ```
 
@@ -56,6 +56,18 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 3. **정책 편집**에서 14일을 9일로 바꾼다. 원본과 다른 정책에는 원본 정답표가 적용되지 않는다. 소급 조건을 ‘신규 구매만 적용’으로 바꾸면 T01은 기존 규칙 보호 대상으로 이동한다.
 4. **원본 복원** 후 T01을 다시 확인한다. 소급 근거가 없어 사람의 검토가 필요하다.
 
+## 실행 분석
+
+기존 설치에서도 `uv run --frozen alembic upgrade head`로 새 실행 기록 테이블을 생성한다. 합성 반품 11건과 원본 v7·v8 정책 쌍만 지원한다. 편집 중인 정책은 정답표 검수 전까지 재생하지 않는다.
+
+1. **실행 분석**을 열면 F72에서 신선식품 조항 대신 일반 상품 조항을 선택하는 오류를 재현한다. 02 검색에서 조항, 03 판단에서 승인 여부, 05 저장에서 실제 저장 건수를 확인한다.
+2. **기록 재채점**은 같은 증거를 다시 비교한다. **정상 조건으로 재실행**은 독립 저장소에서 오류 주입을 제거하고 두 정책을 새로 실행한다.
+3. **평가 사례 → R10 → 실행 분석 열기**에서 접수 누락, 중복 접수, 저장 증거 미확인을 번갈아 선택한다. 응답이 같아도 저장 증거는 다르다.
+
+[데스크톱](docs/trace-desktop.png) · [모바일](docs/trace-mobile.png) · [상태 비교 함수](src/rule_replay/compare/state.py) · [다음 실습 04](labs/04_verdict/)
+
+각 정책을 별도 임시 SQLite에서 모의 실행한다. 커밋 뒤 읽기 전용 연결로 저장 결과를 확인하고 임시 저장소를 폐기한다. 프로젝트 DB에는 정책·데이터·정답표 판본, 관측 기록과 기대 상태를 보관한다. 같은 증거는 같은 SHA-256 ID를 갖는다. 막대는 실행 단계 순서를 나타낸다. 운영 도구 호출, 실제 모델 실행, 응답의 사실성 평가와 배포 판정은 이 화면의 범위에서 제외한다.
+
 ## 데이터와 판정 범위
 
 - [정책 원본](src/rule_replay/data)은 합성 구매일 기준 예제다. 일반 상품은 구매일, 신선식품 품질 문제는 수령 시각을 기준으로 한다. 실제 외부 서비스에는 연결하지 않는다.
@@ -71,6 +83,12 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 | GET /healthz | DB와 시드 일관성 검사. 실패 시 503 |
 | GET /v1/workspace | 기본 정책, 사례 및 독립 정답표, 변경 근거와 후보 관계 |
 | POST /v1/policy-diffs | before, after 두 정책을 받아 전체 연결, 빠른 검증 대상과 검색 경로별 근거를 계산한다. 저장이나 정답표 조회 없이 응답한다. 잘못된 입력 형식은 422 |
+| POST /v1/state-replays | case_id와 선택한 fault로 두 정책을 격리 실행하고 비교 증거를 저장한다. |
+| GET /v1/state-replays/{id} | 해시를 확인한 뒤 저장된 증거만 재채점한다. 없는 ID는 404다. |
+
+```sh
+curl -sS -X POST http://127.0.0.1:8765/v1/state-replays -H 'Content-Type: application/json' -d '{"case_id":"R10","fault":"duplicate"}'
+```
 
 기본 정책 쌍을 API에서 다시 분석하는 예시다.
 

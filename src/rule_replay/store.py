@@ -1,4 +1,4 @@
-"""Bootstrap the local synthetic workspace; all http-side access is read-only."""
+"""Bootstrap the local synthetic workspace; workspace reads never write to the policy or label tables."""
 
 import json
 from importlib.resources import files
