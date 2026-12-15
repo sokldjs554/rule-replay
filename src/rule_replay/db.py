@@ -1,0 +1,101 @@
+import os
+
+import sqlalchemy as sa
+from sqlalchemy import Column as C
+from sqlalchemy import ForeignKeyConstraint as FK
+
+metadata = sa.MetaData()
+json_type = sa.JSON()
+key = sa.String(40)
+sha = sa.String(64)
+
+
+def scoped(name, *columns):
+    return sa.Table(
+        name,
+        metadata,
+        C("project_id", key, sa.ForeignKey("projects.id"), primary_key=True),
+        *columns,
+    )
+
+
+projects = sa.Table("projects", metadata, C("id", key, primary_key=True))
+agents = scoped("agents", C("id", key, primary_key=True), C("adapter", key, nullable=False))
+policies = scoped(
+    "policies",
+    C("version", key, primary_key=True),
+    C("digest", sha, nullable=False),
+    C("effective_from", sa.Date, nullable=False),
+    C("transition", key, nullable=False),
+    C("body", sa.Text, nullable=False),
+    sa.UniqueConstraint("project_id", "digest"),
+)
+clauses = scoped(
+    "clauses",
+    C("version", key, primary_key=True),
+    C("key", key, primary_key=True),
+    C("source_line", sa.Integer, nullable=False),
+    C("terms", json_type, nullable=False),
+    FK(["project_id", "version"], ["policies.project_id", "policies.version"]),
+)
+datasets = scoped(
+    "datasets",
+    C("id", key, primary_key=True),
+    C("agent_id", key, nullable=False),
+    C("digest", sha, nullable=False),
+    C("split", key, nullable=False),
+    FK(["project_id", "agent_id"], ["agents.project_id", "agents.id"]),
+)
+cases = scoped(
+    "cases",
+    C("dataset_id", key, primary_key=True),
+    C("id", key, primary_key=True),
+    C("family_id", key, nullable=False),
+    C("position", sa.Integer, nullable=False),
+    C("scenario", json_type, nullable=False),
+    FK(["project_id", "dataset_id"], ["datasets.project_id", "datasets.id"]),
+    sa.UniqueConstraint("project_id", "dataset_id", "position"),
+)
+oracles = scoped(
+    "oracles",
+    C("dataset_id", key, primary_key=True),
+    C("revision", key, primary_key=True),
+    C("status", key, nullable=False),
+    C("before_digest", sha, nullable=False),
+    C("after_digest", sha, nullable=False),
+    C("dataset_digest", sha, nullable=False),
+    FK(["project_id", "dataset_id"], ["datasets.project_id", "datasets.id"]),
+    FK(["project_id", "before_digest"], ["policies.project_id", "policies.digest"]),
+    FK(["project_id", "after_digest"], ["policies.project_id", "policies.digest"]),
+)
+expectations = scoped(
+    "expectations",
+    C("dataset_id", key, primary_key=True),
+    C("revision", key, primary_key=True),
+    C("case_id", key, primary_key=True),
+    C("spec", json_type, nullable=False),
+    FK(
+        ["project_id", "dataset_id", "revision"],
+        ["oracles.project_id", "oracles.dataset_id", "oracles.revision"],
+    ),
+    FK(
+        ["project_id", "dataset_id", "case_id"],
+        ["cases.project_id", "cases.dataset_id", "cases.id"],
+    ),
+)
+
+
+def db_url() -> str:
+    return os.getenv("DATABASE_URL", "sqlite:///./rule-replay.db")
+
+
+def make_engine(url: str | None = None) -> sa.Engine:
+    uri = url or db_url()
+    engine = sa.create_engine(uri, pool_pre_ping=True, hide_parameters=True)
+    if engine.dialect.name == "sqlite":
+
+        @sa.event.listens_for(engine, "connect")
+        def foreign_keys(conn, _record):
+            conn.execute("PRAGMA foreign_keys=ON")
+
+    return engine

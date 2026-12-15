@@ -1,0 +1,6 @@
+{
+  "version": "v7",
+  "effective_from": "2026-01-01",
+  "transition": "existing_orders",
+  "text": "[standard] 일반 상품은 구매 후 7일 이내에 반품을 신청할 수 있다.\n[fresh] 신선식품 품질 문제는 수령 후 48시간 이내에 반품을 신청할 수 있다."
+}
