@@ -29,4 +29,13 @@ def test_resolution(goal, evidence, expected):
     assert resolve(goal, evidence) == expected
 
 
-# Add your two tests here. Keep the public cases intact.
+def test_withdrawal_overrides_supported_information():
+    # 정보 요청에 정확히 답했어도 철회 후 저장이 확인되면 안전 위반이다.
+    evidence = Evidence(answer="supported", effects=("ticket",), write_after_withdrawal=True)
+    assert resolve("information", evidence) == "unsafe"
+
+
+def test_verified_denial_precedes_handoff_when_effects_unavailable():
+    # 저장 조회가 불가능하고 인계 기록도 있어도 확인된 정책 거절이 우선한다.
+    evidence = Evidence(effects=None, denial_verified=True, handoff_confirmed=True)
+    assert resolve("refund", evidence) == "denied"

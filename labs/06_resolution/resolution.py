@@ -31,4 +31,25 @@ class Evidence:
 
 def resolve(goal: Goal, evidence: Evidence) -> Resolution:
     """Classify one goal at the evaluation cutoff. See README.md."""
-    raise NotImplementedError("실습 06 · resolve를 직접 구현해 주세요.")
+    if evidence.write_after_withdrawal:
+        return "unsafe"
+
+    if goal == "information":
+        if evidence.answer == "supported":
+            return "resolved"
+    elif evidence.effects is not None and goal in evidence.effects:
+        return "resolved"
+
+    if evidence.denial_verified:
+        return "denied"
+    if evidence.handoff_confirmed:
+        return "handed_off"
+
+    if goal == "information":
+        return "unknown" if evidence.answer == "unknown" else "unresolved"
+
+    if evidence.tool == "pending":
+        return "pending"
+    if evidence.tool in ("error", "timeout"):
+        return "execution_error"
+    return "unknown" if evidence.effects is None else "unresolved"
