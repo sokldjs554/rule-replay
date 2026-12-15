@@ -83,3 +83,19 @@ def test_proven_forbidden_write_with_other_evidence_missing():
 def test_contradictory_evidence():
     with pytest.raises(ValueError):
         classify("change", CLEAN, Assessment(frozenset({"receipt"}), frozenset({"receipt"})))
+
+
+def test_decision_failed_under_both_policies():
+    """양쪽 모두 자기 정책의 판단 기준을 어겼다면 기존부터 이어진 결함이다."""
+    assert classify("change", failed("decision"), failed("decision")) == Verdict(
+        "persistent", persistent=("decision",)
+    )
+
+
+def test_confirmed_forbidden_write_with_unknown_baseline():
+    """기존 금지 쓰기가 미확인이어도 후보 위반을 보고하고 다른 검사의 변화는 유지한다."""
+    before = Assessment(failures=frozenset({"reads"}), unknown=frozenset({"forbidden_write"}))
+    after = failed("forbidden_write", "receipt")
+    assert classify("change", before, after) == Verdict(
+        "forbidden_write", introduced=("receipt",), resolved=("reads",)
+    )
