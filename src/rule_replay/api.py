@@ -15,6 +15,7 @@ from rule_replay.experiments.report import ComparisonRequest, Report, recorded_r
 from rule_replay.models import AnalyzeRequest, Comparison, Workspace
 from rule_replay.policy.analysis import compare
 from rule_replay.policy.document import parse
+from rule_replay.release.service import routes as release_routes
 
 
 def create_app(engine: Engine | None = None) -> FastAPI:
@@ -28,8 +29,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
 
     api = FastAPI(title="Rule Replay", version="0.1.0", lifespan=lifespan)
 
+    api.include_router(release_routes(database))
+
     @api.exception_handler(RequestValidationError)
     async def invalid(_request: Request, _err: RequestValidationError):
+        if _request.url.path.startswith("/v1/releases"):
+            return JSONResponse(
+                status_code=422, content={"detail": "대상 버전과 검토 조건을 확인하세요."}
+            )
         if _request.url.path.startswith("/v1/experiments/"):
             return JSONResponse(
                 status_code=422, content={"detail": "비교 설정과 실행 기록을 확인하세요."}

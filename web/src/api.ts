@@ -315,3 +315,64 @@ export type ExperimentReport = {
 };
 export const getReport = () =>
   request<ExperimentReport>("/v1/experiments/returns");
+
+export type ReleaseAction = "approve" | "canary" | "rollback";
+export type ReleaseStatus = "block" | "hold" | "expired" | "pass";
+type Finding = {
+  fault: Fault;
+  case_id: string;
+  replay_id: string;
+  violations: string[];
+  unknown: string[];
+};
+export type Release = {
+  id: string;
+  revision: number;
+  generation: number;
+  candidate_percent: number;
+  expires_at: number | null;
+  stale: boolean;
+  history: {
+    action: ReleaseAction | "verify";
+    at: number;
+    bundle: string;
+    decision: { status: ReleaseStatus };
+    reason: string | null;
+  }[];
+  evidence: {
+    bundle: string;
+    commit: string | null;
+    findings: Finding[];
+    lower_bound: number;
+  };
+  decision: { status: ReleaseStatus; reasons: string[] };
+};
+const releasePost = <T>(path: string, body: object) =>
+  request<T>("/v1/releases" + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+export const verifyRelease = (case_id: string, fault: Fault) =>
+  releasePost<Release>("", { case_id, fault });
+export const readRelease = (id: string) =>
+  request<Release>("/v1/releases/" + encodeURIComponent(id));
+export const updateRelease = (
+  release: Release,
+  action: ReleaseAction,
+  reason: string,
+) =>
+  releasePost<Release>("/" + release.id + "/" + action, {
+    revision: release.revision,
+    bundle: release.history[0].bundle,
+    ...(action === "approve"
+      ? { transition: "manual_review" }
+      : action === "rollback"
+        ? { restore: "v7", reason }
+        : {}),
+  });
+export const probeRelease = (id: string, conversation: string) =>
+  releasePost<{ version: string; response: string }>("/" + id + "/probe", {
+    case_id: "R10",
+    conversation,
+  });

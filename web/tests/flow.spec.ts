@@ -445,3 +445,56 @@ test("inspect measured model comparisons and per-case results", async ({
   await panel.getByRole("link", { name: "기록 다운로드" }).click();
   expect((await download).suggestedFilename()).toBe("rule-replay-top1.json");
 });
+
+test("block a release, approve a fresh drill and restore synthetic routing", async ({
+  page,
+}, info) => {
+  await navigate(page, "배포 관제");
+  const hero = page.getByRole("region", { name: "배포 판정" });
+  const verify = page.getByRole("button", { name: "새 검증 실행" });
+  await verify.click();
+  await expect(hero).toContainText("배포 차단");
+  await expect(page.getByRole("button", { name: "승인 검토" })).toHaveCount(0);
+  await page.getByRole("button", { name: /F72.*금지된 쓰기/ }).click();
+  await expect(page.locator(".rel-proof")).toContainText("기대 거절");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  if (process.env.RR_CAPTURE)
+    await page.screenshot({
+      path: process.env.RR_CAPTURE + "/release-" + info.project.name + ".png",
+      fullPage: true,
+    });
+  await page.getByRole("combobox", { name: "검증 조건" }).selectOption("none");
+  await verify.click();
+  await page.getByRole("button", { name: "승인 검토" }).click();
+  await page.getByRole("button", { name: "수동 검토 유지 승인" }).click();
+  await page.getByRole("button", { name: "5% 전환 검토" }).click();
+  await page.getByRole("button", { name: "5% 전환 실행" }).click();
+  await expect(hero).toContainText("카나리 5% 진행 중");
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "일반 상품 반품 기한 연장" }),
+  ).toBeVisible();
+  await navigate(page, "배포 관제");
+  await expect(hero).toContainText("카나리 5% 진행 중");
+  await expect(page.getByRole("combobox", { name: "검증 조건" })).toHaveValue(
+    "none",
+  );
+  await page.getByRole("button", { name: "demo-5" }).click();
+  await expect(page.locator(".rel-traffic")).toContainText(
+    "v8 · 반품 신청이 접수",
+  );
+  await page.getByRole("button", { name: "복구 검토" }).click();
+  await page.getByRole("button", { name: "취소", exact: true }).click();
+  await expect(hero).toContainText("카나리 5% 진행 중");
+  await page.getByRole("button", { name: "복구 검토" }).click();
+  await page.getByRole("button", { name: "v7 복구 실행" }).click();
+  await expect(hero).toContainText("v7 복구 완료");
+  await page.getByRole("button", { name: "demo-5" }).click();
+  await expect(page.locator(".rel-traffic")).toContainText("v7 · 반품 기한");
+  await page.getByRole("button", { name: /변경 이력/ }).click();
+  await expect(page.locator(".rel-log li")).toHaveCount(4);
+});

@@ -112,3 +112,11 @@ state_replays = scoped(
         ["cases.project_id", "cases.dataset_id", "cases.id"],
     ),
 )
+
+release_events = scoped(
+    "release_events",
+    C("release_id", key, primary_key=True),
+    C("revision", sa.Integer, primary_key=True),
+    C("body", json_type, nullable=False),
+    C("digest", sha, nullable=False),
+)
