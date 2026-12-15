@@ -270,3 +270,48 @@ export const runReplay = (
   });
 export const rescore = (id: string) =>
   request<Replay>("/v1/state-replays/" + id);
+
+export type ArmCode = "A" | "B" | "C" | "D" | "E";
+export type Pair = "BE" | "AB" | "BC" | "BD";
+export type Metrics = {
+  successes: number;
+  rate: number;
+  total_microusd: number;
+  per_success_microusd: number | null;
+  p95_ms: number;
+};
+export type ExperimentReport = {
+  capture: {
+    digest: string;
+    runtime: string;
+    observations: {
+      arm: ArmCode;
+      case_id: string;
+      repeat: number;
+      prediction: string;
+      latency_us: number;
+    }[];
+  };
+  configs: Record<
+    ArmCode,
+    { policy: string; prompt: string; retrieval: string; model: string }
+  >;
+  cases: { id: string; title: string; question: string; expected: string }[];
+  comparisons: Record<
+    Pair,
+    {
+      baseline: Metrics;
+      candidate: Metrics;
+      factor: "policy" | "prompt" | "retrieval" | "model";
+      delta: number;
+      ci95: [number, number];
+      pairs: number;
+      families: number;
+    }
+  >;
+  repeats: number;
+  draws: number;
+  seed: number;
+};
+export const getReport = () =>
+  request<ExperimentReport>("/v1/experiments/returns");

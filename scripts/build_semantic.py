@@ -17,10 +17,12 @@ from rule_replay.policy.semantic import MODEL, QUERIES, REVISION, search_digest
 DATA = Path(__file__).resolve().parents[1] / "src" / "rule_replay" / "data"
 
 
-def asset(cache_dir: Path, name: str, sha: str) -> Path:
+def asset(
+    cache_dir: Path, name: str, sha: str, *, model: str = MODEL, revision: str = REVISION
+) -> Path:
     path = cache_dir / Path(name).name
     if not path.exists():
-        url = f"https://huggingface.co/{MODEL}/resolve/{REVISION}/{name}"
+        url = f"https://huggingface.co/{model}/resolve/{revision}/{name}"
         with urllib.request.urlopen(url, timeout=120) as response:
             data = response.read()
         if hashlib.sha256(data).hexdigest() != sha:

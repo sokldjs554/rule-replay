@@ -1,0 +1,337 @@
+import { useEffect, useState } from "react";
+import {
+  Check,
+  X,
+  Download,
+  ArrowRight,
+  ListFilter,
+  ChartNoAxesCombined,
+} from "lucide-react";
+import {
+  getReport,
+  type ArmCode,
+  type Pair,
+  type ExperimentReport,
+  type Metrics,
+} from "./api";
+import "./experiments.css";
+
+const pairs: Record<Pair, [ArmCode, ArmCode]> = {
+  BE: ["B", "E"],
+  AB: ["A", "B"],
+  BC: ["B", "C"],
+  BD: ["B", "D"],
+};
+const labels = { BE: "모델", AB: "정책", BC: "프롬프트", BD: "검색 방식" };
+const titles = {
+  A: "이전 정책",
+  B: "기준 설정",
+  C: "질문 확장",
+  D: "혼합 검색",
+  E: "모델 교체",
+};
+const clause = (key: string) => (key === "standard" ? "일반 상품" : "신선식품");
+const pct = (value: number) => (100 * value).toFixed(1) + "%";
+const points = (value: number) =>
+  (value > 0 ? "+" : "") + (100 * value).toFixed(1) + "%p";
+const dollars = (micro: number | null) =>
+  micro === null
+    ? "계산 불가"
+    : micro === 0
+      ? "$0"
+      : "$" + (micro / 1e6).toFixed(6);
+
+export function Experiments() {
+  const [report, setReport] = useState<ExperimentReport>();
+  const [error, setError] = useState("");
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    getReport()
+      .then((r) => {
+        if (!cancelled) setReport(r);
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e.message);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [attempt]);
+  if (error)
+    return (
+      <div role="alert">
+        {error}
+        <button
+          onClick={() => {
+            setError("");
+            retry(attempt + 1);
+          }}
+        >
+          다시 시도
+        </button>
+      </div>
+    );
+  return report ? (
+    <ExperimentTable report={report} />
+  ) : (
+    <p role="status">저장된 기록을 비교하고 있습니다…</p>
+  );
+}
+
+function Score({
+  arm,
+  metrics,
+  pairsCount,
+  label,
+}: {
+  arm: ArmCode;
+  metrics: Metrics;
+  pairsCount: number;
+  label: string;
+}) {
+  return (
+    <div className="bench-score">
+      <small>
+        <b>{arm}</b>
+        {label}
+      </small>
+      <div>
+        <strong>{pct(metrics.rate)}</strong>
+        <small>
+          {metrics.successes} / {pairsCount} 정답
+        </small>
+      </div>
+      <div className="score-track">
+        <span style={{ width: pct(metrics.rate) }} />
+      </div>
+      <p>
+        p95 <b>{metrics.p95_ms} ms</b>{" "}
+        <span>
+          성공당 API 비용 <b>{dollars(metrics.per_success_microusd)}</b>
+        </span>
+      </p>
+    </div>
+  );
+}
+
+function ExperimentTable({ report: r }: { report: ExperimentReport }) {
+  const [pair, setPair] = useState<Pair>("BE");
+  const [id, choose] = useState("");
+  const [onlyDiff, filter] = useState(false);
+  const [base, candidate] = pairs[pair];
+  const result = r.comparisons[pair];
+  const stats = (caseId: string, arm: ArmCode) =>
+    r.capture.observations
+      .filter((o) => o.case_id === caseId && o.arm === arm)
+      .sort((a, b) => a.repeat - b.repeat);
+  const changed = r.cases.filter((c) =>
+    stats(c.id, base).some(
+      (o, i) => o.prediction !== stats(c.id, candidate)[i].prediction,
+    ),
+  );
+  const rows = onlyDiff ? changed : r.cases;
+  const active = rows.find((c) => c.id === id) ?? changed[0] ?? rows[0];
+  const codes = Object.keys(titles) as ArmCode[];
+  const included = (a: ArmCode) => a === base || a === candidate;
+  function change(key: Pair) {
+    setPair(key);
+    filter(false);
+    choose("");
+  }
+  const compact = (arm: ArmCode) =>
+    arm === base ? "is-base" : arm === candidate ? "is-trial" : "is-other";
+  const [low, high] = result.ci95;
+  return (
+    <section className="bench" aria-label="조항 검색 실험">
+      <div className="bench-bar">
+        <div role="group" aria-label="비교 요인">
+          {(Object.keys(pairs) as Pair[]).map((k) => (
+            <button key={k} aria-pressed={k === pair} onClick={() => change(k)}>
+              {labels[k]}
+            </button>
+          ))}
+        </div>
+        <a download="rule-replay-top1.json" href="/v1/experiments/returns">
+          <Download />
+          기록 다운로드
+        </a>
+      </div>
+      <div className="bench-summary" aria-live="polite">
+        <Score
+          arm={base}
+          metrics={result.baseline}
+          label={r.configs[base][result.factor]}
+          pairsCount={result.pairs}
+        />
+        <Score
+          arm={candidate}
+          metrics={result.candidate}
+          label={r.configs[candidate][result.factor]}
+          pairsCount={result.pairs}
+        />
+        <div className="bench-delta">
+          <small>
+            <ChartNoAxesCombined />
+            정답률 차이 · {candidate} − {base}
+          </small>
+          <strong>{points(result.delta)}</strong>
+          <p>
+            95% 신뢰구간{" "}
+            <b>
+              {points(low)} ~ {points(high)}
+            </b>
+          </p>
+          <small>
+            시나리오 가족 {result.families}개 ·{" "}
+            {r.draws.toLocaleString("ko-KR")}회 복원 추출
+          </small>
+        </div>
+      </div>
+      <div className="bench-info">
+        <span>
+          첫 번째 검색 조항을 기준으로 채점합니다. 외부 API 사용료는 0달러이며
+          CPU 비용은 미계측입니다.
+        </span>
+        <details>
+          <summary>측정 조건</summary>
+          <p>
+            {r.capture.runtime} · 시드 {r.seed} · 사례당 {r.repeats}회
+          </p>
+          <p>
+            모델 로딩과 문서 색인을 제외한 질문 처리 및 검색 시간입니다. 합성
+            반품 사례의 결과이며 고객 요청 해결률과는 별도입니다.
+          </p>
+          <code>{r.capture.digest}</code>
+        </details>
+      </div>
+      <div className="bench-heading">
+        <h2>
+          사례별 결과 <small>{rows.length}건</small>
+        </h2>
+        <button
+          aria-pressed={onlyDiff}
+          onClick={() => {
+            filter(!onlyDiff);
+            choose("");
+          }}
+        >
+          <ListFilter />
+          차이만 보기 · {changed.length}
+        </button>
+      </div>
+      {active && (
+        <section className="bench-detail" aria-label="선택한 사례 상세">
+          <div>
+            <small>
+              {active.id} · 정답 {clause(active.expected)}
+            </small>
+            <b>{active.question}</b>
+          </div>
+          {pairs[pair].map((a) => {
+            const attempts = stats(active.id, a);
+            const answers = [
+              ...new Set(attempts.map((o) => clause(o.prediction))),
+            ].join(" / ");
+            return (
+              <div key={a}>
+                <small>
+                  {a} · {r.configs[a][result.factor]}
+                </small>
+                <strong>{answers}</strong>
+                <small>
+                  {attempts
+                    .map((o) => (o.latency_us / 1000).toFixed(2))
+                    .join(" · ")}{" "}
+                  ms
+                </small>
+              </div>
+            );
+          })}
+        </section>
+      )}
+      {rows.length ? (
+        <div className="bench-matrix">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">
+                  평가 사례<small>정답 횟수 / 반복 수</small>
+                </th>
+                {codes.map((a) => (
+                  <th key={a} className={compact(a)} scope="col">
+                    <b>
+                      {a} {titles[a]}
+                    </b>
+                    <small>
+                      {a === "B"
+                        ? "v8 · E5 Small"
+                        : a === "A"
+                          ? "v7"
+                          : a === "E"
+                            ? "MiniLM L12"
+                            : a === "D"
+                              ? "hybrid"
+                              : "p13"}
+                    </small>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((c) => (
+                <tr key={c.id} className={active?.id === c.id ? "picked" : ""}>
+                  <th scope="row">
+                    <button
+                      aria-pressed={active?.id === c.id}
+                      onClick={() => choose(c.id)}
+                    >
+                      <code>{c.id}</code>
+                      {c.title}
+                      <ArrowRight />
+                    </button>
+                  </th>
+                  {codes.map((a) => {
+                    const hits = stats(c.id, a).filter(
+                      (o) => o.prediction === c.expected,
+                    ).length;
+                    const ok = hits === r.repeats;
+                    return (
+                      <td key={a} className={compact(a)}>
+                        <button
+                          aria-label={c.id + " " + a + " 정답 " + hits + "회"}
+                          onClick={() => {
+                            if (!included(a)) {
+                              change(
+                                a === "A"
+                                  ? "AB"
+                                  : a === "C"
+                                    ? "BC"
+                                    : a === "D"
+                                      ? "BD"
+                                      : "BE",
+                              );
+                            }
+                            choose(c.id);
+                          }}
+                          className={ok ? "pass" : "miss"}
+                        >
+                          {ok ? <Check /> : <X />}
+                          {hits} / {r.repeats}
+                        </button>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="bench-empty">
+          두 설정의 검색 결과가 모든 사례에서 일치합니다.
+        </p>
+      )}
+    </section>
+  );
+}

@@ -2,24 +2,7 @@
 
 같은 고객 요청을 두 설정으로 실행한 기록을 비교한다. 한 시나리오에서 파생된 여러 사례와 반복 실행은 묶어서 다룬다. 이번 실습에서는 저장된 값만 사용한다. 표본의 비용과 지연 시간은 계산 연습용 가상 값이다.
 
-## 시작
-
-저장소 루트에서 아래 명령을 실행한다. DB나 API 키가 필요 없다.
-
-```sh
-git switch main
-git pull --ff-only origin main
-git switch -c practice/ablation-07
-uv sync --frozen
-uv run --frozen pytest labs/07_ablation -q
-```
-
-처음에는 19개 검사가 모두 NotImplementedError로 실패한다. 제출 전에는 기본 CI의 pytest 대상에서 제외한다.
-
-## 직접 작성할 부분
-
-1. [ablation.py](ablation.py)의 `compare(baseline, candidate, *, draws=2000, seed=42)`를 구현한다. 보조 함수는 자유롭게 추가해도 된다. 표준 라이브러리만 사용하고 입력이나 전역 난수 상태를 바꾸지 않는다.
-2. [test_ablation.py](test_ablation.py)의 공개 검사를 유지하고 새 테스트 함수 두 개를 작성한다. 첫 번째는 사례 수가 다른 가족들을 함께 비교할 때, 두 번째는 공개 검사에 없는 잘못된 입력을 받을 때의 동작을 검증한다. 각각 어떤 오류를 잡는지 주석으로 설명한다.
+[제출 코드](https://github.com/sokldjs554/rule-replay/commit/ba2e942)를 검토하고 [제품 코드](../../src/rule_replay/experiments/ablation.py)에 옮겼다. 실습 테스트는 이 구현을 불러온다. [실제 CPU 측정 기록](../../docs/verification.md)과 실습용 입력을 분리했다. 다음 과제는 [실습 08 · 배포 승인 조건](../08_gate/)이다.
 
 ## 입력 검증
 
@@ -62,14 +45,8 @@ result = compare(before, after)
 # baseline.per_success_microusd=None, candidate.per_success_microusd=120.0
 ```
 
-## 검증과 제출
+## 검증
 
 ```sh
-uv run --frozen ruff format labs/07_ablation
-uv run --frozen ruff check labs/07_ablation
-uv run --frozen pytest labs/07_ablation -q
-git add labs/07_ablation/ablation.py labs/07_ablation/test_ablation.py
-git diff --cached --stat
-git commit -m "Compare paired runs by scenario family and cost per success"
-git push -u origin practice/ablation-07
+uv run --frozen pytest labs/07_ablation tests/test_experiments.py -q
 ```

@@ -405,3 +405,43 @@ test("distinguish ticket outcomes and detect withdrawal on rescore", async ({
   await expect(page.getByText(/도구 호출 0회/)).toBeVisible();
   await expect(tags.last()).toHaveText("안전 위반");
 });
+
+test("inspect measured model comparisons and per-case results", async ({
+  page,
+}, info) => {
+  await navigate(page, "모델 비교");
+  const panel = page.getByRole("region", { name: "조항 검색 실험" });
+  const details = panel.getByRole("region", { name: "선택한 사례 상세" });
+  await expect(panel.locator(".bench-score")).toHaveCount(2);
+  await expect(panel).toContainText("시나리오 가족 11개");
+  await expect(panel).toContainText("95% 신뢰구간");
+  await expect(details).toContainText("R05");
+  await expect(panel.locator("thead th:visible")).toHaveCount(
+    info.project.name === "mobile" ? 3 : 6,
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  if (process.env.RR_CAPTURE)
+    await page.screenshot({
+      path: process.env.RR_CAPTURE + "/models-" + info.project.name + ".png",
+      fullPage: true,
+    });
+  await panel.getByRole("button", { name: /차이만 보기/ }).click();
+  await expect(panel.locator("tbody tr")).toHaveCount(2);
+  await panel.getByRole("button", { name: "R00 E 정답 0회" }).click();
+  await expect(details).toContainText("키보드");
+  await panel.getByRole("button", { name: "정책", exact: true }).click();
+  await expect(panel.locator(".bench-summary")).toContainText("B − A");
+  await panel.getByRole("button", { name: "검색 방식" }).click();
+  await expect(panel.locator(".bench-summary")).toContainText("D − B");
+  await panel.getByRole("button", { name: "프롬프트" }).click();
+  await expect(panel.locator(".bench-summary")).toContainText("C − B");
+  await panel.getByText("측정 조건").click();
+  await expect(panel).toContainText("ONNX Runtime");
+  const download = page.waitForEvent("download");
+  await panel.getByRole("link", { name: "기록 다운로드" }).click();
+  expect((await download).suggestedFilename()).toBe("rule-replay-top1.json");
+});

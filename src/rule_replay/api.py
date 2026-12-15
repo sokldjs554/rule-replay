@@ -10,6 +10,8 @@ from rule_replay.checks.answer import AnswerReport, GroundingRequest, check_answ
 from rule_replay.checks.outcomes import ResolutionReport, ResolutionRequest, check_goals
 from rule_replay.compare import replay
 from rule_replay.compare.sandbox import SimulationRequest, UnsupportedSimulation
+from rule_replay.experiments import ablation
+from rule_replay.experiments.report import ComparisonRequest, Report, recorded_report
 from rule_replay.models import AnalyzeRequest, Comparison, Workspace
 from rule_replay.policy.analysis import compare
 from rule_replay.policy.document import parse
@@ -28,6 +30,10 @@ def create_app(engine: Engine | None = None) -> FastAPI:
 
     @api.exception_handler(RequestValidationError)
     async def invalid(_request: Request, _err: RequestValidationError):
+        if _request.url.path.startswith("/v1/experiments/"):
+            return JSONResponse(
+                status_code=422, content={"detail": "비교 설정과 실행 기록을 확인하세요."}
+            )
         if _request.url.path == "/v1/checks/grounding":
             return JSONResponse(
                 status_code=422, content={"detail": "답변, 근거 ID와 시각을 확인하세요."}
@@ -68,6 +74,23 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         with database.connect() as conn:
             scenarios = store.load_cases(conn)
         return compare(parse(body.before), parse(body.after), scenarios)
+
+    @api.get("/v1/experiments/returns")
+    def benchmark() -> Report:
+        """Recompute all four paired comparisons from measured local CPU records."""
+        return recorded_report()
+
+    @api.post("/v1/experiments/compare")
+    def compare_records(body: ComparisonRequest) -> ablation.Comparison:
+        """Compare two previously measured arms without storing data or invoking a provider."""
+        try:
+            return ablation.compare(
+                body.baseline.to_arm(), body.candidate.to_arm(), draws=body.draws, seed=body.seed
+            )
+        except ValueError as exc:
+            raise HTTPException(
+                422, "동일한 모드와 실행 키를 사용하고 한 요인만 변경하세요."
+            ) from exc
 
     @api.post("/v1/checks/grounding")
     def grounding(body: GroundingRequest) -> AnswerReport:

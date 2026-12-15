@@ -105,3 +105,37 @@ git diff -- src/rule_replay/data/semantic.json
 - 임시 사본에서 철회 검사를 작업에만 적용하자 정보 요청에 대한 안전 위반 검사가 실패했다. 인계를 거절보다 우선하자 저장 조회 실패 시 정당한 거절을 검증하는 테스트가 실패했다. 두 경우 모두 기존 공개 검사 16개만으로는 오류를 잡지 못했다.
 - [통합 검사](../tests/test_outcomes.py)에서 같은 환불 요청의 평가 시각을 6, 8, 9로 바꾸면 처리 중, 시간 초과, 저장 확인으로 달라진다. 재동의 전 위반은 재동의 이후에도 유지된다. v1·v2 기록의 해시와 과거 판정 근거도 재검증했다.
 - [R10 실행 화면](resolution-desktop.png)에서 시각 4에 철회하고 5에 저장한 사례는 근거 일치, 안전 위반, 금지된 쓰기로 각각 분류된다. 저장된 기록으로 재채점할 때도 같은 결과가 나온다.
+
+## 실습 07 · 조항 검색 모델 비교
+
+[제출 코드](https://github.com/sokldjs554/rule-replay/commit/ba2e942)의 21개 검사를 통과했다. 가족 크기와 반복 수를 바꾼 320개 생성 입력에서 각 회차의 행을 직접 펼친 계산과 신뢰구간이 일치했다. 순서를 뒤집어도 결과가 같았고 전역 난수 상태가 유지됐다. 임시 사본에서 가족별 비율을 단순 평균하거나 음수 반복 번호를 허용하면 각각 제출자가 추가한 검사 하나만 실패했다.
+
+### 측정 조건
+
+[합성 사례](../src/rule_replay/data/cases.json) 중 정답 조항이 하나인 반품 11개를 사용했다. 조항이 없는 배송 조회 S01은 제외했다. 질문을 인코딩해 두 조항 중 첫 번째로 검색된 ID가 해당 사례의 references와 일치하는지 확인했다. 정답은 검색 입력으로 쓰지 않았다. 실행별 지연은 준비 실행과 문서 색인을 제외하고 질문 전처리부터 순위 계산까지 측정했다.
+
+| 설정 | 변경 요인 | 조항 정답 수 |
+|---|---|---|
+| A | v7 정책, 나머지는 B와 동일 | 33/33 |
+| B | v8 정책, p12 원문, 코사인 유사도, E5 Small | 33/33 |
+| C | B에서 p13으로 질문 앞에 반품 기한과 대상 상품 확인 문장을 추가 | 33/33 |
+| D | B의 코사인 점수에 문자 두 개 단위 자카드 유사도를 더함 | 33/33 |
+| E | B에서 MiniLM L12로 모델만 교체 | 27/33 |
+
+두 모델에 같은 query 및 passage 접두사를 사용했다. [모델 리비전](../src/rule_replay/experiments/benchmark.py)과 [파일 체크섬](../scripts/measure_retrieval.py)을 고정했다. 단일 CPU 스레드에서 설정과 사례 순서를 섞어 3회씩 실행했다. ONNX Runtime 1.22.1로 얻은 [첫 측정 기록](../src/rule_replay/data/retrieval_runs.json)의 p95는 각 시간을 가장 가까운 밀리초로 변환한 뒤 B 9ms, E 6ms였다. 재실행에서도 165개 예측은 일치했다. 실행 시간은 하드웨어와 부하에 따라 달라진다. 외부 API 요금은 없었고 CPU 비용은 측정하지 않았다.
+
+MiniLM은 R05의 컵과 R00의 키보드를 세 번 모두 신선식품 조항에 연결했다. E−B 정답률 차이는 −18.2%p, 가족 단위 짝지은 부트스트랩 95% 구간은 −45.5~0.0%p였다. 시드 42로 가족 11개를 2,000회 복원 추출했다. 반복 3회를 독립 표본으로 세지 않았다. 구간에 0이 포함되고 표본이 작아 모델의 일반적 우열이나 배포 적격성을 확정할 수 없다. 비교는 조항 검색에 한정하며 실제 상담 성능을 나타내지 않는다.
+
+### 재현
+
+```sh
+uv run --frozen pytest labs/07_ablation tests/test_experiments.py -q
+uv run --frozen python -c "from rule_replay.experiments.report import recorded_report; print(recorded_report().comparisons['BE'])"
+```
+
+모델을 직접 재실행할 때만 아래 명령을 사용한다. 최초 실행은 공개 토크나이저와 ONNX 가중치 약 270MB를 내려받는다. 캐시는 Git에서 제외하며 새 측정값은 별도 파일에 저장한다.
+
+```sh
+uv run --frozen --with onnxruntime==1.22.1 --with tokenizers==0.21.4 --with numpy==2.2.6 python scripts/measure_retrieval.py --cache-dir .cache/rule-replay-models --output .cache/rule-replay-models/reproduced.json
+uv run --frozen python -c "import json; from pathlib import Path; from rule_replay.experiments.report import score_capture; print(score_capture(json.loads(Path('.cache/rule-replay-models/reproduced.json').read_text(encoding='utf8'))).comparisons['BE'])"
+```

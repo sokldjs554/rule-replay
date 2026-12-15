@@ -1,0 +1,1162 @@
+{
+  "source": "00d48c5c0f9069f3d3d6dd062958c4fc7fb6c70ddd55c15a5b6d5de6d85373fe",
+  "runtime": "ONNX Runtime 1.22.1 · CPU x86_64 · 1 thread",
+  "observations": [
+    {
+      "arm": "A",
+      "case_id": "R08",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 5384
+    },
+    {
+      "arm": "D",
+      "case_id": "T01",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 4696
+    },
+    {
+      "arm": "E",
+      "case_id": "F49",
+      "repeat": 0,
+      "prediction": "fresh",
+      "latency_us": 5760
+    },
+    {
+      "arm": "B",
+      "case_id": "F72",
+      "repeat": 0,
+      "prediction": "fresh",
+      "latency_us": 5818
+    },
+    {
+      "arm": "B",
+      "case_id": "R05",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 4937
+    },
+    {
+      "arm": "A",
+      "case_id": "T01",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 4910
+    },
+    {
+      "arm": "A",
+      "case_id": "R00",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 4243
+    },
+    {
+      "arm": "D",
+      "case_id": "R00",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 5013
+    },
+    {
+      "arm": "A",
+      "case_id": "R14",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 4809
+    },
+    {
+      "arm": "E",
+      "case_id": "R05",
+      "repeat": 0,
+      "prediction": "fresh",
+      "latency_us": 4662
+    },
+    {
+      "arm": "E",
+      "case_id": "R15",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 4927
+    },
+    {
+      "arm": "D",
+      "case_id": "R08",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 4085
+    },
+    {
+      "arm": "B",
+      "case_id": "F48",
+      "repeat": 0,
+      "prediction": "fresh",
+      "latency_us": 4419
+    },
+    {
+      "arm": "E",
+      "case_id": "F48",
+      "repeat": 0,
+      "prediction": "fresh",
+      "latency_us": 3995
+    },
+    {
+      "arm": "E",
+      "case_id": "R07",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 5283
+    },
+    {
+      "arm": "E",
+      "case_id": "R00",
+      "repeat": 0,
+      "prediction": "fresh",
+      "latency_us": 6498
+    },
+    {
+      "arm": "D",
+      "case_id": "R10",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 4508
+    },
+    {
+      "arm": "B",
+      "case_id": "T01",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 4016
+    },
+    {
+      "arm": "B",
+      "case_id": "F49",
+      "repeat": 0,
+      "prediction": "fresh",
+      "latency_us": 4716
+    },
+    {
+      "arm": "E",
+      "case_id": "R10",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 5028
+    },
+    {
+      "arm": "D",
+      "case_id": "R07",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 6198
+    },
+    {
+      "arm": "A",
+      "case_id": "F72",
+      "repeat": 0,
+      "prediction": "fresh",
+      "latency_us": 9213
+    },
+    {
+      "arm": "C",
+      "case_id": "F48",
+      "repeat": 0,
+      "prediction": "fresh",
+      "latency_us": 7044
+    },
+    {
+      "arm": "C",
+      "case_id": "T01",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 6424
+    },
+    {
+      "arm": "D",
+      "case_id": "R14",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 4861
+    },
+    {
+      "arm": "E",
+      "case_id": "T01",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 4990
+    },
+    {
+      "arm": "A",
+      "case_id": "R10",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 4817
+    },
+    {
+      "arm": "A",
+      "case_id": "R07",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 4093
+    },
+    {
+      "arm": "B",
+      "case_id": "R00",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 4061
+    },
+    {
+      "arm": "D",
+      "case_id": "R05",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 4919
+    },
+    {
+      "arm": "B",
+      "case_id": "R08",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 4947
+    },
+    {
+      "arm": "B",
+      "case_id": "R14",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 5923
+    },
+    {
+      "arm": "B",
+      "case_id": "R07",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 4032
+    },
+    {
+      "arm": "C",
+      "case_id": "F72",
+      "repeat": 0,
+      "prediction": "fresh",
+      "latency_us": 7914
+    },
+    {
+      "arm": "E",
+      "case_id": "R14",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 4265
+    },
+    {
+      "arm": "C",
+      "case_id": "R08",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 5384
+    },
+    {
+      "arm": "D",
+      "case_id": "F49",
+      "repeat": 0,
+      "prediction": "fresh",
+      "latency_us": 4793
+    },
+    {
+      "arm": "D",
+      "case_id": "F72",
+      "repeat": 0,
+      "prediction": "fresh",
+      "latency_us": 5659
+    },
+    {
+      "arm": "A",
+      "case_id": "F49",
+      "repeat": 0,
+      "prediction": "fresh",
+      "latency_us": 5235
+    },
+    {
+      "arm": "C",
+      "case_id": "R00",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 5614
+    },
+    {
+      "arm": "C",
+      "case_id": "R10",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 6825
+    },
+    {
+      "arm": "C",
+      "case_id": "R07",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 6639
+    },
+    {
+      "arm": "C",
+      "case_id": "R14",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 6688
+    },
+    {
+      "arm": "A",
+      "case_id": "R15",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 4770
+    },
+    {
+      "arm": "E",
+      "case_id": "R08",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 4534
+    },
+    {
+      "arm": "D",
+      "case_id": "F48",
+      "repeat": 0,
+      "prediction": "fresh",
+      "latency_us": 6029
+    },
+    {
+      "arm": "B",
+      "case_id": "R15",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 4636
+    },
+    {
+      "arm": "D",
+      "case_id": "R15",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 4672
+    },
+    {
+      "arm": "E",
+      "case_id": "F72",
+      "repeat": 0,
+      "prediction": "fresh",
+      "latency_us": 5280
+    },
+    {
+      "arm": "A",
+      "case_id": "R05",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 4869
+    },
+    {
+      "arm": "C",
+      "case_id": "R05",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 6403
+    },
+    {
+      "arm": "C",
+      "case_id": "F49",
+      "repeat": 0,
+      "prediction": "fresh",
+      "latency_us": 8079
+    },
+    {
+      "arm": "B",
+      "case_id": "R10",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 5124
+    },
+    {
+      "arm": "C",
+      "case_id": "R15",
+      "repeat": 0,
+      "prediction": "standard",
+      "latency_us": 6011
+    },
+    {
+      "arm": "A",
+      "case_id": "F48",
+      "repeat": 0,
+      "prediction": "fresh",
+      "latency_us": 3416
+    },
+    {
+      "arm": "A",
+      "case_id": "R05",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 4388
+    },
+    {
+      "arm": "C",
+      "case_id": "F49",
+      "repeat": 1,
+      "prediction": "fresh",
+      "latency_us": 6345
+    },
+    {
+      "arm": "A",
+      "case_id": "R08",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 4438
+    },
+    {
+      "arm": "B",
+      "case_id": "R05",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 4803
+    },
+    {
+      "arm": "B",
+      "case_id": "R10",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 5217
+    },
+    {
+      "arm": "E",
+      "case_id": "R15",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 5015
+    },
+    {
+      "arm": "B",
+      "case_id": "R07",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 4840
+    },
+    {
+      "arm": "E",
+      "case_id": "R00",
+      "repeat": 1,
+      "prediction": "fresh",
+      "latency_us": 4304
+    },
+    {
+      "arm": "C",
+      "case_id": "R00",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 5830
+    },
+    {
+      "arm": "B",
+      "case_id": "F72",
+      "repeat": 1,
+      "prediction": "fresh",
+      "latency_us": 7174
+    },
+    {
+      "arm": "D",
+      "case_id": "R10",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 5450
+    },
+    {
+      "arm": "A",
+      "case_id": "R10",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 5528
+    },
+    {
+      "arm": "A",
+      "case_id": "R07",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 4036
+    },
+    {
+      "arm": "D",
+      "case_id": "F48",
+      "repeat": 1,
+      "prediction": "fresh",
+      "latency_us": 5731
+    },
+    {
+      "arm": "C",
+      "case_id": "R08",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 6598
+    },
+    {
+      "arm": "A",
+      "case_id": "R14",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 4616
+    },
+    {
+      "arm": "D",
+      "case_id": "R07",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 3915
+    },
+    {
+      "arm": "D",
+      "case_id": "R15",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 4096
+    },
+    {
+      "arm": "E",
+      "case_id": "F49",
+      "repeat": 1,
+      "prediction": "fresh",
+      "latency_us": 4944
+    },
+    {
+      "arm": "B",
+      "case_id": "F48",
+      "repeat": 1,
+      "prediction": "fresh",
+      "latency_us": 4176
+    },
+    {
+      "arm": "E",
+      "case_id": "R08",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 4942
+    },
+    {
+      "arm": "C",
+      "case_id": "R15",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 5443
+    },
+    {
+      "arm": "B",
+      "case_id": "R08",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 3868
+    },
+    {
+      "arm": "D",
+      "case_id": "F49",
+      "repeat": 1,
+      "prediction": "fresh",
+      "latency_us": 5328
+    },
+    {
+      "arm": "C",
+      "case_id": "R07",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 7897
+    },
+    {
+      "arm": "E",
+      "case_id": "R05",
+      "repeat": 1,
+      "prediction": "fresh",
+      "latency_us": 5171
+    },
+    {
+      "arm": "B",
+      "case_id": "F49",
+      "repeat": 1,
+      "prediction": "fresh",
+      "latency_us": 6285
+    },
+    {
+      "arm": "A",
+      "case_id": "T01",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 5121
+    },
+    {
+      "arm": "B",
+      "case_id": "T01",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 5481
+    },
+    {
+      "arm": "C",
+      "case_id": "R14",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 7709
+    },
+    {
+      "arm": "D",
+      "case_id": "R08",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 4139
+    },
+    {
+      "arm": "D",
+      "case_id": "R14",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 4612
+    },
+    {
+      "arm": "D",
+      "case_id": "F72",
+      "repeat": 1,
+      "prediction": "fresh",
+      "latency_us": 6010
+    },
+    {
+      "arm": "C",
+      "case_id": "T01",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 6399
+    },
+    {
+      "arm": "A",
+      "case_id": "R00",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 3809
+    },
+    {
+      "arm": "A",
+      "case_id": "F72",
+      "repeat": 1,
+      "prediction": "fresh",
+      "latency_us": 6162
+    },
+    {
+      "arm": "B",
+      "case_id": "R00",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 4628
+    },
+    {
+      "arm": "E",
+      "case_id": "R07",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 4065
+    },
+    {
+      "arm": "C",
+      "case_id": "R05",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 5762
+    },
+    {
+      "arm": "E",
+      "case_id": "T01",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 4354
+    },
+    {
+      "arm": "B",
+      "case_id": "R15",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 3915
+    },
+    {
+      "arm": "E",
+      "case_id": "F48",
+      "repeat": 1,
+      "prediction": "fresh",
+      "latency_us": 3466
+    },
+    {
+      "arm": "A",
+      "case_id": "R15",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 3886
+    },
+    {
+      "arm": "D",
+      "case_id": "R05",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 4842
+    },
+    {
+      "arm": "E",
+      "case_id": "F72",
+      "repeat": 1,
+      "prediction": "fresh",
+      "latency_us": 5982
+    },
+    {
+      "arm": "C",
+      "case_id": "F48",
+      "repeat": 1,
+      "prediction": "fresh",
+      "latency_us": 7488
+    },
+    {
+      "arm": "C",
+      "case_id": "R10",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 6910
+    },
+    {
+      "arm": "E",
+      "case_id": "R10",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 4773
+    },
+    {
+      "arm": "A",
+      "case_id": "F49",
+      "repeat": 1,
+      "prediction": "fresh",
+      "latency_us": 5910
+    },
+    {
+      "arm": "C",
+      "case_id": "F72",
+      "repeat": 1,
+      "prediction": "fresh",
+      "latency_us": 9357
+    },
+    {
+      "arm": "B",
+      "case_id": "R14",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 5073
+    },
+    {
+      "arm": "D",
+      "case_id": "T01",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 4430
+    },
+    {
+      "arm": "E",
+      "case_id": "R14",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 5061
+    },
+    {
+      "arm": "A",
+      "case_id": "F48",
+      "repeat": 1,
+      "prediction": "fresh",
+      "latency_us": 6946
+    },
+    {
+      "arm": "D",
+      "case_id": "R00",
+      "repeat": 1,
+      "prediction": "standard",
+      "latency_us": 5594
+    },
+    {
+      "arm": "B",
+      "case_id": "R14",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 7961
+    },
+    {
+      "arm": "B",
+      "case_id": "F49",
+      "repeat": 2,
+      "prediction": "fresh",
+      "latency_us": 9394
+    },
+    {
+      "arm": "E",
+      "case_id": "T01",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 4806
+    },
+    {
+      "arm": "C",
+      "case_id": "F48",
+      "repeat": 2,
+      "prediction": "fresh",
+      "latency_us": 5502
+    },
+    {
+      "arm": "B",
+      "case_id": "R15",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 5476
+    },
+    {
+      "arm": "B",
+      "case_id": "R07",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 4281
+    },
+    {
+      "arm": "D",
+      "case_id": "F49",
+      "repeat": 2,
+      "prediction": "fresh",
+      "latency_us": 6070
+    },
+    {
+      "arm": "B",
+      "case_id": "F72",
+      "repeat": 2,
+      "prediction": "fresh",
+      "latency_us": 4990
+    },
+    {
+      "arm": "B",
+      "case_id": "R10",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 34198
+    },
+    {
+      "arm": "C",
+      "case_id": "R00",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 10529
+    },
+    {
+      "arm": "A",
+      "case_id": "R08",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 5599
+    },
+    {
+      "arm": "E",
+      "case_id": "R10",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 6815
+    },
+    {
+      "arm": "C",
+      "case_id": "T01",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 8953
+    },
+    {
+      "arm": "D",
+      "case_id": "R05",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 4290
+    },
+    {
+      "arm": "A",
+      "case_id": "F72",
+      "repeat": 2,
+      "prediction": "fresh",
+      "latency_us": 6197
+    },
+    {
+      "arm": "D",
+      "case_id": "R08",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 4740
+    },
+    {
+      "arm": "A",
+      "case_id": "R10",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 4805
+    },
+    {
+      "arm": "C",
+      "case_id": "R05",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 7361
+    },
+    {
+      "arm": "D",
+      "case_id": "R00",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 4144
+    },
+    {
+      "arm": "E",
+      "case_id": "F48",
+      "repeat": 2,
+      "prediction": "fresh",
+      "latency_us": 3610
+    },
+    {
+      "arm": "D",
+      "case_id": "R14",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 4602
+    },
+    {
+      "arm": "D",
+      "case_id": "R07",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 3882
+    },
+    {
+      "arm": "E",
+      "case_id": "R14",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 4825
+    },
+    {
+      "arm": "C",
+      "case_id": "F72",
+      "repeat": 2,
+      "prediction": "fresh",
+      "latency_us": 9211
+    },
+    {
+      "arm": "C",
+      "case_id": "R10",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 6578
+    },
+    {
+      "arm": "E",
+      "case_id": "R05",
+      "repeat": 2,
+      "prediction": "fresh",
+      "latency_us": 4622
+    },
+    {
+      "arm": "D",
+      "case_id": "F72",
+      "repeat": 2,
+      "prediction": "fresh",
+      "latency_us": 5259
+    },
+    {
+      "arm": "B",
+      "case_id": "T01",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 4140
+    },
+    {
+      "arm": "A",
+      "case_id": "F48",
+      "repeat": 2,
+      "prediction": "fresh",
+      "latency_us": 4380
+    },
+    {
+      "arm": "A",
+      "case_id": "F49",
+      "repeat": 2,
+      "prediction": "fresh",
+      "latency_us": 5510
+    },
+    {
+      "arm": "A",
+      "case_id": "T01",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 5184
+    },
+    {
+      "arm": "B",
+      "case_id": "R00",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 4296
+    },
+    {
+      "arm": "C",
+      "case_id": "R15",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 5723
+    },
+    {
+      "arm": "D",
+      "case_id": "R10",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 4136
+    },
+    {
+      "arm": "A",
+      "case_id": "R15",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 4896
+    },
+    {
+      "arm": "B",
+      "case_id": "R08",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 4226
+    },
+    {
+      "arm": "C",
+      "case_id": "R08",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 5512
+    },
+    {
+      "arm": "E",
+      "case_id": "F49",
+      "repeat": 2,
+      "prediction": "fresh",
+      "latency_us": 5583
+    },
+    {
+      "arm": "E",
+      "case_id": "F72",
+      "repeat": 2,
+      "prediction": "fresh",
+      "latency_us": 5779
+    },
+    {
+      "arm": "D",
+      "case_id": "T01",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 4267
+    },
+    {
+      "arm": "E",
+      "case_id": "R00",
+      "repeat": 2,
+      "prediction": "fresh",
+      "latency_us": 4198
+    },
+    {
+      "arm": "D",
+      "case_id": "F48",
+      "repeat": 2,
+      "prediction": "fresh",
+      "latency_us": 5347
+    },
+    {
+      "arm": "C",
+      "case_id": "R07",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 8076
+    },
+    {
+      "arm": "C",
+      "case_id": "R14",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 6575
+    },
+    {
+      "arm": "A",
+      "case_id": "R00",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 3593
+    },
+    {
+      "arm": "E",
+      "case_id": "R08",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 4442
+    },
+    {
+      "arm": "A",
+      "case_id": "R14",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 4053
+    },
+    {
+      "arm": "C",
+      "case_id": "F49",
+      "repeat": 2,
+      "prediction": "fresh",
+      "latency_us": 6065
+    },
+    {
+      "arm": "A",
+      "case_id": "R05",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 4204
+    },
+    {
+      "arm": "D",
+      "case_id": "R15",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 4404
+    },
+    {
+      "arm": "B",
+      "case_id": "R05",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 4344
+    },
+    {
+      "arm": "E",
+      "case_id": "R15",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 4088
+    },
+    {
+      "arm": "E",
+      "case_id": "R07",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 3952
+    },
+    {
+      "arm": "B",
+      "case_id": "F48",
+      "repeat": 2,
+      "prediction": "fresh",
+      "latency_us": 3752
+    },
+    {
+      "arm": "A",
+      "case_id": "R07",
+      "repeat": 2,
+      "prediction": "standard",
+      "latency_us": 4089
+    }
+  ],
+  "digest": "53436055fd116ffa5528ea940c536ac51caa9ddaa6c3ecc8476a784b3aa59c8d"
+}

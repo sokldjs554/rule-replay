@@ -5,6 +5,7 @@ import {
   ArrowRight,
   ArrowLeftRight,
   Boxes,
+  ChartNoAxesCombined,
   BookOpen,
   ChevronRight,
   Code2,
@@ -38,6 +39,7 @@ import {
   sources,
   type Workspace,
 } from "./api";
+import { Experiments } from "./experiments";
 import { ReplayPanel } from "./replay";
 import { CaseDialog, Diff, Documents, Editor } from "./policy";
 import "pretendard/dist/web/variable/pretendardvariable.css";
@@ -50,6 +52,7 @@ const nav = [
   ["평가 사례", Database],
   ["정답표", BookOpen],
   ["실행 분석", Activity],
+  ["모델 비교", ChartNoAxesCombined],
 ] as const;
 const allGroups = Object.keys(groups) as Group[];
 const labels = { all: "전체", ...groups };
@@ -406,19 +409,21 @@ function App({ workspace: w }: { workspace: Workspace }) {
     select(0);
   }
   const note =
-    tab === 5
-      ? "합성 사례 · 조건을 선택하면 두 정책을 별도 저장소에서 모의 실행합니다."
-      : tab === 1
-        ? "사례 ID를 누르면 선정 근거를, 아래 지도에서 전체 연결 관계를 볼 수 있습니다."
-        : tab === 2
-          ? "정책 원문과 조항별 변경 근거를 비교합니다."
-          : tab === 3
-            ? "사례를 선택하면 문의 원문과 사건 순서가 표시됩니다."
-            : tab === 4
-              ? "사람의 검수가 필요한 정답표 초안입니다."
-              : preview
-                ? "임시 분석에는 원본 정답표를 적용하지 않습니다."
-                : "일반 상품 반품 기한 연장";
+    tab === 6
+      ? "반품 조항 검색 · 로컬 CPU에서 측정한 고정 기록입니다."
+      : tab === 5
+        ? "합성 사례 · 조건을 선택하면 두 정책을 별도 저장소에서 모의 실행합니다."
+        : tab === 1
+          ? "사례 ID를 누르면 선정 근거를, 아래 지도에서 전체 연결 관계를 볼 수 있습니다."
+          : tab === 2
+            ? "정책 원문과 조항별 변경 근거를 비교합니다."
+            : tab === 3
+              ? "사례를 선택하면 문의 원문과 사건 순서가 표시됩니다."
+              : tab === 4
+                ? "사람의 검수가 필요한 정답표 초안입니다."
+                : preview
+                  ? "임시 분석에는 원본 정답표를 적용하지 않습니다."
+                  : "일반 상품 반품 기한 연장";
   const heading =
     tab === 0 ? (preview ? "정책 변경 미리보기" : note) : nav[tab][0];
   return (
@@ -491,6 +496,15 @@ function App({ workspace: w }: { workspace: Workspace }) {
               )}
             </div>
           </div>
+          {tab === 6 &&
+            (preview ? (
+              <section className="data-card">
+                <h2>원본 정책의 측정 기록</h2>
+                <p>원본을 복원하면 저장된 실험 결과를 볼 수 있습니다.</p>
+              </section>
+            ) : (
+              <Experiments />
+            ))}
           {tab === 5 &&
             (preview ? (
               <section className="data-card">

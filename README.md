@@ -4,7 +4,7 @@
 
 일반 상품의 반품 기한을 7일에서 14일로 늘리면 어떤 상담 사례를 다시 검증해야 할까? Rule Replay는 두 정책의 변경 근거, 관련 사례, 버전별 기대 결과를 한 화면에 보여 준다.
 
-[개발 실습](labs/) · [모바일 화면](docs/review-mobile.png) · [영향 지도](docs/impact-map.png) · [실행 분석](docs/trace-desktop.png) · [회귀 판정](docs/verdict-desktop.png) · [답변 근거](docs/grounding-desktop.png) · [요청 해결](docs/resolution-desktop.png) · [검증 기록](docs/verification.md)
+[개발 실습](labs/) · [모바일 화면](docs/review-mobile.png) · [영향 지도](docs/impact-map.png) · [실행 분석](docs/trace-desktop.png) · [회귀 판정](docs/verdict-desktop.png) · [답변 근거](docs/grounding-desktop.png) · [요청 해결](docs/resolution-desktop.png) · [모델 비교](docs/models-desktop.png) · [검증 기록](docs/verification.md)
 
 ![변경 검토 화면](docs/review-desktop.png)
 
@@ -64,7 +64,7 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 2. **기록 재채점**은 같은 증거를 다시 비교한다. **정상 조건으로 재실행**은 독립 저장소에서 오류 주입을 제거하고 두 정책을 새로 실행한다.
 3. **평가 사례 → R10 → 실행 분석 열기**에서 접수 누락, 중복 접수, 저장 증거 미확인을 번갈아 선택한다. 응답이 같아도 저장 증거는 다르다.
 
-[데스크톱](docs/trace-desktop.png) · [모바일](docs/trace-mobile.png) · [상태 비교 함수](src/rule_replay/compare/state.py) · [회귀 판정 함수](src/rule_replay/verdict/classify.py) · [다음 실습 07](labs/07_ablation/)
+[데스크톱](docs/trace-desktop.png) · [모바일](docs/trace-mobile.png) · [상태 비교 함수](src/rule_replay/compare/state.py) · [회귀 판정 함수](src/rule_replay/verdict/classify.py) · [다음 실습 08](labs/08_gate/)
 
 각 정책을 별도 임시 SQLite에서 모의 실행한다. 커밋 뒤 읽기 전용 연결로 저장 결과를 확인하고 임시 저장소를 폐기한다. 프로젝트 DB에는 정책·데이터·정답표 판본, 관측 기록과 기대 상태를 보관한다. 같은 증거는 같은 SHA-256 ID를 갖는다. 막대는 실행 단계 순서를 나타낸다. 운영 도구 호출, 실제 모델 실행과 배포 판정은 이 화면의 범위에서 제외한다.
 
@@ -98,6 +98,14 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 [회귀 판정 화면](docs/verdict-desktop.png) · [모바일](docs/verdict-mobile.png) · [검증 결과](docs/verification.md)
 
+## 모델 비교
+
+**모델 비교 → 모델 → 차이만 보기**로 R05와 R00의 질문, 정답 조항, 두 모델이 첫 번째로 검색한 조항과 반복별 소요 시간을 확인한다. **정책**, **프롬프트**, **검색 방식**을 선택하면 나머지 설정을 고정한 비교로 전환한다. 모바일은 선택한 두 설정만 보여 준다. **기록 다운로드**로 165개 관측값, 조건과 통계를 JSON으로 받는다.
+
+[데스크톱](docs/models-desktop.png) · [모바일](docs/models-mobile.png) · [비교 함수](src/rule_replay/experiments/ablation.py) · [측정 방법과 재현 명령](docs/verification.md#실습-07--조항-검색-모델-비교)
+
+두 임베딩 모델을 CPU에서 실행해 얻은 기록이다. 비교 단위는 합성 반품 사례 11개에 대한 조항 검색이다. 답변 생성이나 전체 주문 처리 성능은 측정하지 않았다. 화면과 CI에서는 저장된 기록을 재채점하므로 모델 설치나 API 키가 필요 없다.
+
 ## 데이터와 판정 범위
 
 - [정책 원본](src/rule_replay/data)은 합성 구매일 기준 예제다. 일반 상품은 구매일, 신선식품 품질 문제는 수령 시각을 기준으로 한다. 실제 외부 서비스에는 연결하지 않는다.
@@ -110,6 +118,8 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 | 요청 | 결과 |
 |---|---|
+| GET /v1/experiments/returns | 원본 데이터와 저장 기록을 검증해 4개 비교의 통계와 사례별 예측을 반환한다. |
+| POST /v1/experiments/compare | 이미 수집한 두 설정의 실행 기록으로 비교한다. 실측(live)과 고정 재생(replay)을 섞거나, 키 집합이 다르거나, 변경 요인이 하나가 아니면 422다. |
 | GET /healthz | DB와 시드 일관성 검사. 실패 시 503 |
 | GET /v1/workspace | 기본 정책, 사례 및 독립 정답표, 변경 근거와 후보 관계 |
 | POST /v1/policy-diffs | before, after 두 정책을 받아 전체 연결, 빠른 검증 대상과 검색 경로별 근거를 계산한다. 저장이나 정답표 조회 없이 응답한다. 잘못된 입력 형식은 422 |
@@ -117,6 +127,8 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 | GET /v1/state-replays/{id} | 해시를 확인한 뒤 저장된 증거만 재채점하고 회귀 판정을 반환한다. 없는 ID는 404다. |
 | POST /v1/checks/grounding | 제공한 증거만 사용한다. 원문을 저장하지 않고 각 주장의 위치, 판정, 근거 ID와 이유 코드를 반환한다. 위치는 유니코드 코드 포인트 기준이며 끝 위치는 제외한다. |
 | POST /v1/checks/resolution | 한 주문의 goals 순서로 평가 시점까지 확인된 결과와 누락 증거를 반환한다. 원문을 저장하거나 도구를 실행하지 않는다. |
+
+비교 요청은 baseline과 candidate에 [Arm 형식](src/rule_replay/experiments/ablation.py)의 데이터를 넣는다. 필드 정의는 [API 입력](src/rule_replay/experiments/report.py)과 [비교 예시](tests/test_experiments.py)를 참조한다. 설정당 최대 500행, 추출 횟수는 1~5,000회다. draws 기본값은 2,000, seed는 42다. 두 API 모두 유료 호출을 시작하지 않는다.
 
 목표가 반품 접수와 환불이라면 아래 예시에서 각각 `resolved`와 `pending`이 나온다.
 
