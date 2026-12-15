@@ -23,4 +23,21 @@ class Change:
 
 def compare_windows(before: Window, after: Window) -> Change:
     """두 기간의 변경 방향과 영향을 받는 구간을 반환합니다. README 참조."""
-    raise NotImplementedError("실습 01 — 직접 구현할 부분입니다")
+    if before.limit <= 0 or after.limit <= 0:
+        raise ValueError("기한은 양수여야 합니다.")
+
+    if (
+        before.anchor != after.anchor
+        or before.unit != after.unit
+        or before.exclusions != after.exclusions
+    ):
+        return Change("review")
+
+    before_last = before.limit if before.inclusive else before.limit - 1
+    after_last = after.limit if after.inclusive else after.limit - 1
+
+    if before_last < after_last:
+        return Change("expand", before_last + 1, after_last)
+    if before_last > after_last:
+        return Change("shrink", after_last + 1, before_last)
+    return Change("same")
