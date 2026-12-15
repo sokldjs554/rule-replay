@@ -82,4 +82,22 @@ def test_no_draws():
         compare(BASE, CANDIDATE, draws=0)
 
 
-# Add two independent boundary tests here.
+def test_unequal_family_sizes_weight_each_run():
+    # seed 42로 b와 a를 한 번씩 뽑으면 두 가족의 비율을 평균한 0이 아니라 1/3이다.
+    rows = (
+        replace(A, success=False),
+        replace(A, case_id="R11", success=False),
+        replace(B, success=True),
+    )
+    trial = tuple(replace(row, success=not row.success) for row in rows)
+    result = compare(replace(BASE, runs=rows), replace(CANDIDATE, runs=trial), draws=1, seed=42)
+    assert (result.pairs, result.families) == (3, 2)
+    assert result.delta == pytest.approx(1 / 3)
+    assert result.ci95 == pytest.approx((1 / 3, 1 / 3))
+
+
+def test_negative_repeat_even_when_keys_match():
+    # 양쪽 키가 일치해도 음수 반복 번호를 유효한 실행으로 받아들이면 안 된다.
+    rows = (replace(A, repeat=-1),)
+    with pytest.raises(ValueError):
+        compare(replace(BASE, runs=rows), replace(CANDIDATE, runs=rows))
