@@ -4,7 +4,7 @@
 
 일반 상품의 반품 기한을 7일에서 14일로 늘리면 어떤 상담 사례를 다시 검증해야 할까? Rule Replay는 두 정책의 변경 근거, 관련 사례, 버전별 기대 결과를 한 화면에 보여 준다.
 
-[개발 실습](labs/) · [모바일 화면](docs/review-mobile.png) · [영향 지도](docs/impact-map.png) · [실행 분석](docs/trace-desktop.png) · [회귀 판정](docs/verdict-desktop.png) · [답변 근거](docs/grounding-desktop.png) · [요청 해결](docs/resolution-desktop.png) · [모델 비교](docs/models-desktop.png) · [배포 관제](docs/release-desktop.png) · [검증 기록](docs/verification.md)
+[개발 실습](labs/) · [모바일 화면](docs/review-mobile.png) · [영향 지도](docs/impact-map.png) · [실행 분석](docs/trace-desktop.png) · [회귀 판정](docs/verdict-desktop.png) · [답변 근거](docs/grounding-desktop.png) · [요청 해결](docs/resolution-desktop.png) · [모델 비교](docs/models-desktop.png) · [배포 관제](docs/release-desktop.png) · [판정 감사](docs/audit-desktop.png) · [검증 기록](docs/verification.md)
 
 ![변경 검토 화면](docs/review-desktop.png)
 
@@ -64,7 +64,7 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 2. **기록 재채점**은 같은 증거를 다시 비교한다. **정상 조건으로 재실행**은 독립 저장소에서 오류 주입을 제거하고 두 정책을 새로 실행한다.
 3. **평가 사례 → R10 → 실행 분석 열기**에서 접수 누락, 중복 접수, 저장 증거 미확인을 번갈아 선택한다. 응답이 같아도 저장 증거는 다르다.
 
-[데스크톱](docs/trace-desktop.png) · [모바일](docs/trace-mobile.png) · [상태 비교 함수](src/rule_replay/compare/state.py) · [회귀 판정 함수](src/rule_replay/verdict/classify.py) · [다음 실습 09](labs/09_error_review/)
+[데스크톱](docs/trace-desktop.png) · [모바일](docs/trace-mobile.png) · [상태 비교 함수](src/rule_replay/compare/state.py) · [회귀 판정 함수](src/rule_replay/verdict/classify.py) · [판정 오류 실습 09](labs/09_error_review/)
 
 각 정책을 별도 임시 SQLite에서 모의 실행한다. 커밋 뒤 읽기 전용 연결로 저장 결과를 확인하고 임시 저장소를 폐기한다. 프로젝트 DB에는 정책·데이터·정답표 판본, 관측 기록과 기대 상태를 보관한다. 같은 증거는 같은 SHA-256 ID를 갖는다. 막대는 실행 단계 순서를 나타낸다. 운영 도구 호출, 실제 모델 실행과 배포 판정은 이 화면의 범위에서 제외한다.
 
@@ -119,6 +119,22 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 서버는 저장된 실행 기록과 원본 정책, 데이터, 정답표, 실험 기록 및 코드 해시를 대조한다. 검토자와 작성자는 샌드박스에 고정한 별도 역할이며 실사용자 인증은 제공하지 않는다. 표본 검사는 고정된 반품 사례 11개 전체에 한정한다. 조항 검색 실험 A→B의 성공률 차이 95% 구간 하한은 보조 조건이다. 개인정보 검사는 합성 답변의 이메일·전화번호 형태에 한정한다. 운영 배포 자격을 검증하는 용도로 사용할 수 없다.
 
+## 판정 감사
+
+**판정 감사**에서 같은 합성 사례 9건에 대해 채점 방식을 바꿔 본다. R10의 정상 변경이 잘못 차단된 이유와 R05의 저장 누락이 통과한 이유를 확인할 수 있다. 오른쪽 패널은 원본 답변, 호출 수, 실제 저장 건수와 조건별 재채점 결과를 보여 준다. 검토 전 정답표를 사용하며 배포 이력은 바꾸지 않는다.
+
+[데스크톱](docs/audit-desktop.png) · [모바일](docs/audit-mobile.png) · [오류 분류 함수](src/rule_replay/audit/review.py) · [검증 결과](docs/verification.md#실습-09--판정-감사)
+
+## 외부 실행 기록 검증
+
+앱과 별도로 GitHub CLI로 BatonDesk와 Five Whys Agent의 공개 실행 기록을 읽는다. GitHub CLI 인증이 설정된 환경에서 실행한다. 각 파일의 SHA-256을 확인한 후 실행 짝과 인용 근거를 대조한다. 원문은 메모리에서만 처리하고 커밋과 집계만 출력한다. 외부 코드 실행, 모델 호출, 저장소 쓰기는 없다.
+
+```sh
+uv run --frozen python -m rule_replay.adapters.artifacts
+```
+
+[고정 판본과 재현 방법](docs/verification.md#외부-실행-기록-검증)
+
 ## 데이터와 판정 범위
 
 - [정책 원본](src/rule_replay/data)은 합성 구매일 기준 예제다. 일반 상품은 구매일, 신선식품 품질 문제는 수령 시각을 기준으로 한다. 실제 외부 서비스에는 연결하지 않는다.
@@ -131,6 +147,8 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 | 요청 | 결과 |
 |---|---|
+| POST /v1/checks/error-review | expected(통과 pass, 차단 block, 정답 없음 null), observed(pass, block, hold)와 선택적 retrieval_fixed, tool_fixed, joint_fixed(참·거짓·null)로 오류와 원인 후보를 판정한다. |
+| POST /v1/audits/returns | 본문 없이 요청한다. 합성 실행을 저장하거나 재사용해 5개 방식의 판정, 교체 실험 결과 및 오류 집계를 반환한다. |
 | GET /v1/experiments/returns | 원본 데이터와 저장 기록을 검증해 4개 비교의 통계와 사례별 예측을 반환한다. |
 | POST /v1/experiments/compare | 이미 수집한 두 설정의 실행 기록으로 비교한다. 실측(live)과 고정 재생(replay)을 섞거나, 키 집합이 다르거나, 변경 요인이 하나가 아니면 422다. |
 | POST /v1/releases | case_id와 선택적 fault로 전체 반품 세트를 검증하고 훈련 ID를 발급한다. 기준 실행은 정상으로 고정한다. |

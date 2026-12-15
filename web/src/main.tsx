@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Activity,
+  ClipboardCheck,
   ArrowRight,
   ArrowLeftRight,
   Boxes,
@@ -40,6 +41,7 @@ import {
   sources,
   type Workspace,
 } from "./api";
+import { AuditPanel } from "./audit";
 import { Releases } from "./releases";
 import { Experiments } from "./experiments";
 import { ReplayPanel } from "./replay";
@@ -56,6 +58,7 @@ const nav = [
   ["실행 분석", Activity],
   ["모델 비교", ChartNoAxesCombined],
   ["배포 관제", Rocket],
+  ["판정 감사", ClipboardCheck],
 ] as const;
 const allGroups = Object.keys(groups) as Group[];
 const labels = { all: "전체", ...groups };
@@ -412,23 +415,25 @@ function App({ workspace: w }: { workspace: Workspace }) {
     select(0);
   }
   const note =
-    tab === 7
-      ? "합성 요청으로 승인과 복구를 연습합니다. 운영 트래픽에는 영향을 주지 않습니다."
-      : tab === 6
-        ? "반품 조항 검색 · 로컬 CPU에서 측정한 고정 기록입니다."
-        : tab === 5
-          ? "합성 사례 · 조건을 선택하면 두 정책을 별도 저장소에서 모의 실행합니다."
-          : tab === 1
-            ? "사례 ID를 누르면 선정 근거를, 아래 지도에서 전체 연결 관계를 볼 수 있습니다."
-            : tab === 2
-              ? "정책 원문과 조항별 변경 근거를 비교합니다."
-              : tab === 3
-                ? "사례를 선택하면 문의 원문과 사건 순서가 표시됩니다."
-                : tab === 4
-                  ? "사람의 검수가 필요한 정답표 초안입니다."
-                  : preview
-                    ? "임시 분석에는 원본 정답표를 적용하지 않습니다."
-                    : "일반 상품 반품 기한 연장";
+    tab === 8
+      ? "반품 정책 v7 → v8 · 합성 기록을 정답표 초안과 대조합니다. 배포 승인에는 영향을 주지 않습니다."
+      : tab === 7
+        ? "합성 요청으로 승인과 복구를 연습합니다. 운영 트래픽에는 영향을 주지 않습니다."
+        : tab === 6
+          ? "반품 조항 검색 · 로컬 CPU에서 측정한 고정 기록입니다."
+          : tab === 5
+            ? "합성 사례 · 조건을 선택하면 두 정책을 별도 저장소에서 모의 실행합니다."
+            : tab === 1
+              ? "사례 ID를 누르면 선정 근거를, 아래 지도에서 전체 연결 관계를 볼 수 있습니다."
+              : tab === 2
+                ? "정책 원문과 조항별 변경 근거를 비교합니다."
+                : tab === 3
+                  ? "사례를 선택하면 문의 원문과 사건 순서가 표시됩니다."
+                  : tab === 4
+                    ? "사람의 검수가 필요한 정답표 초안입니다."
+                    : preview
+                      ? "임시 분석에는 원본 정답표를 적용하지 않습니다."
+                      : "일반 상품 반품 기한 연장";
   const heading =
     tab === 0 ? (preview ? "정책 변경 미리보기" : note) : nav[tab][0];
   return (
@@ -501,6 +506,15 @@ function App({ workspace: w }: { workspace: Workspace }) {
               )}
             </div>
           </div>
+          {tab === 8 &&
+            (preview ? (
+              <section className="data-card">
+                <h2>원본 정책에서 감사 가능</h2>
+                <p>원본을 복원하면 판정 기록을 비교할 수 있습니다.</p>
+              </section>
+            ) : (
+              <AuditPanel />
+            ))}
           {tab === 7 &&
             (preview ? (
               <section className="data-card">

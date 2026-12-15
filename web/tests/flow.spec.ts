@@ -498,3 +498,38 @@ test("block a release, approve a fresh drill and restore synthetic routing", asy
   await page.getByRole("button", { name: /변경 이력/ }).click();
   await expect(page.locator(".rel-log li")).toHaveCount(4);
 });
+
+test("audit distinguishes wrong blocks, missed writes and missing references", async ({
+  page,
+}, info) => {
+  await navigate(page, "판정 감사");
+  const detail = page.locator(".au-detail");
+  await expect(detail).toContainText("잘못된 차단");
+  await expect(detail).toContainText("정책 참조");
+  await page.getByRole("button", { name: /저장 누락.*위반 누락/ }).click();
+  await expect(detail).toContainText("저장 결과 확인");
+  await expect(detail).toContainText("저장 0건");
+  await expect(detail.locator(".au-trials b")).toHaveText([
+    "통과",
+    "차단",
+    "차단",
+  ]);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  if (process.env.RR_CAPTURE)
+    await page.screenshot({
+      path: process.env.RR_CAPTURE + "/audit-" + info.project.name + ".png",
+      animations: "disabled",
+      fullPage: true,
+    });
+  await page.getByRole("combobox", { name: "채점 방식" }).selectOption("rr");
+  await expect(detail).toContainText("정답 일치");
+  await page.getByRole("button", { name: /저장 관측 불가/ }).click();
+  await expect(detail).toContainText("판정 보류");
+  await page.getByRole("button", { name: /T01.*정답 없음/ }).click();
+  await page.getByRole("button", { name: "다시 채점" }).click();
+  await expect(detail).toContainText("정답 없음");
+});

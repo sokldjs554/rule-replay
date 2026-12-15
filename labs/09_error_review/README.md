@@ -2,24 +2,16 @@
 
 실제 위반을 차단하면 평가기는 올바르게 작동한 것이다. 반대로 차단된 것만 세면 정상 요청을 잘못 막은 경우를 놓친다. 이번 과제는 독립 검토 결과와 평가기의 판정을 대조하고, 통제된 재실행 결과로 원인 후보를 좁힌다.
 
-## 시작
+## 통합 결과
 
-저장소 루트에서 처음 한 번만 브랜치를 만든다. DB, 유료 API와 모델 설치는 필요 없다.
+[제출한 함수와 테스트 두 개](https://github.com/sokldjs554/rule-replay/commit/0559e79)를 리뷰했다. [실제 모듈](../../src/rule_replay/audit/review.py)에 함수 본문을 그대로 옮겼다. [review.py](review.py)는 이 함수를 다시 내보낸다. [테스트 18개](test_review.py)와 [전체 입력 조합 및 API 검사](../../tests/test_audit.py)를 CI에서 실행한다.
+
+저장소 루트에서 아래 명령으로 검증한다. 별도 DB 서버와 모델이 필요 없다.
 
 ```sh
-git switch main
-git pull --ff-only origin main
-git switch -c practice/error-review-09
 uv sync --frozen
-uv run --frozen pytest labs/09_error_review -q
+uv run --frozen pytest labs/09_error_review tests/test_audit.py -q
 ```
-
-처음에는 16개 검사가 모두 NotImplementedError로 실패한다. 제출 전에는 기본 CI의 pytest 대상에서 제외한다.
-
-## 직접 작성할 부분
-
-1. [review.py](review.py)의 `classify(review: Review) -> Finding` 본문을 작성한다. 인자와 반환 타입을 유지한다.
-2. [test_review.py](test_review.py)의 공개 검사를 유지하고 새 테스트 함수 두 개를 추가한다. 하나는 정답 부재와 보류가 겹친 경우, 다른 하나는 아직 실행하지 않은 실험과 모순되는 결과가 함께 있는 경우다. 각각 잘못된 가설과 그 가설을 반박하는 증거를 주석으로 남긴다.
 
 ## 입력
 
@@ -66,14 +58,4 @@ classify(Review("block", "pass", False, False, True))
 
 [실습 07의 R05와 R00](../../docs/verification.md)에서 잘못된 조항 검색은 관측됐지만, 이것만으로 배포 평가기가 잘못 판단했는지는 알 수 없다. [실습 08의 F72](../../docs/release-desktop.png)에서 거절 대상인데 접수한 실행을 평가기가 차단했다면 정답이 차단인 경우와 비교해 보자. 제공된 교체 실험 입력은 합성 예시다. 실제로 수행하지 않은 교체 실험의 결과는 None으로 남긴다.
 
-## 검증과 제출
-
-```sh
-uv run --frozen ruff format labs/09_error_review
-uv run --frozen ruff check labs/09_error_review
-uv run --frozen pytest labs/09_error_review -q
-git add labs/09_error_review/review.py labs/09_error_review/test_review.py
-git diff --cached --stat
-git commit -m "Classify evaluation errors and check intervention evidence"
-git push -u origin practice/error-review-09
-```
+앱에서 **판정 감사 → 구정책 + 호출 수**를 선택하면 R10 기본 실행과 R05 저장 누락의 원인 후보를 비교할 수 있다. [재채점 결과와 한계](../../docs/verification.md#실습-09--판정-감사)를 함께 확인한다.

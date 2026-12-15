@@ -6,6 +6,8 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import Engine, exc
 
 from rule_replay import db, store
+from rule_replay.audit import report as audit
+from rule_replay.audit.review import Finding as ErrorFinding
 from rule_replay.checks.answer import AnswerReport, GroundingRequest, check_answer
 from rule_replay.checks.outcomes import ResolutionReport, ResolutionRequest, check_goals
 from rule_replay.compare import replay
@@ -33,6 +35,10 @@ def create_app(engine: Engine | None = None) -> FastAPI:
 
     @api.exception_handler(RequestValidationError)
     async def invalid(_request: Request, _err: RequestValidationError):
+        if _request.url.path == "/v1/checks/error-review":
+            return JSONResponse(
+                status_code=422, content={"detail": "검토 결과와 교체 실험 값을 확인하세요."}
+            )
         if _request.url.path.startswith("/v1/releases"):
             return JSONResponse(
                 status_code=422, content={"detail": "대상 버전과 검토 조건을 확인하세요."}
@@ -81,6 +87,17 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         with database.connect() as conn:
             scenarios = store.load_cases(conn)
         return compare(parse(body.before), parse(body.after), scenarios)
+
+    @api.post("/v1/checks/error-review")
+    def review_error(body: audit.Input) -> ErrorFinding:
+        """Classify supplied evidence without storage or external calls."""
+        return audit.check(body)
+
+    @api.post("/v1/audits/returns")
+    def audit_returns() -> audit.Audit:
+        """Create synthetic replays and compare evaluators on the same evidence."""
+        with database.begin() as conn:
+            return audit.run(conn)
 
     @api.get("/v1/experiments/returns")
     def benchmark() -> Report:

@@ -376,3 +376,46 @@ export const probeRelease = (id: string, conversation: string) =>
     case_id: "R10",
     conversation,
   });
+
+export type Grader = "change" | "previous" | "calls" | "combined" | "rr";
+export type AuditCategory =
+  "correct" | "false_block" | "missed_violation" | "abstained" | "unverified";
+type Observation = "pass" | "block" | "hold";
+type AuditFinding = {
+  category: AuditCategory;
+  candidate:
+    | "unknown"
+    | "retrieval"
+    | "tool"
+    | "joint"
+    | "ambiguous"
+    | "inconsistent"
+    | "not_applicable";
+};
+export type AuditReport = {
+  reference_digest: string;
+  counts: Record<Grader, Partial<Record<AuditCategory, number>>>;
+  rows: {
+    reference: {
+      case_id: string;
+      fault: string;
+      expected: "pass" | "block" | null;
+      basis: string;
+    };
+    replay_id: string;
+    answer: string;
+    decision: string;
+    calls: number;
+    tickets: number | null;
+    grades: Record<
+      Grader,
+      {
+        observed: Observation;
+        finding: AuditFinding;
+        trials: Record<"retrieval" | "tool" | "joint", Observation> | null;
+      }
+    >;
+  }[];
+};
+export const auditReturns = () =>
+  request<AuditReport>("/v1/audits/returns", { method: "POST" });

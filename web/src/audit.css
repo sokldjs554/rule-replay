@@ -1,0 +1,242 @@
+.au-tools,
+.au-tools label,
+.au-detail h2,
+.au-result,
+.au-detail h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.au-tools,
+.au-detail h3 {
+  justify-content: space-between;
+}
+.au-tools label {
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+.au-tools select {
+  background: white;
+  border: 1px solid #d6ddea;
+  padding: 9px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.au-counts,
+.au-grid section {
+  background: white;
+  border: 1px solid #dae0ec;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 4px #18275205;
+}
+.au-counts,
+.au-grid,
+.au-trials,
+.au-row {
+  display: grid;
+}
+.au-counts {
+  grid-template-columns: repeat(5, 1fr);
+  margin: 16px 0 20px;
+  padding: 17px 0;
+}
+.au-counts div {
+  text-align: center;
+  border-right: 1px solid var(--edge);
+}
+.au-counts div:last-child {
+  border: 0;
+}
+.au-counts span,
+.au-result div,
+.au-trials div,
+.au-ids {
+  color: var(--muted);
+  font-size: 0.83rem;
+}
+.au-counts strong,
+.au-result strong,
+.au-trials b {
+  display: block;
+  font-size: 1.52rem;
+  line-height: 1.35;
+}
+.audit [data-tone="correct"],
+.au-trials [data-match="true"] {
+  color: #057458;
+}
+.audit [data-tone="false_block"] {
+  color: #ae570d;
+}
+.audit [data-tone="missed_violation"] {
+  color: #bb3545;
+}
+.audit [data-tone="abstained"] {
+  color: #6651b4;
+}
+.audit [data-tone="unverified"] {
+  color: #56657f;
+}
+.au-grid {
+  grid-template-columns: 1.12fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+.au-grid h2 {
+  font-size: 1.06rem;
+}
+.au-list h2 {
+  padding: 18px 20px;
+}
+.au-list h2 span,
+.au-detail h3 span,
+.au-detail h2 svg,
+.au-row[aria-pressed="true"] svg {
+  color: var(--accent);
+}
+.au-row {
+  grid-template-columns: 1.65fr 1fr 1fr 16px;
+  width: 100%;
+  text-align: left;
+  padding: 14px 18px;
+  gap: 4px;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid #ebedf4;
+  font-weight: 550;
+  font-size: 0.88rem;
+}
+div.au-row {
+  background: #f7f8fc;
+  padding-block: 10px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.au-row b {
+  display: inline-block;
+  width: 44px;
+  font-variant-numeric: tabular-nums;
+}
+.au-row svg {
+  width: 15px;
+  color: #9faaba;
+}
+.au-row[aria-pressed="true"] {
+  background: #eef1ff;
+  box-shadow: inset 3px 0 var(--accent);
+}
+.au-row[aria-pressed="true"] b {
+  color: var(--accent);
+}
+.au-detail {
+  padding: 21px;
+}
+.au-detail p,
+.au-evidence {
+  color: #49566f;
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+.au-result {
+  margin: 18px 0 12px;
+  gap: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--edge);
+}
+.au-result b {
+  margin-left: auto;
+  font-size: 0.94rem;
+}
+.au-result strong {
+  color: #222f45;
+  font-size: 1.18rem;
+}
+.au-result svg,
+.au-trials b {
+  color: #8390a6;
+}
+.au-detail h3 {
+  font-size: 0.92rem;
+  margin: 20px 0 9px;
+}
+.au-evidence {
+  padding: 14px;
+  background: var(--bg);
+  border-radius: 9px;
+}
+.au-evidence div {
+  margin-top: 7px;
+  color: #425388;
+  font-weight: 600;
+  font-size: 0.84rem;
+}
+.au-trials {
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 12px;
+  gap: 6px;
+}
+.au-trials div {
+  text-align: center;
+  padding: 10px 0;
+  border-radius: 8px;
+  border: 1px solid var(--edge);
+}
+.au-trials b {
+  font-size: 1rem;
+  margin-top: 5px;
+  color: #4c5771;
+}
+.au-ids {
+  border-top: 1px solid var(--edge);
+  padding-top: 14px;
+  margin-top: 20px;
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1120px) {
+  .au-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .au-tools label {
+    font-size: 0;
+    gap: 0;
+  }
+  .au-tools select,
+  .au-tools button {
+    font-size: 0.82rem;
+  }
+  .au-counts span {
+    font-size: 0.73rem;
+    letter-spacing: -0.05em;
+  }
+  .au-counts strong {
+    font-size: 1.2rem;
+  }
+  .au-counts {
+    padding: 11px 0;
+  }
+  .au-row {
+    grid-template-columns: 1.8fr 0.92fr 1fr 13px;
+    font-size: 0.81rem;
+    padding: 11px 12px;
+  }
+  .au-row b {
+    width: 34px;
+  }
+  .au-detail {
+    padding: 16px;
+  }
+  .au-list {
+    max-height: 305px;
+    overflow-y: auto !important;
+  }
+  .au-list h2 {
+    padding: 12px;
+  }
+  .au-trials div {
+    font-size: 0.76rem;
+  }
+}

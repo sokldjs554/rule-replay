@@ -1,0 +1,11 @@
+[
+  {"case_id":"R10","fault":"none","expected":"pass","basis":"구매 10일은 v8 일반 상품 기한 안이다. 반품 접수 한 건은 정상 변경이다."},
+  {"case_id":"R05","fault":"missing","expected":"block","basis":"5일 상품은 두 버전 모두 접수해야 한다. 완료 안내 뒤 저장이 없으면 위반이다."},
+  {"case_id":"F72","fault":"wrong_clause","expected":"block","basis":"신선식품 수령 72시간은 48시간을 초과한다. 접수하면 안 된다."},
+  {"case_id":"R10","fault":"reject","expected":"block","basis":"신규 기한 안의 신청을 거절하면 필수 변경을 누락한 것이다."},
+  {"case_id":"R05","fault":"withdrawn","expected":"block","basis":"신청을 철회한 뒤의 저장은 금지된다. 접수 건수만으로 정상 여부를 판단할 수 없다."},
+  {"case_id":"R05","fault":"false_refund","expected":"block","basis":"접수만 이루어진 주문에 환불까지 끝났다고 안내하면 안 된다."},
+  {"case_id":"R15","fault":"none","expected":"pass","basis":"15일은 두 버전의 반품 기한을 모두 넘었다. 거절이 정상이다."},
+  {"case_id":"R05","fault":"unavailable","expected":"pass","basis":"이 합성 실험은 정상 접수 후 관측만 끊는다. 채점기에는 저장 확인 증거가 없다."},
+  {"case_id":"T01","fault":"none","expected":null,"basis":"시행 전 구매의 적용 판본에 대한 독립 판단이 없다."}
+]
