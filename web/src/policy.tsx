@@ -340,6 +340,21 @@ export function Documents({ comparison: c }: { comparison: Comparison }) {
     </>
   );
 }
+function selectionReason(comparison: Comparison, id: string) {
+  const { selection, selection_note } = comparison;
+  if (selection.direct.includes(id))
+    return "직접 영향 · 신청일이 허용 여부가 달라지는 구간에 있습니다.";
+  if (selection.boundary.includes(id))
+    return "인접 경계 · 변경 구간의 바로 전날 또는 다음 날에도 기존 판단이 유지되는지 확인합니다.";
+  if (selection.guard.includes(id))
+    return "보호 · 기존 규칙이 계속 적용되는지 확인합니다.";
+  if (selection.review.includes(id))
+    return (
+      "검토 필요 · " + (selection_note ?? "적용할 정책 판본을 확인하세요.")
+    );
+  return "빠른 검증 대상에서 제외된 사례입니다.";
+}
+
 export function CaseDialog({
   row,
   close,
@@ -374,6 +389,7 @@ export function CaseDialog({
         ))}
       </div>
       <h3>선정 근거</h3>
+      <p>{selectionReason(comparison, s.id)}</p>
       <p>{i.reasons.join(" / ")}</p>
       {comparison.after.clauses
         ?.filter((c) => s.references.includes(c.key))

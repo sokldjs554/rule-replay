@@ -107,3 +107,24 @@ def test_window_details_in_workspace_and_preview(client):
     preview = client.post("/v1/policy-diffs", json=pair).json()
     assert preview["changes"][0]["window_change"] == {"kind": "shrink", "first": 5, "last": 7}
     assert "oracle" not in preview
+
+
+def test_quick_selection_recomputed_for_preview(client):
+    original = client.get("/v1/workspace").json()["comparison"]
+    assert original["selection"] == {
+        "direct": ["R10", "R08", "R14"],
+        "boundary": ["R15", "R07"],
+        "guard": ["F72", "F48", "F49"],
+        "review": ["T01"],
+    }
+    assert original["selection_note"] is None
+    body = {k: original[k]["policy"].copy() for k in ("before", "after")}
+    body["after"]["text"] = body["after"]["text"].replace("14일", "9일")
+    preview = client.post("/v1/policy-diffs", json=body).json()
+    assert preview["selection"] == {
+        **original["selection"],
+        "direct": ["R08"],
+        "boundary": ["R10", "R07"],
+    }
+    assert preview["impacts"] == original["impacts"]
+    assert client.get("/v1/workspace").json()["comparison"] == original

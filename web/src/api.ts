@@ -46,6 +46,8 @@ export type Comparison = {
   review_reasons: string[];
   changes: Delta[];
   impacts: Impact[];
+  selection: Record<"direct" | "boundary" | "guard" | "review", string[]>;
+  selection_note: string | null;
   metadata_changes: string[];
 };
 type Scenario = {

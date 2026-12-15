@@ -97,3 +97,50 @@ test("show the approved window comparison and recompute a preview", async ({
     "허용되는 날짜는 같습니다",
   );
 });
+
+test("quick checks open evidence and update with the calendar window", async ({
+  page,
+}) => {
+  await navigate(page, "영향 지도");
+  const quick = page.getByRole("region", { name: /빠른 검증 대상/ });
+  await expect(quick.getByRole("heading")).toContainText("9 / 12");
+  await expect(quick.getByRole("button")).toHaveText([
+    "R10",
+    "R08",
+    "R14",
+    "R15",
+    "R07",
+    "F72",
+    "F48",
+    "F49",
+    "T01",
+  ]);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  await quick.getByRole("button", { name: "R10" }).click();
+  await expect(page.getByRole("dialog")).toContainText("직접 영향 · 신청일");
+  await expect(page.getByRole("dialog")).toContainText("거절 → 승인");
+  await page.getByRole("button", { name: "닫기" }).click();
+  await page.getByRole("button", { name: "정책 편집" }).click();
+  const area = page.getByRole("textbox", { name: "후보 정책 원문" });
+  await area.fill((await area.inputValue()).replace("14일", "9일"));
+  await page.getByRole("button", { name: "변경 분석" }).click();
+  await expect(page.locator(".plus")).toContainText("9일");
+  await navigate(page, "영향 지도");
+  await expect(quick.getByRole("heading")).toContainText("7 / 12");
+  await expect(quick.getByRole("button")).toHaveText([
+    "R08",
+    "R10",
+    "R07",
+    "F72",
+    "F48",
+    "F49",
+    "T01",
+  ]);
+  await quick.getByRole("button", { name: "R10" }).click();
+  await expect(page.getByRole("dialog")).toContainText("인접 경계 · 변경 구간");
+  await expect(page.getByRole("dialog")).not.toContainText("거절 → 승인");
+});

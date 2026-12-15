@@ -91,12 +91,12 @@ function Sidebar({
       </nav>
       <div className="bottom">
         <a
-          href="https://github.com/sokldjs554/rule-replay/tree/main/labs/01_window"
+          href="https://github.com/sokldjs554/rule-replay/tree/main/labs"
           target="_blank"
           rel="noreferrer"
         >
           <Code2 />
-          실습 01 <ChevronRight />
+          개발 실습 <ChevronRight />
         </a>
         <div className="env">
           <span />
@@ -172,6 +172,66 @@ function Rows({
     </section>
   );
 }
+const priorities = [
+  ["direct", "직접 영향", "linked"],
+  ["boundary", "인접 경계", "outside"],
+  ["guard", "보호", "guard"],
+  ["review", "검토 필요", "review"],
+] as const;
+
+function QuickSelection({
+  rows,
+  comparison,
+  open,
+}: {
+  rows: Row[];
+  comparison: Comparison;
+  open: (row: Row) => void;
+}) {
+  const byId = new Map(rows.map((row) => [row.sample.id, row]));
+  const { selection, selection_note } = comparison;
+  const count = Object.values(selection).reduce((n, ids) => n + ids.length, 0);
+  return (
+    <section className="quick" aria-labelledby="quick-heading">
+      <div className="quick-heading">
+        <h2 id="quick-heading">
+          빠른 검증 대상{" "}
+          <span>
+            {count} / {rows.length}
+          </span>
+        </h2>
+        <small>선정 단계 · 실행 전</small>
+      </div>
+      <div className="quick-grid">
+        {priorities.map(([key, label, tone]) => (
+          <div key={key} className={tone}>
+            <strong>
+              {label} · {selection[key].length}
+            </strong>
+            <div className="case-ids">
+              {selection[key].map((id) => {
+                const row = byId.get(id);
+                if (!row) throw Error("선정된 사례를 찾을 수 없습니다.");
+                return (
+                  <button
+                    key={id}
+                    onClick={() => open(row)}
+                    title={row.sample.title}
+                  >
+                    {id}
+                  </button>
+                );
+              })}
+              {!selection[key].length && <small>해당 없음</small>}
+            </div>
+          </div>
+        ))}
+      </div>
+      {selection_note && <p className="warning">{selection_note}</p>}
+    </section>
+  );
+}
+
 function ImpactMap({
   rows,
   comparison: c,
@@ -264,7 +324,7 @@ function App({ workspace: w }: { workspace: Workspace }) {
   }
   const note =
     tab === 1
-      ? "조항 참조와 적용 범위로 연결된 사례를 확인하세요."
+      ? "사례 ID를 누르면 선정 근거를, 아래 지도에서 전체 연결 관계를 볼 수 있습니다."
       : tab === 2
         ? "정책 원문과 조항별 변경 근거를 비교합니다."
         : tab === 3
@@ -348,14 +408,21 @@ function App({ workspace: w }: { workspace: Workspace }) {
           </div>
           {tab === 0 && <Diff comparison={comparison} />}
           {tab === 1 && (
-            <ImpactMap
-              rows={rows}
-              comparison={comparison}
-              choose={(g) => {
-                setTab(3);
-                pick(g);
-              }}
-            />
+            <>
+              <QuickSelection
+                rows={rows}
+                comparison={comparison}
+                open={setDetail}
+              />
+              <ImpactMap
+                rows={rows}
+                comparison={comparison}
+                choose={(g) => {
+                  setTab(3);
+                  pick(g);
+                }}
+              />
+            </>
           )}
           {tab === 2 && <Documents comparison={comparison} />}
           {tab === 0 && (

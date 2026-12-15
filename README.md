@@ -4,11 +4,11 @@
 
 일반 상품의 반품 기한을 7일에서 14일로 늘리면 어떤 상담 사례를 다시 검증해야 할까? Rule Replay는 두 정책의 변경 근거, 관련 사례, 버전별 기대 결과를 한 화면에 보여 준다.
 
-[실습 01 · 기간 비교](labs/01_window/README.md) · [실습 02 · 영향 사례 선정](labs/02_impact/README.md) · [모바일 화면](docs/review-mobile.png) · [영향 지도](docs/impact-map.png) · [검증 기록](docs/verification.md)
+[실습 01 · 기간 비교](labs/01_window/README.md) · [실습 02 · 영향 사례 선정](labs/02_impact/README.md) · [실습 02B · 검색 결과 합치기](labs/02b_retrieval/README.md) · [모바일 화면](docs/review-mobile.png) · [영향 지도](docs/impact-map.png) · [검증 기록](docs/verification.md)
 
 ![변경 검토 화면](docs/review-desktop.png)
 
-## 기간 비교 함수 검증
+## 기간 비교와 검증 대상 선정
 
 [uv](https://docs.astral.sh/uv/getting-started/installation/)와 Git을 준비한다. DB, 프론트엔드, 유료 모델 계정은 필요 없다.
 
@@ -16,10 +16,15 @@
 git clone https://github.com/sokldjs554/rule-replay.git
 cd rule-replay
 uv sync --frozen
-uv run pytest labs/01_window -q
+uv run --frozen pytest labs/01_window labs/02_impact -q
+uv run --frozen python labs/02_impact/sample.py
 ```
 
 [기간 비교 함수](src/rule_replay/policy/window.py)는 두 버전의 기한과 경계 포함 여부를 비교한다. 7일 이내에서 14일 이내로 바꾸면 구매 후 8~14일이 추가로 허용된다. 이 구간은 해당 조항에 대한 결과이며 소급 적용 여부는 별도로 확인한다. [실습 테스트](labs/01_window/test_window.py)는 기본 CI에도 포함된다.
+
+[빠른 검증 대상 선정](src/rule_replay/policy/selection.py)은 달력 날짜 기준으로 한 조항이 바뀌었을 때 사용한다. 기본 사례 12건 중 직접 영향 3건, 인접 경계 2건, 보호 3건, 검토 1건이 선정된다. 영향 지도에서 ID를 누르면 개별 근거를 확인할 수 있다. 기한을 9일로 수정하면 R10은 직접 영향에서 인접 경계로 바뀐다. [모바일 영향 지도](docs/impact-mobile.png)에서도 같은 흐름을 확인할 수 있다.
+
+시간 단위, 복수 조항 변경, 시행 조건만 바뀐 경우에는 연결된 사례를 검토 대상으로 남긴다. 선정 결과로 배포 전 전체 검증을 대체하지 않는다. 검색 결과 합치기는 [별도 실습](labs/02b_retrieval/)으로 분리했다.
 
 ## 앱 실행
 
@@ -64,7 +69,7 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 |---|---|
 | GET /healthz | DB와 시드 일관성 검사. 실패 시 503 |
 | GET /v1/workspace | 기본 정책, 사례 및 독립 정답표, 변경 근거와 후보 관계 |
-| POST /v1/policy-diffs | before, after 두 정책을 받아 후보 연결만 계산한다. 저장이나 정답표 조회 없이 응답한다. 잘못된 입력 형식은 422 |
+| POST /v1/policy-diffs | before, after 두 정책을 받아 전체 연결과 빠른 검증 대상을 계산한다. 저장이나 정답표 조회 없이 응답한다. 잘못된 입력 형식은 422 |
 
 기본 정책 쌍을 API에서 다시 분석하는 예시다.
 
@@ -76,7 +81,7 @@ pair = http.get(base + "/workspace").json()["comparison"]
 body = {key: pair[key]["policy"] for key in ("before", "after")}
 result = http.post(base + "/policy-diffs", json=body)
 result.raise_for_status()
-print([(item["key"], item["fields"]) for item in result.json()["changes"]])
+print(result.json()["selection"], result.json()["selection_note"])
 PY
 ```
 

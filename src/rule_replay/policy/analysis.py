@@ -1,6 +1,7 @@
 """Clause alignment and a conservative reference graph. No gold labels are consulted."""
 
 from rule_replay.models import KST, Clause, Comparison, Delta, Document, Impact, Scenario
+from rule_replay.policy.selection import Candidate, Selection, select_cases
 from rule_replay.policy.window import Change, Window, compare_windows
 
 SEMANTIC_FIELDS = ("subject", "anchor", "unit", "limit", "inclusive")
@@ -101,6 +102,45 @@ def dependencies(
     return Impact(case_id=case.id, group=group, reasons=reasons or ["연결된 변경 없음"])
 
 
+def select_impact_cases(
+    cases: list[Scenario],
+    impacts: list[Impact],
+    changed: list[Delta],
+    metadata: list[str],
+    ambiguous: bool,
+) -> tuple[Selection, str | None]:
+    """Only prune a single comparable calendar window. Keep independent review decisions."""
+    delta = changed[0] if len(changed) == 1 else None
+    clause = delta.after if delta else None
+    window = delta.window_change if delta else None
+    note = None
+    if ambiguous:
+        note = "조항 또는 시행일을 확인해야 합니다. 관련 사례를 검토 대상으로 유지합니다."
+    elif not changed and not metadata:
+        window = Change("same")
+    elif not changed:
+        note = "시행 조건만 변경되어 연결 사례의 적용 판본을 검토해야 합니다."
+    elif len(changed) > 1:
+        note = "여러 조항이 바뀌어 연결 사례를 개별 검토해야 합니다."
+    elif not clause or not window or window.kind == "review":
+        note = "기간을 직접 비교할 수 없어 연결 사례를 검토해야 합니다."
+    elif clause.unit != "calendar_day":
+        note = "시간 단위 변경은 날짜로 환산하지 않습니다. 연결 사례를 검토해야 합니다."
+
+    if note:
+        window = Change("review")
+
+    candidates = []
+    for case, impact in zip(cases, impacts, strict=True):
+        day = None
+        if not note and clause and case.product == clause.subject and case.intent == "return":
+            anchor = case.purchase if clause.anchor == "purchase" else case.receipt
+            day = (case.requested.astimezone(KST).date() - anchor.astimezone(KST).date()).days
+        candidates.append(Candidate(case.id, impact.group, day))
+    assert window is not None
+    return select_cases(window, candidates), note
+
+
 def compare(before: Document, after: Document, cases: list[Scenario]) -> Comparison:
     changes = align(before, after)
     metadata = [
@@ -127,6 +167,7 @@ def compare(before: Document, after: Document, cases: list[Scenario]) -> Compari
         dependencies(case, keys, subjects, after, metadata, bool(issues), review_subjects)
         for case in cases
     ]
+    selection, note = select_impact_cases(cases, impacts, changed, metadata, bool(issues))
     if review_subjects:
         issues.append("기산 사건, 단위 또는 적용 범위가 달라 직접 비교할 수 없습니다.")
     if any(i.group == "review" for i in impacts) and not issues:
@@ -137,5 +178,7 @@ def compare(before: Document, after: Document, cases: list[Scenario]) -> Compari
         changes=changes,
         metadata_changes=metadata,
         impacts=impacts,
+        selection=selection,
+        selection_note=note,
         review_reasons=issues,
     )

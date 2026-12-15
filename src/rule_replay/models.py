@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
+from rule_replay.policy.selection import Selection
 from rule_replay.policy.window import Change
 
 Key = Annotated[str, Field(pattern=r"^[a-zA-Z0-9_-]{1,40}$")]
@@ -103,6 +104,8 @@ class Comparison(Contract):
     metadata_changes: list[str]
     review_reasons: list[str]
     impacts: list[Impact]
+    selection: Selection
+    selection_note: str | None
 
 
 class AnalyzeRequest(Contract):

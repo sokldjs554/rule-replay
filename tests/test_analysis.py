@@ -149,3 +149,52 @@ def test_noncomparable_change_requests_targeted_review():
     assert result.changes[0].window_change.kind == "review"
     assert next(i for i in result.impacts if i.case_id == "R10").group == "review"
     assert next(i for i in result.impacts if i.case_id == "F72").group == "guard"
+
+
+@pytest.mark.parametrize("anchor, bucket", [("구매", "direct"), ("수령", "boundary")])
+def test_selection_uses_clause_anchor_and_local_dates(anchor, bucket):
+    case = Scenario.model_validate(
+        {
+            **next(c for c in CASES if c.id == "R10").model_dump(),
+            "purchase": "2026-12-01T14:59:59Z",
+            "receipt": "2026-12-01T15:00:00Z",
+            "requested": "2026-12-08T15:00:00Z",
+        }
+    )
+    versions = [
+        parse(p.model_copy(update={"text": p.text.replace("구매", anchor)})) for p in (V7, V8)
+    ]
+    result = compare(*versions, [case])
+    assert getattr(result.selection, bucket) == ("R10",)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        V7.text.replace("48시간", "72시간"),
+        V7.text.replace("48시간", "72시간").replace("7일", "9일"),
+        V7.text.replace("7일", "7영업일"),
+        V7.text.replace("구매 후", "수령 후"),
+        V7.text,
+    ],
+)
+def test_unsupported_or_metadata_only_keeps_every_related_case(text):
+    result = compare(parse(V7), parse(V8.model_copy(update={"text": text})), CASES)
+    assert result.selection_note
+    selected = result.selection
+    assert not (selected.direct or selected.boundary)
+    assert selected.guard == tuple(r.case_id for r in result.impacts if r.group == "guard")
+    assert set(selected.review + selected.guard) == {c.id for c in CASES if c.intent == "return"}
+
+
+def test_same_date_window_does_not_create_candidates():
+    result = analyze(V7.text.replace("7일 이내", "8일 미만"))
+    assert not result.selection_note
+    assert not any(result.model_dump()["selection"].values())
+
+
+def test_selection_keeps_previous_orders_as_controls():
+    after = V8.model_copy(update={"transition": "new_orders_only"})
+    result = compare(parse(V7), parse(after), CASES)
+    assert "T01" in result.selection.guard
+    assert not result.selection.review
