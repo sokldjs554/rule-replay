@@ -137,3 +137,21 @@ review_votes = scoped(
     C("digest", sha, nullable=False),
     FK(["project_id", "round_id"], ["review_rounds.project_id", "review_rounds.id"]),
 )
+
+registry_objects = scoped(
+    "registry_objects",
+    C("id", sha, primary_key=True),
+    C("kind", key, nullable=False),
+    C("body", json_type, nullable=False),
+    C("checksum", sha, nullable=False),
+    C("created_ns", sa.BigInteger, nullable=False),
+)
+registry_events = scoped(
+    "registry_events",
+    C("stream", sa.String(80), primary_key=True),
+    C("revision", sa.Integer, primary_key=True),
+    C("object_id", sha, nullable=False),
+    C("action", key, nullable=False),
+    C("created_ns", sa.BigInteger, nullable=False),
+    FK(["project_id", "object_id"], ["registry_objects.project_id", "registry_objects.id"]),
+)

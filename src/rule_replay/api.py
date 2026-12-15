@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Path, Request
 from fastapi.exceptions import RequestValidationError
@@ -17,6 +18,7 @@ from rule_replay.experiments.report import ComparisonRequest, Report, recorded_r
 from rule_replay.models import AnalyzeRequest, Comparison, Workspace
 from rule_replay.policy.analysis import compare
 from rule_replay.policy.document import parse
+from rule_replay.registry.api import routes as registry_routes
 from rule_replay.release.service import routes as release_routes
 from rule_replay.reviews.rounds import routes as review_routes
 
@@ -34,9 +36,27 @@ def create_app(engine: Engine | None = None) -> FastAPI:
 
     api.include_router(release_routes(database))
     api.include_router(review_routes(database))
+    api.include_router(registry_routes(database))
+
+    @api.middleware("http")
+    async def request_id(request: Request, call_next):
+        response = await call_next(request)
+        response.headers["X-Request-Id"] = uuid4().hex
+        return response
 
     @api.exception_handler(RequestValidationError)
     async def invalid(_request: Request, _err: RequestValidationError):
+        if _request.url.path.split("/")[2] in (
+            "artifacts",
+            "registry",
+            "aliases",
+            "datasets",
+            "traces",
+            "evaluations",
+        ):
+            return JSONResponse(
+                status_code=422, content={"detail": "변수, 합성 입력 형식과 요청 키를 확인하세요."}
+            )
         if _request.url.path.startswith("/v1/reviews"):
             return JSONResponse(
                 status_code=422,

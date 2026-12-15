@@ -606,3 +606,49 @@ test("review original sources, adjudicate a dispute and retain the original vote
   await round.selectOption(id);
   await expect(page.locator(".rv-decision h2")).toHaveText("조정 완료");
 });
+
+test("save versions and evaluate a frozen synthetic trace", async ({
+  page,
+}, info) => {
+  await navigate(page, "버전 관리");
+  const rg = page.locator(".rg");
+  await page.getByRole("combobox", { name: "기준 버전" }).selectOption("");
+  const area = page.getByRole("textbox", { name: "프롬프트 템플릿" });
+  await area.fill(
+    "{policy}\n{question}\n정책 기한과 실제 접수 내역을 구분하세요.",
+  );
+  await rg.getByText("새 버전 저장").click();
+  await expect(rg.locator("summary").first()).toHaveText(
+    "저장된 변수 형식과 R10 예시",
+  );
+  const select = page.getByRole("combobox", { name: "스냅샷" });
+  await select.selectOption("");
+  if (info.project.name === "mobile")
+    await rg.getByRole("button", { name: "F49" }).click();
+  await rg.getByText("스냅샷 저장").click();
+  await expect(select).not.toHaveValue("");
+  const confirm = rg.getByText("개발용 사용 확인", { exact: true });
+  if (await confirm.isVisible()) await confirm.click();
+  const score = page.getByRole("button", { name: "선택 판본 채점" });
+  await score.click();
+  await expect(rg.getByRole("status")).toContainText("의도한 변경");
+  await page
+    .getByRole("combobox", { name: "접수 관측" })
+    .selectOption("missing");
+  await score.click();
+  await expect(rg.getByRole("status")).toContainText("회귀 발생");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+  if (process.env.RR_CAPTURE)
+    await page.screenshot({
+      path: process.env.RR_CAPTURE + "/registry-" + info.project.name + ".png",
+      fullPage: true,
+      animations: "disabled",
+    });
+  await area.fill("{question}");
+  await rg.getByText("새 버전 저장").click();
+  await expect(page.getByRole("alert")).toContainText("변수");
+});

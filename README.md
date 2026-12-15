@@ -4,7 +4,7 @@
 
 일반 상품의 반품 기한을 7일에서 14일로 늘리면 어떤 상담 사례를 다시 검증해야 할까? Rule Replay는 두 정책의 변경 근거, 관련 사례, 버전별 기대 결과를 한 화면에 보여 준다.
 
-[개발 실습](labs/) · [모바일 화면](docs/review-mobile.png) · [영향 지도](docs/impact-map.png) · [실행 분석](docs/trace-desktop.png) · [회귀 판정](docs/verdict-desktop.png) · [답변 근거](docs/grounding-desktop.png) · [요청 해결](docs/resolution-desktop.png) · [모델 비교](docs/models-desktop.png) · [정책 검토함](docs/reviews-desktop.png) · [배포 관제](docs/release-desktop.png) · [판정 감사](docs/audit-desktop.png) · [검증 기록](docs/verification.md)
+[개발 실습](labs/) · [모바일 화면](docs/review-mobile.png) · [영향 지도](docs/impact-map.png) · [실행 분석](docs/trace-desktop.png) · [회귀 판정](docs/verdict-desktop.png) · [답변 근거](docs/grounding-desktop.png) · [요청 해결](docs/resolution-desktop.png) · [모델 비교](docs/models-desktop.png) · [정책 검토함](docs/reviews-desktop.png) · [배포 관제](docs/release-desktop.png) · [판정 감사](docs/audit-desktop.png) · [버전 관리](docs/registry-desktop.png) · [Python SDK](sdk/) · [검증 기록](docs/verification.md)
 
 ![변경 검토 화면](docs/review-desktop.png)
 
@@ -138,6 +138,27 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 [데스크톱](docs/audit-desktop.png) · [모바일](docs/audit-mobile.png) · [오류 분류 함수](src/rule_replay/audit/review.py) · [검증 결과](docs/verification.md#실습-09--판정-감사)
 
+## 버전 관리
+
+기존 설치는 먼저 `uv run --frozen alembic upgrade head`를 실행하고 API를 다시 시작한다.
+
+1. **버전 관리 → 새 버전 저장**을 선택한다. 프롬프트의 `{policy}`와 `{question}`은 필수다. `{version}`, `{limit}`, `{unit}`도 쓸 수 있다. 템플릿, 변수 형식과 R10 예시가 함께 고정된다.
+2. **별칭 연결**로 demo를 지정한 뒤 문장을 수정한다. **변경 줄만**에서 확인하고 새 버전으로 저장한 다음 별칭을 옮긴다. **연결 이력**에서 이전 판본을 불러와 다시 연결할 수 있다. 채점에는 선택한 버전 ID를 고정한다.
+3. R10을 포함해 사례를 선택하고 **스냅샷 저장 → 개발용 사용 확인**을 누른다. 입력과 정답은 각각 해시를 갖는다. 기존 스냅샷에서 선택을 바꿔 저장하면 새 판본에 대해 다시 확인해야 한다. **사용 중지**는 해당 판본의 새 채점을 막는다.
+4. **선택 판본 채점**에서 접수 1건, 저장 누락, 관측 불가를 비교한다. 같은 승인 응답에 대해 접수 상태만 바꾸는 합성 실험이다. 프롬프트는 실행 입력으로 기록하며 모델 성능을 측정하지 않는다.
+
+[데스크톱](docs/registry-desktop.png) · [모바일](docs/registry-mobile.png) · [검증 기록](docs/verification.md#버전-관리와-sdk)
+
+### Python SDK
+
+API를 실행한 상태에서 별도 터미널로 저장소 루트에서 실행한다. SDK는 표준 라이브러리만 사용하는 독립 패키지다.
+
+```sh
+uv run --no-project --with ./sdk python sdk/example.py
+```
+
+[예제](sdk/example.py)는 버전을 등록하고 개발용 데이터 사용을 확인한 뒤 두 가지 관측 형식을 제출한다. `effects`는 관측한 쓰기 목록을 받고 `ledger`는 접수 및 환불 건수를 받는다. 두 형식 모두 호출 횟수와 관측한 저장 결과를 분리한다. [설치와 오류 처리](sdk/README.md)를 참고한다.
+
 ## 외부 실행 기록 검증
 
 앱과 별도로 GitHub CLI로 BatonDesk와 Five Whys Agent의 공개 실행 기록을 읽는다. GitHub CLI 인증이 설정된 환경에서 실행한다. 각 파일의 SHA-256을 확인한 후 실행 짝과 인용 근거를 대조한다. 원문은 메모리에서만 처리하고 커밋과 집계만 출력한다. 외부 코드 실행, 모델 호출, 저장소 쓰기는 없다.
@@ -160,6 +181,16 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 
 | 요청 | 결과 |
 |---|---|
+| GET /v1/registry | 등록한 템플릿, 별칭 이력, 데이터 판본과 사용 상태를 조회한다. |
+| POST /v1/artifacts · GET /v1/artifacts/{id} | template과 선택적 parent로 프롬프트 판본을 등록하거나 ID로 조회한다. |
+| PUT /v1/aliases/{name} | prompt_id와 현재 revision으로 별칭을 갱신한다. 첫 연결은 revision 0이다. |
+| POST /v1/datasets · GET /v1/datasets/{id} | cases에 사례 ID 목록을 전달한다. 선택적으로 parent와 전체 검토가 끝난 review_id를 넣는다. |
+| POST /v1/datasets/{id}/decisions | 현재 revision과 action(approve, retire)으로 개발 데이터 사용을 제어한다. |
+| POST /v1/datasets/{id}/exclusions/{case_id} | 가족 단위로 레지스트리 사용을 제외한다. 해당 가족이 있는 모든 스냅샷은 재사용 불가다. |
+| POST /v1/registry/render | prompt에 ID 또는 별칭, dataset_id와 case_id를 전달해 두 버전의 실제 입력과 해시를 받는다. |
+| POST /v1/traces · GET /v1/traces/{id} | 고정 버전, 렌더링 해시, 관측 쌍과 선택적 span을 저장하거나 복원한다. |
+| POST /v1/evaluations · GET /v1/evaluations/{id} | trace_id로 채점을 접수하고 202와 status_url을 받는다. 상태는 queued, completed, failed 중 하나다. |
+| GET /v1/evaluations/{id}/findings | 채점 완료 후 판정기 버전, 두 버전의 위반과 미확인 항목, 회귀 판정을 반환한다. |
 | POST /v1/checks/error-review | expected(통과 pass, 차단 block, 정답 없음 null), observed(pass, block, hold)와 선택적 retrieval_fixed, tool_fixed, joint_fixed(참·거짓·null)로 오류와 원인 후보를 판정한다. |
 | POST /v1/audits/returns | 본문 없이 요청한다. 합성 실행을 저장하거나 재사용해 5개 방식의 판정, 교체 실험 결과 및 오류 집계를 반환한다. |
 | GET /v1/experiments/returns | 원본 데이터와 저장 기록을 검증해 4개 비교의 통계와 사례별 예측을 반환한다. |

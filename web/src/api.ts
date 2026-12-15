@@ -136,7 +136,7 @@ export function combine(ws: Workspace, diff: Comparison): Row[] {
     };
   });
 }
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
     signal: AbortSignal.timeout(12000),
     ...init,

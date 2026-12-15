@@ -1,0 +1,11 @@
+[project]
+name = "rule-replay-sdk"
+version = "0.1.0"
+description = "Submit paired, synthetic observations to Rule Replay"
+requires-python = ">=3.11"
+dependencies = []
+readme = "README.md"
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
