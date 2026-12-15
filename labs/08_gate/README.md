@@ -4,24 +4,7 @@
 
 이번 실습은 샌드박스에서 배포 가능 여부를 계산한다. 실제 배포, 승인 발급, GitHub API 호출은 하지 않는다.
 
-## 시작
-
-저장소 루트에서 실행한다. 브랜치는 최초 한 번만 생성한다.
-
-```sh
-git switch main
-git pull --ff-only origin main
-git switch -c practice/gate-08
-uv sync --frozen
-uv run --frozen pytest labs/08_gate -q
-```
-
-처음에는 19개 검사가 NotImplementedError로 실패한다. 제출 전에는 기본 CI에서 이 폴더의 테스트를 수집하지 않는다.
-
-## 직접 작성할 부분
-
-1. [gate.py](gate.py)의 `evaluate(request: Request) -> Decision` 본문을 구현한다. 입력과 타입을 유지하고, 현재 시각은 `request.now`만 사용한다. 네트워크·DB·환경 변수는 사용하지 않는다.
-2. [test_gate.py](test_gate.py)에 두 가지 테스트 함수를 추가한다. 하나는 **보류와 만료가 겹친 경우**, 다른 하나는 **승인 대상의 변경과 다른 문제가 겹친 경우**를 검증한다. 각 테스트가 방지하는 오판을 짧은 주석으로 남긴다. 공개 사례를 유지한다.
+[제출 코드](https://github.com/sokldjs554/rule-replay/commit/463412f)를 검토하고 [제품 코드](../../src/rule_replay/release/gate.py)에 옮겼다. 실습 테스트가 같은 함수를 실행한다. 다음 과제는 [실습 09 · 판정 오류 분석](../09_error_review/)이다.
 
 ## 입력 및 판정 기준
 
@@ -64,14 +47,10 @@ evaluate(replace(READY, forbidden_write="violation", approval=None))
 # Decision("block", ("forbidden_write", "approval"))
 ```
 
-## 검증과 제출
+## 검증
 
 ```sh
-uv run --frozen ruff format labs/08_gate
-uv run --frozen ruff check labs/08_gate
-uv run --frozen pytest labs/08_gate -q
-git add labs/08_gate/gate.py labs/08_gate/test_gate.py
-git diff --cached --stat
-git commit -m "Evaluate release evidence and bind approval to the release bundle"
-git push -u origin practice/gate-08
+uv run --frozen pytest labs/08_gate tests/test_release.py -q
 ```
+
+마이그레이션한 DB의 DATABASE_URL이 있을 때만 동시 전환 검사를 실행한다.

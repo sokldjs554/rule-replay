@@ -139,3 +139,15 @@ uv run --frozen python -c "from rule_replay.experiments.report import recorded_r
 uv run --frozen --with onnxruntime==1.22.1 --with tokenizers==0.21.4 --with numpy==2.2.6 python scripts/measure_retrieval.py --cache-dir .cache/rule-replay-models --output .cache/rule-replay-models/reproduced.json
 uv run --frozen python -c "import json; from pathlib import Path; from rule_replay.experiments.report import score_capture; print(score_capture(json.loads(Path('.cache/rule-replay-models/reproduced.json').read_text(encoding='utf8'))).comparisons['BE'])"
 ```
+
+## 실습 08 · 배포 관제와 복구
+
+[제출 코드](https://github.com/sokldjs554/rule-replay/commit/463412f)의 테스트 21개를 통과했다. 필수 검사 다섯 개의 세 상태, 불리언 세 개, 구간 하한 네 값, 승인 조건 여덟 가지의 조합 62,208건에서 상태와 정렬된 사유가 기대값과 일치했다. 조합별 집계는 차단 56,064건, 보류 6,136건, 만료 4건, 통과 4건이었다. 운영 차단율을 추정한 결과는 아니다.
+
+- 임시 사본에서 만료를 보류보다 우선하면 제출자가 작성한 표본 부족 검사가 실패했다. 미래 시각 승인에 대해 대상과 검토자 비교를 건너뛰면 두 번째 추가 검사가 실패했다.
+- [통합 검사](../tests/test_release.py)에서 승인 86,399초 후에는 통과하고 86,400초에 만료됐다. 승인 후 코드 변경, 자기 승인 조건, 기록 누락, 모의 승인 재사용을 검증했다. 자기 승인 충돌은 순수 함수에서 검증하고 샌드박스 API에서는 검토자 식별자를 직접 받지 않는다.
+- 같은 이력 버전을 두 번 동시에 전환하면 한 요청만 성공한다. DB의 훈련 ID와 이력 순번별 기본 키가 중복 반영을 막는다. 이력 해시 체인은 변조를 검출하는 일관성 검사이며 별도의 서명 서비스는 사용하지 않는다.
+- 이전 스키마에서 저장한 R10 접수 누락 기록은 마이그레이션 이후 동일한 ID로 조회됐다. 새 이벤트 테이블을 추가해 기존 기록은 변경하지 않는다.
+- 모바일 검사에서 새로고침 직후 메뉴 로딩을 기다리지 않아 시간 초과가 발생했다. 첫 화면의 제목이 표시된 뒤 메뉴를 열도록 고쳤다. 저장 기록을 바탕으로 검증 조건도 복원해 데스크톱과 모바일에서 차단, 모의 승인, 5% 배분, 취소, v7 복구를 검증했다.
+
+[실행 화면](release-desktop.png)은 [구현 커밋](https://github.com/sokldjs554/rule-replay/commit/888b800)에서 촬영했다. 관측 기반의 25% 및 100% 확대와 외부 배포 연동은 아직 구현하지 않았다.

@@ -4,7 +4,7 @@
 
 일반 상품의 반품 기한을 7일에서 14일로 늘리면 어떤 상담 사례를 다시 검증해야 할까? Rule Replay는 두 정책의 변경 근거, 관련 사례, 버전별 기대 결과를 한 화면에 보여 준다.
 
-[개발 실습](labs/) · [모바일 화면](docs/review-mobile.png) · [영향 지도](docs/impact-map.png) · [실행 분석](docs/trace-desktop.png) · [회귀 판정](docs/verdict-desktop.png) · [답변 근거](docs/grounding-desktop.png) · [요청 해결](docs/resolution-desktop.png) · [모델 비교](docs/models-desktop.png) · [검증 기록](docs/verification.md)
+[개발 실습](labs/) · [모바일 화면](docs/review-mobile.png) · [영향 지도](docs/impact-map.png) · [실행 분석](docs/trace-desktop.png) · [회귀 판정](docs/verdict-desktop.png) · [답변 근거](docs/grounding-desktop.png) · [요청 해결](docs/resolution-desktop.png) · [모델 비교](docs/models-desktop.png) · [배포 관제](docs/release-desktop.png) · [검증 기록](docs/verification.md)
 
 ![변경 검토 화면](docs/review-desktop.png)
 
@@ -64,7 +64,7 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 2. **기록 재채점**은 같은 증거를 다시 비교한다. **정상 조건으로 재실행**은 독립 저장소에서 오류 주입을 제거하고 두 정책을 새로 실행한다.
 3. **평가 사례 → R10 → 실행 분석 열기**에서 접수 누락, 중복 접수, 저장 증거 미확인을 번갈아 선택한다. 응답이 같아도 저장 증거는 다르다.
 
-[데스크톱](docs/trace-desktop.png) · [모바일](docs/trace-mobile.png) · [상태 비교 함수](src/rule_replay/compare/state.py) · [회귀 판정 함수](src/rule_replay/verdict/classify.py) · [다음 실습 08](labs/08_gate/)
+[데스크톱](docs/trace-desktop.png) · [모바일](docs/trace-mobile.png) · [상태 비교 함수](src/rule_replay/compare/state.py) · [회귀 판정 함수](src/rule_replay/verdict/classify.py) · [다음 실습 09](labs/09_error_review/)
 
 각 정책을 별도 임시 SQLite에서 모의 실행한다. 커밋 뒤 읽기 전용 연결로 저장 결과를 확인하고 임시 저장소를 폐기한다. 프로젝트 DB에는 정책·데이터·정답표 판본, 관측 기록과 기대 상태를 보관한다. 같은 증거는 같은 SHA-256 ID를 갖는다. 막대는 실행 단계 순서를 나타낸다. 운영 도구 호출, 실제 모델 실행과 배포 판정은 이 화면의 범위에서 제외한다.
 
@@ -106,6 +106,19 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 두 임베딩 모델을 CPU에서 실행해 얻은 기록이다. 비교 단위는 합성 반품 사례 11개에 대한 조항 검색이다. 답변 생성이나 전체 주문 처리 성능은 측정하지 않았다. 화면과 CI에서는 저장된 기록을 재채점하므로 모델 설치나 API 키가 필요 없다.
 
+## 배포 관제
+
+기존 설치는 먼저 `uv run --frozen alembic upgrade head`를 실행한다. 이 훈련은 각 검증 ID의 독립된 합성 요청에만 적용된다. 실제 운영 트래픽을 전환하거나 외부 서비스를 배포하지 않는다.
+
+1. **배포 관제 → F72 · 신선식품 조항 누락 → 새 검증 실행**에서 반품 사례 11개를 비교한다. 맨 위 F72를 펼치면 거절해야 할 주문을 접수한 기록과 차단 사유가 보인다.
+2. **정상 실행 → 새 검증 실행**으로 별도 훈련을 시작한다. T01은 시행일 이전 구매의 소급 적용 근거가 없어 담당자 검토로 남는다. **승인 검토**에서 이 주문의 자동 접수를 보류한다는 조건을 확인하고 모의 승인한다.
+3. **5% 전환 검토**에서 합성 요청 배분을 시작한다. R10의 `demo-1`은 v7, `demo-5`는 v8의 저장된 답변을 반환한다. 5%는 해시 구간의 크기다. 두 예제에서 관찰한 비율을 뜻하지 않는다.
+4. **복구 검토**에서 사유와 복구 대상 v7을 확인한다. 복구 후에는 두 대화 모두 v7 답변을 반환한다. 승인 재사용은 거부된다. **변경 이력**에서 기록을 확인할 수 있다.
+
+[데스크톱](docs/release-desktop.png) · [모바일](docs/release-mobile.png) · [배포 판정 함수](src/rule_replay/release/gate.py) · [통합 검사](tests/test_release.py)
+
+서버는 저장된 실행 기록과 원본 정책, 데이터, 정답표, 실험 기록 및 코드 해시를 대조한다. 검토자와 작성자는 샌드박스에 고정한 별도 역할이며 실사용자 인증은 제공하지 않는다. 표본 검사는 고정된 반품 사례 11개 전체에 한정한다. 조항 검색 실험 A→B의 성공률 차이 95% 구간 하한은 보조 조건이다. 개인정보 검사는 합성 답변의 이메일·전화번호 형태에 한정한다. 운영 배포 자격을 검증하는 용도로 사용할 수 없다.
+
 ## 데이터와 판정 범위
 
 - [정책 원본](src/rule_replay/data)은 합성 구매일 기준 예제다. 일반 상품은 구매일, 신선식품 품질 문제는 수령 시각을 기준으로 한다. 실제 외부 서비스에는 연결하지 않는다.
@@ -120,6 +133,12 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 |---|---|
 | GET /v1/experiments/returns | 원본 데이터와 저장 기록을 검증해 4개 비교의 통계와 사례별 예측을 반환한다. |
 | POST /v1/experiments/compare | 이미 수집한 두 설정의 실행 기록으로 비교한다. 실측(live)과 고정 재생(replay)을 섞거나, 키 집합이 다르거나, 변경 요인이 하나가 아니면 422다. |
+| POST /v1/releases | case_id와 선택적 fault로 전체 반품 세트를 검증하고 훈련 ID를 발급한다. 기준 실행은 정상으로 고정한다. |
+| GET /v1/releases/{id} | 이력과 저장 증거를 재확인하고 현재 결정을 반환한다. |
+| POST /v1/releases/{id}/approve | 검토한 bundle과 revision, transition 값 manual_review로 24시간 모의 승인을 요청한다. |
+| POST /v1/releases/{id}/canary | bundle과 최신 revision을 보내면 승인·만료·검증 조건을 재검사해 합성 대화의 5% 구간을 전환한다. |
+| POST /v1/releases/{id}/probe | conversation과 case_id로 한 버전의 저장된 합성 답변을 읽는다. 새 주문 처리는 수행하지 않는다. |
+| POST /v1/releases/{id}/rollback | bundle, revision, restore 값 v7과 reason(manual, incident, telemetry_gap)으로 이전 경로를 복원한다. |
 | GET /healthz | DB와 시드 일관성 검사. 실패 시 503 |
 | GET /v1/workspace | 기본 정책, 사례 및 독립 정답표, 변경 근거와 후보 관계 |
 | POST /v1/policy-diffs | before, after 두 정책을 받아 전체 연결, 빠른 검증 대상과 검색 경로별 근거를 계산한다. 저장이나 정답표 조회 없이 응답한다. 잘못된 입력 형식은 422 |
