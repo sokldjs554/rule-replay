@@ -652,3 +652,35 @@ test("save versions and evaluate a frozen synthetic trace", async ({
   await rg.getByText("새 버전 저장").click();
   await expect(page.getByRole("alert")).toContainText("변수");
 });
+
+test("trace split leakage and clear stale results after editing", async ({
+  page,
+}, info) => {
+  await navigate(page, "버전 관리");
+  const panel = page.getByRole("region", { name: "데이터 분할 검사" });
+  const result = panel.getByRole("status");
+  const check = panel.getByRole("button", { name: "누출 검사" });
+  await check.click();
+  await expect(result).toContainText("등록 차단 · 1개 그룹");
+  await expect(result.locator("code")).toHaveText(["CAL-01", "LOCK-01", "R10"]);
+  await expect(result).toContainText("개발 65건");
+  if (process.env.RR_CAPTURE)
+    await panel.screenshot({
+      path: process.env.RR_CAPTURE + "/splits-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+  await panel.getByLabel("보정 가족 ID").fill("order-17");
+  await expect(result).toHaveCount(0);
+  await check.click();
+  await expect(result.locator("code")).toHaveText(["CAL-01", "LOCK-01"]);
+  await panel.getByLabel("잠금 질문").fill("수령 후 14일 이내인가요?");
+  await check.click();
+  await expect(result).toContainText("분할 간 중복 없음");
+  await panel.getByRole("button", { name: "예시 복원" }).click();
+  await expect(result).toHaveCount(0);
+});

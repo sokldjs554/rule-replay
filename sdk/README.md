@@ -68,3 +68,24 @@ uv run --frozen python -m rule_replay.adapters.desk_review compare .cache/whys-r
 ```
 
 답변 가능한 비교는 서로 다른 보고서 두 개를 지정한다. 현재 장애 로그까지 필요하면 service는 order-service 또는 mysql이다. 증거 부족은 insufficient_evidence, 범위 밖은 out_of_scope를 사용한다. 두 보류 유형 모두 documents는 빈 배열, service는 null이다. 검토자 간 불일치와 두 사람 모두 초안과 다른 사례를 분리해 출력한다. 누락, 입력 변조, 판본 차이 또는 조정 대상이 있으면 비정상 종료한다. 모든 의견이 일치해도 자동으로 초안을 승인하지 않는다. 도구는 실제 검토자의 신원을 인증하지 않는다.
+
+## 평가 입력 분할 검사
+
+0.3.0부터 `check_splits`로 합성 입력의 가족 ID와 정규화한 질문을 개발 입력 및 기존 예약과 대조한다. `reserve_splits`는 해당 입력을 보정 또는 잠금 분할에만 쓰도록 예약한다. 두 작업 모두 인증이 활성화된 환경에서는 APPROVE 권한이 필요하다.
+
+```python
+from rule_replay_sdk import Client
+
+client = Client()
+cases = [
+    dict(id="CAL-01", family="R10", split="calibration", text="수령 후 ７일 이내인가요?"),
+    dict(id="LOCK-01", family="order-42", split="locked", text="수령 후 7일 이내인가요?"),
+]
+report = client.check_splits(cases)
+print(report["groups"])  # 초기 데이터에서 [['CAL-01', 'LOCK-01', 'R10']]
+```
+
+- POST /v1/registry/splits/check는 cases 1~500건을 받는다. 각 사례에 고유한 id와 family, split(calibration 또는 locked), text를 지정한다. 같은 가족의 여러 사례는 한 분할에 둘 수 있다. id와 family에는 비식별 합성 코드를 사용한다.
+- POST /v1/registry/splits/reserve는 동일한 cases와 검사 결과의 check_id를 받는다. 실제로 등록할 경우에만 `client.reserve_splits(cases, check_id=report["check_id"])`를 호출한다. 누출이 발견되거나 비교 대상이나 정규화 결과가 바뀌면 409로 거절한다. 예시의 입력은 누출이 있어 등록할 수 없다.
+- 예약은 추가 전용이다. ID, 가족 ID, 분할, 정규화한 질문의 해시와 검사 식별자를 기록한다. 질문 원문과 정답은 보관하지 않는다. 해시만으로 민감한 내용을 안전하게 보호할 수 없으므로 합성 입력만 사용한다.
+- reserved는 분할 위치를 정했다는 뜻이다. 질문 원문은 별도 관리해야 하며 이 API로 정답 승인, 잠금 평가 실행, 배포 승인을 수행할 수 없다.

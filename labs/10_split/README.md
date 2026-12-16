@@ -1,12 +1,10 @@
 # 실습 10 · 평가 데이터 분할 누출 탐지
 
-개발 중에 본 질문을 조금 바꿔 최종 평가에 넣으면 성능이 실제보다 높아 보일 수 있다. 같은 주문에서 만든 변형과 같은 질문을 다른 가족으로 잘못 분류한 사례를 찾아 보자. 데이터 동결 전에 호출할 함수다. 개발용 합성 입력만 사용한다.
+개발 중에 본 질문을 조금 바꿔 최종 평가에 넣으면 성능이 실제보다 높아 보일 수 있다. 같은 주문에서 만든 변형과 같은 질문을 다른 가족으로 잘못 분류한 사례를 찾는다. 데이터 등록 전에 호출한다. 개발용 합성 입력만 사용한다.
 
-## 직접 작성할 부분
+## 통합 결과
 
-1. [leakage.py](leakage.py)의 `find_leaks(cases)`를 작성한다. 입력과 반환 타입은 유지한다.
-2. [my_checks.py](my_checks.py)의 두 테스트에 직접 만든 입력과 기대 결과를 넣는다. `from leakage import Case, find_leaks`를 추가한다.
-3. [checks.py](checks.py)의 공개 검증 12개는 수정하지 않는다. 이 과제는 제출 전까지 기본 CI에서 제외한다.
+[제출 커밋 3ea5b36](https://github.com/sokldjs554/rule-replay/commit/3ea5b36a1f3906391ff16591d90302d3587515a0)의 탐색 알고리즘과 직접 작성한 두 테스트를 반영했다. [실제 모듈](../../src/rule_replay/registry/leakage.py)에서 정규화만 별도 함수로 분리해 API와 공유한다. [실습 파일](leakage.py)은 이 모듈을 다시 내보낸다. [공개 검사 12개](checks.py)와 [제출 테스트 2개](my_checks.py) 모두 기본 CI에서 실행한다.
 
 ## 요구사항
 
@@ -29,24 +27,14 @@ assert find_leaks(cases) == [("A", "B", "C")]
 
 A와 B가 같은 주문이고 B와 C의 문장이 같아서 세 사례 모두 검토 대상이다. D는 따로 남는다.
 
-## 실행 및 제출
+## 실행
 
-저장소 루트에서 실행한다. DB나 API 키는 필요 없다.
+저장소 루트에서 실행한다.
 
 ```sh
-git switch -c practice/split-10
 uv sync --frozen
 uv run --frozen pytest -q labs/10_split/checks.py labs/10_split/my_checks.py
+uv run --frozen pytest -q tests/test_splits.py
 ```
 
-처음에는 미구현 오류가 정상이다. 14개를 모두 통과하면 아래 명령으로 제출한다.
-
-```sh
-uv run --frozen ruff format labs/10_split
-uv run --frozen ruff check labs/10_split
-git add labs/10_split/leakage.py labs/10_split/my_checks.py
-git commit -m "Detect leakage across dataset splits"
-git push -u origin HEAD
-```
-
-리뷰 후 데이터 판본 검증에 연결한다. 의미가 비슷한 문장을 찾는 별도 검색과 사람 검수는 이번 함수의 범위에 포함하지 않는다.
+두 번째 테스트 묶음에서 환경 변수 DATABASE_URL을 요구하는 검사는 초기화한 테스트 DB에서만 실행한다. [실행 예시](../../sdk/README.md#평가-입력-분할-검사)와 [웹 화면](../../docs/splits-desktop.png)을 참고한다.

@@ -10,6 +10,7 @@ from sqlalchemy import Connection
 from rule_replay import db, store
 from rule_replay.models import Contract, Key
 from rule_replay.policy.document import digest
+from rule_replay.registry import splits
 from rule_replay.registry.storage import Hash, append, checked, events, get, put
 from rule_replay.reviews import rounds
 
@@ -123,7 +124,9 @@ def dataset(conn: Connection, body: Dataset):
         label_hash=digest(answers),
         schema_rev=1,
     )
-    return put(conn, "dataset", frozen)
+    key = put(conn, "dataset", frozen)
+    splits.guard(conn)
+    return key
 
 
 def prompt(conn, body: Prompt):
@@ -187,6 +190,8 @@ def decide(conn, key, body: Action):
         previous["status"] == "approved" and body.action == "approve"
     ):
         raise HTTPException(409, "새 판본을 발행해 주세요.")
+    if body.action == "approve":
+        splits.guard(conn)
     append(conn, "dataset/" + key, body.revision, key, body.action)
     return dataset_status(conn, key)
 
@@ -206,6 +211,7 @@ def pin(conn, prompt_ref, dataset_id, case_id):
     ds = get(conn, "dataset", dataset_id)
     if dataset_status(conn, dataset_id)["status"] != "approved":
         raise HTTPException(409, "사용 확인을 마친 개발 데이터 판본이 필요합니다.")
+    splits.guard(conn)
     texts = render(template, ds, case_id)
     return {
         "prompt_id": key,

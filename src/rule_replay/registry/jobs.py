@@ -12,7 +12,7 @@ from rule_replay.adapters import desk
 from rule_replay.compare.state import Snapshot, compare_state
 from rule_replay.models import Contract, Key, Outcome
 from rule_replay.policy.document import digest
-from rule_replay.registry import queue
+from rule_replay.registry import queue, splits
 from rule_replay.registry.catalog import dataset_status, pin, render
 from rule_replay.registry.storage import Hash, checked, get, put
 from rule_replay.verdict.evaluate import evaluate
@@ -120,6 +120,7 @@ def score(body: Trace, ds):
 
 
 def enqueue(conn, job: Job, key: str):
+    splits.guard(conn)
     record = get(conn, "trace", job.trace_id)
     grader = record.get("adapter")
     if grader != desk.VERSION:
@@ -144,6 +145,7 @@ def lookup(conn, key):
 
 
 def compute(conn, key):
+    splits.guard(conn)
     job = get(conn, "job", key)
     if job["grader"] == desk.VERSION:
         return {

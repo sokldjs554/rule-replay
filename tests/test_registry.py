@@ -242,7 +242,7 @@ def test_configured_registry():
         assert run(c, body)[2]["verdict"]["kind"] == "intended_change"
 
 
-def test_sdk_over_http(engine):
+def test_sdk_over_http(engine, monkeypatch):
     root = Path(__file__).resolve().parents[1]
     server = uvicorn.Server(uvicorn.Config(create_app(engine), log_level="error"))
     with socket.socket() as sock:
@@ -262,6 +262,14 @@ def test_sdk_over_http(engine):
             subprocess.run(
                 [sys.executable, str(root / "sdk/example.py")], env=env, timeout=20, check=True
             )
+            monkeypatch.syspath_prepend(str(root / "sdk/src"))
+            from rule_replay_sdk import Client
+
+            api = Client(env["RULE_REPLAY_URL"])
+            cases = [dict(id="C01", family="order-01", split="calibration", text="테스트 예시")]
+            report = api.check_splits(cases)
+            assert report["clear"]
+            assert api.reserve_splits(cases, check_id=report["check_id"])["revision"] == 1
         finally:
             server.should_exit = True
             thread.join(timeout=5)
