@@ -9,6 +9,7 @@ import {
   GitBranch,
 } from "lucide-react";
 import { request } from "./api";
+import { SplitCheck } from "./split-check";
 import "./registry.css";
 
 type Prompt = {
@@ -488,6 +489,7 @@ export function Registry({ cases }: { cases: string[] }) {
             </p>
           </section>
         </div>
+        <SplitCheck />
         <section className="rg-run">
           <h2>
             <Play />

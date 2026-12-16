@@ -13,7 +13,7 @@ from sqlalchemy import Engine
 from rule_replay import store
 from rule_replay.adapters import desk
 from rule_replay.models import Contract, Key
-from rule_replay.registry import catalog, jobs
+from rule_replay.registry import catalog, jobs, splits
 from rule_replay.registry.storage import Hash, append, get
 
 
@@ -81,6 +81,16 @@ def routes(database: Engine):
     def index():
         with database.connect() as conn:
             return catalog.index(conn)
+
+    @router.post("/registry/splits/check", dependencies=approve)
+    def check_splits(body: splits.Batch):
+        with database.connect() as conn:
+            return splits.inspect(conn, body)[0]
+
+    @router.post("/registry/splits/reserve", status_code=201, dependencies=approve)
+    def reserve_splits(body: splits.Reservation):
+        with database.begin() as conn:
+            return splits.reserve(conn, body)
 
     @router.post("/artifacts", status_code=201, dependencies=write)
     def register(body: catalog.Prompt):

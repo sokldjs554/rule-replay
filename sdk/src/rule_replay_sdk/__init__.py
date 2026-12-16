@@ -151,6 +151,14 @@ class Client:
             "/aliases/" + _key(name), dict(prompt_id=prompt_id, revision=revision), method="PUT"
         )
 
+    def check_splits(self, cases):
+        return self._request("/registry/splits/check", dict(cases=list(cases)))
+
+    def reserve_splits(self, cases, *, check_id):
+        return self._request(
+            "/registry/splits/reserve", dict(cases=list(cases), check_id=_key(check_id))
+        )
+
     def freeze(self, cases, *, parent=None, review_id=None):
         return self._request(
             "/datasets", dict(cases=list(cases), parent=parent, review_id=review_id)
