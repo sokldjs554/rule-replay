@@ -11,6 +11,8 @@ import {
   faults,
   readRelease,
   verifyRelease,
+  observeRelease,
+  type CanaryMode,
   updateRelease,
   probeRelease,
   rescore,
@@ -45,6 +47,8 @@ const states = {
 };
 const events = {
   verify: "전체 검증",
+  observe: "합성 관측",
+  advance: "후보 확대",
   approve: "담당자 모의 승인",
   canary: "카나리 5% 전환",
   rollback: "v7 복구",
@@ -113,7 +117,10 @@ function EvidenceList({ release: r }: { release: Release }) {
         <ol>
           {r.history.map((e, i) => (
             <li key={i}>
-              <b>{events[e.action]}</b>{" "}
+              <b>
+                {events[e.action]}
+                {e.action === "advance" ? " " + e.percent + "%" : ""}
+              </b>{" "}
               {e.reason ? restoreReasons[e.reason] : states[e.decision.status]}
               <small>
                 {stamp(e.at)} · {e.bundle.slice(0, 12)}
@@ -240,12 +247,137 @@ function Traffic({ release: r }: { release: Release }) {
   );
 }
 
+function Monitor({
+  r,
+  busy,
+  run,
+  advance,
+}: {
+  r: Release;
+  busy: boolean;
+  run: (fn: () => Promise<Release>) => Promise<void>;
+  advance: () => void;
+}) {
+  const [mode, set] = useState<CanaryMode>("normal");
+  const p = r.progress;
+  if (!p) return null;
+  const sample = p.last;
+  const next = r.candidate_percent === 5 ? 25 : 100;
+  return (
+    <section aria-label="카나리 관측" className="rel-monitor">
+      <header>
+        <b>카나리 관측</b>
+        <small>R10 · 합성 재생</small>
+      </header>
+      <div className="rel-counters">
+        <div>
+          연속 관측
+          <strong>
+            {p.windows * 5} <small>/ 30분</small>
+          </strong>
+        </div>
+        <div>
+          후보 요청
+          <strong>
+            {p.candidates} <small>/ 200건</small>
+          </strong>
+        </div>
+        <div>
+          잠금 검증
+          <strong>
+            {r.evidence.holdout_passed
+              ? "통과"
+              : r.evidence.holdout_id
+                ? "실패"
+                : "미연결"}
+          </strong>
+        </div>
+      </div>
+      {sample?.candidate && (
+        <div className="rel-stats">
+          {[sample.baseline, sample.candidate].map(
+            (m, i) =>
+              m && (
+                <span key={i}>
+                  <b>
+                    {i
+                      ? "v8"
+                      : r.candidate_percent === 100
+                        ? "v7 이전 구간"
+                        : "v7"}
+                  </b>{" "}
+                  · 오류 {m.errors}/{m.count} · 결과 확인 {m.resolved}건 · p95{" "}
+                  {(m.p95_ns / 1000).toFixed(1)} μs
+                </span>
+              ),
+          )}
+        </div>
+      )}
+      <p>
+        {sample?.mode === "gap"
+          ? "관측 중단으로 연속 구간을 다시 집계합니다."
+          : sample?.degraded
+            ? "기준 초과 · 다음 구간에도 초과하면 v7으로 복구합니다."
+            : p.ready
+              ? "확대 조건 충족 · 전환 직전에 검증을 반복합니다."
+              : !r.evidence.holdout_passed
+                ? "5% 훈련만 가능합니다. 확대하려면 검수 후 동결한 평가 ID로 새 검증을 시작하세요."
+                : "5분마다 관측합니다. 중대 위반이 감지되면 바로 복구합니다."}
+      </p>
+      <div className="rel-controls">
+        <select
+          aria-label="관측 조건"
+          disabled={busy}
+          value={mode}
+          onChange={(e) => set(e.target.value as CanaryMode)}
+        >
+          <option value="normal">정상 재생</option>
+          <option value="errors">오류 주입</option>
+          <option value="gap">관측 누락</option>
+          <option value="critical">중대 위반 · 접수 누락</option>
+        </select>
+        <button
+          disabled={
+            busy || !r.candidate_percent || (!p.due && mode !== "critical")
+          }
+          onClick={() => run(() => observeRelease(r, mode))}
+        >
+          {mode === "critical" ? "접수 누락 주입" : "구간 관측"}
+        </button>
+        {r.candidate_percent > 0 && r.candidate_percent < 100 && (
+          <button
+            className="primary"
+            disabled={busy || !p.ready}
+            onClick={advance}
+          >
+            {next}% 확대 검토
+          </button>
+        )}
+      </div>
+      <small>
+        {p.due
+          ? "현재 구간 관측 가능"
+          : "다음 관측 " + stamp(p.next_at) + " · 시간이 되면 다시 조회하세요."}
+      </small>
+      <details>
+        <summary>측정 범위와 실행 ID</summary>
+        <p>
+          한 구간에 합성 대화 1,200건을 배분합니다. p95는 대화 배분과 응답 생성
+          시간입니다. DB 조회와 외부 모델, 네트워크 시간은 포함하지 않습니다.
+        </p>
+        <code>{r.id}</code>
+      </details>
+    </section>
+  );
+}
+
 export function Releases({ review }: { review: () => void }) {
   const [fault, setFault] = useState<Fault>("wrong_clause");
   const [release, setRelease] = useState<Release>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [action, setAction] = useState<ReleaseAction>("approve");
+  const [holdout, setHoldout] = useState("");
   const [reason, setReason] = useState("manual");
   const dialog = useRef<HTMLDialogElement>(null);
   async function run(fn: () => Promise<Release>) {
@@ -254,6 +386,7 @@ export function Releases({ review }: { review: () => void }) {
     try {
       const next = await fn();
       setRelease(next);
+      setHoldout(next.evidence.holdout_id ?? "");
       setFault(
         next.evidence.findings.find((f) => f.fault !== "none")?.fault ?? "none",
       );
@@ -272,7 +405,7 @@ export function Releases({ review }: { review: () => void }) {
   const last = r?.history.at(-1)?.action;
   const currentFault =
     r?.evidence.findings.find((f) => f.fault !== "none")?.fault ?? "none";
-  const active = last === "canary";
+  const active = !!r?.progress;
   const rolled = last === "rollback";
   const decision = r?.decision;
   const eligible =
@@ -285,8 +418,10 @@ export function Releases({ review }: { review: () => void }) {
     decision?.reasons.every((k) =>
       ["approval", "policy", "expired"].includes(k),
     );
-  const canReview = eligible && r.evidence.review_confirmed;
+  const bound = (r?.evidence.holdout_id ?? "") === holdout.trim();
+  const canReview = eligible && r.evidence.review_confirmed && bound;
   const canPromote =
+    bound &&
     !rolled &&
     !active &&
     !r?.stale &&
@@ -322,7 +457,11 @@ export function Releases({ review }: { review: () => void }) {
           disabled={busy || active}
           onClick={() =>
             run(() =>
-              verifyRelease(fault === "wrong_clause" ? "F72" : "R10", fault),
+              verifyRelease(
+                fault === "wrong_clause" ? "F72" : "R10",
+                fault,
+                holdout.trim() || undefined,
+              ),
             )
           }
         >
@@ -335,6 +474,30 @@ export function Releases({ review }: { review: () => void }) {
           </button>
         )}
       </div>
+      <details className="rel-lock">
+        <summary>
+          동결 평가 연결 ·{" "}
+          {r?.evidence.holdout_passed
+            ? "검증 통과"
+            : r?.evidence.holdout_id
+              ? "재검증 필요"
+              : "선택 사항"}
+        </summary>
+        <label>
+          평가 ID
+          <input
+            disabled={active || busy}
+            value={holdout}
+            maxLength={64}
+            placeholder="검수 후 발급된 64자리 해시"
+            onChange={(e) => setHoldout(e.target.value)}
+          />
+        </label>
+        <small>
+          변경 후 새 검증을 실행하세요. 연결하지 않으면 5% 훈련까지만
+          가능합니다.
+        </small>
+      </details>
       {error && <p role="alert">{error}</p>}
       {busy && <small role="status">검증 기록을 확인하고 있습니다…</small>}
       <section className="rel-hero" aria-label="배포 판정">
@@ -349,7 +512,7 @@ export function Releases({ review }: { review: () => void }) {
                 : rolled
                   ? "v7 복구 완료"
                   : active && r.candidate_percent
-                    ? "카나리 5% 진행 중"
+                    ? "카나리 " + r.candidate_percent + "% 진행 중"
                     : r.stale
                       ? "승인 대상 변경"
                       : states[r.decision.status]}
@@ -358,7 +521,12 @@ export function Releases({ review }: { review: () => void }) {
               {!r
                 ? "반품 사례 11개를 실행해 배포 조건을 확인합니다."
                 : rolled
-                  ? "후보 요청 배분을 중단했습니다. 기존 접수 기록은 유지됩니다."
+                  ? r.history.at(-1)?.window
+                    ? "자동 복구 · " +
+                      (r.history.at(-1)?.window?.critical
+                        ? "접수 누락 감지"
+                        : "두 구간 연속 기준 초과")
+                    : "후보 요청 배분을 중단했습니다. 기존 접수 기록은 유지됩니다."
                   : r.stale
                     ? "검증 묶음이 변경됐습니다. 새 검증이 필요합니다."
                     : r.decision.status === "pass"
@@ -368,7 +536,7 @@ export function Releases({ review }: { review: () => void }) {
                       : describe(r.decision.reasons)}
             </p>
           </div>
-          {eligible && !canReview && (
+          {eligible && !canReview && bound && (
             <button onClick={review}>정책 검토함 열기</button>
           )}
           {canReview && (
@@ -393,7 +561,7 @@ export function Releases({ review }: { review: () => void }) {
             "버전 고정",
             "회귀 검증",
             "담당자 승인",
-            "카나리 5%",
+            active ? "카나리 " + r.candidate_percent + "%" : "카나리 5%",
             "복구 확인",
           ].map((label, i) => (
             <li key={label} className={r && i <= stage ? "reached" : ""}>
@@ -414,6 +582,9 @@ export function Releases({ review }: { review: () => void }) {
               ? "T01 수동 검토 유지에 합의했습니다."
               : "T01의 두 판정과 추가 검토한 배포 사례가 정답표와 일치해야 합니다. 검토 후 새 검증을 실행하세요."}
         </p>
+      )}
+      {r && active && (
+        <Monitor r={r} busy={busy} run={run} advance={() => open("advance")} />
       )}
       {r && (
         <div className="rel-grid" key={r.id + r.revision}>
@@ -444,6 +615,11 @@ export function Releases({ review }: { review: () => void }) {
                 샌드박스 검토자 역할로 현재 검증 묶음을 24시간 승인합니다.
               </small>
             </>
+          ) : action === "advance" ? (
+            <p>
+              후보 응답 비율을 {r?.candidate_percent === 5 ? 25 : 100}%로
+              확대합니다. 관측 구간과 요청 수는 새 단계부터 다시 집계합니다.
+            </p>
           ) : action === "canary" ? (
             <p>
               합성 대화 ID 중 5% 구간을 v8 응답에 연결합니다. 운영 시스템에는
@@ -485,7 +661,9 @@ export function Releases({ review }: { review: () => void }) {
                 ? "수동 검토 유지 승인"
                 : action === "canary"
                   ? "5% 전환 실행"
-                  : "v7 복구 실행"}
+                  : action === "advance"
+                    ? "후보 확대 실행"
+                    : "v7 복구 실행"}
             </button>
           </div>
         </div>

@@ -14,21 +14,26 @@ from rule_replay.compare import replay
 from rule_replay.compare.sandbox import SimulationRequest, UnsupportedSimulation
 from rule_replay.models import Contract, Key
 from rule_replay.policy.document import digest
-from rule_replay.release import gate
+from rule_replay.release import gate, monitor
 from rule_replay.release.evidence import Evidence, collect
 
 Hash = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
-Action = Literal["verify", "approve", "canary", "rollback"]
+Action = Literal["verify", "approve", "canary", "rollback", "observe", "advance"]
 Reason = Literal["manual", "incident", "telemetry_gap"]
 
 
 class Start(SimulationRequest):
+    holdout_id: Hash | None = None
     review_id: Key | None = None
 
 
 class Target(Contract):
     revision: Annotated[StrictInt, Field(ge=1)]
     bundle: Hash
+
+
+class Observation(Target):
+    mode: monitor.Mode
 
 
 class Review(Target):
@@ -42,6 +47,9 @@ class Rollback(Target):
 
 class Event(Contract):
     action: Action
+    holdout_id: Hash | None = None
+    window: monitor.Window | None = None
+    percent: int | None = None
     review_id: Key | None = None
     at: int
     bundle: Hash
@@ -52,7 +60,17 @@ class Event(Contract):
     reason: Reason | None = None
 
 
+class Progress(Contract):
+    windows: int
+    candidates: int
+    ready: bool
+    next_at: int
+    last: monitor.Window | None
+    due: bool
+
+
 class Release(Contract):
+    progress: Progress | None = None
     id: str
     revision: int
     generation: int
@@ -121,7 +139,12 @@ def history(conn: Connection, release_id: str) -> tuple[Event, ...]:
 def encode(event: Event):
     # Preserve hashes of pre-review histories when restoring old drills.
     return event.model_dump(
-        mode="json", exclude={"review_id"} if event.review_id is None else set()
+        mode="json",
+        exclude={
+            k
+            for k in ("review_id", "window", "percent", "holdout_id")
+            if getattr(event, k) is None
+        },
     )
 
 
@@ -147,7 +170,42 @@ def view(key: str, events: tuple[Event, ...], proof: Evidence, at: int) -> Relea
     approval = latest.approval
     decision = judge(proof, approval, at, generation)
     stale = events[0].bundle != proof.bundle
+    percent = latest.percent or (5 if latest.action == "canary" else 0)
+    progress = None
+    if percent:
+        start = next(e for e in reversed(events) if e.action in ("canary", "advance"))
+        elapsed = (at - start.at) // monitor.PERIOD
+        windows = [e.window for e in events if e.window and e.window.percent == percent]
+        valid = []
+        for window in reversed(windows):
+            if (
+                not window.candidate
+                or not window.baseline
+                or (valid and window.slot != valid[-1].slot - 1)
+            ):
+                break
+            valid.append(window)
+        count = sum(w.candidate.count for w in valid)
+        ready = bool(
+            percent < 100
+            and proof.holdout_passed
+            and not stale
+            and decision.status == "pass"
+            and len(valid) >= monitor.MIN_WINDOWS
+            and count >= monitor.MIN_CANDIDATES
+            and valid[0].slot == elapsed
+            and not valid[0].degraded
+        )
+        progress = Progress(
+            due=elapsed > (windows[-1].slot if windows else 0),
+            windows=len(valid),
+            candidates=count,
+            ready=ready,
+            last=windows[-1] if windows else None,
+            next_at=start.at + monitor.PERIOD * (windows[-1].slot + 1 if windows else 1),
+        )
     return Release(
+        progress=progress,
         id=key,
         revision=len(events),
         generation=generation,
@@ -156,14 +214,12 @@ def view(key: str, events: tuple[Event, ...], proof: Evidence, at: int) -> Relea
         decision=decision,
         stale=stale,
         expires_at=approval.approved_at + 86400 if approval else None,
-        candidate_percent=5
-        if latest.action == "canary" and decision.status == "pass" and not stale
-        else 0,
+        candidate_percent=percent if decision.status == "pass" and not stale else 0,
     )
 
 
 def verify(conn: Connection, body: Start) -> Release:
-    request = SimulationRequest(**body.model_dump(exclude={"review_id"}))
+    request = SimulationRequest(**body.model_dump(exclude={"review_id", "holdout_id"}))
     ws = store.workspace(conn)
     if request.baseline_fault != "none" or request.case_id not in {
         c.case_id for c in ws.oracle.labels
@@ -181,11 +237,12 @@ def verify(conn: Connection, body: Start) -> Release:
         )
     except UnsupportedSimulation as exc:
         raise HTTPException(422, "지원하지 않는 모의 실행 조건입니다.") from exc
-    proof = collect(conn, ids, body.review_id)
+    proof = collect(conn, ids, body.review_id, body.holdout_id)
     key = uuid4().hex
     at = now()
     first = Event(
         action="verify",
+        holdout_id=body.holdout_id,
         review_id=body.review_id,
         at=at,
         bundle=proof.bundle,
@@ -202,9 +259,11 @@ def transition(conn: Connection, key: str, action: Action, body: Target) -> Rele
     latest = events[-1]
     if body.revision != len(events) or body.bundle != events[0].bundle:
         raise HTTPException(409, "검토한 버전과 현재 대상이 다릅니다.")
-    if latest.action == "rollback" or (latest.action == "canary") != (action == "rollback"):
+    if latest.action == "rollback" or (latest.action in ("canary", "observe", "advance")) != (
+        action in ("rollback", "observe", "advance")
+    ):
         raise HTTPException(409, "현재 단계에서 수행할 수 없는 작업입니다.")
-    proof = collect(conn, events[0].evidence, events[0].review_id)
+    proof = collect(conn, events[0].evidence, events[0].review_id, events[0].holdout_id)
     at = now()
     approval = latest.approval
     if action == "approve":
@@ -214,14 +273,51 @@ def transition(conn: Connection, key: str, action: Action, body: Target) -> Rele
     decision = judge(proof, approval, at, 2 if action == "rollback" else 1)
     if action != "rollback" and (decision.status != "pass" or proof.bundle != body.bundle):
         raise HTTPException(409, "승인 조건이 충족되지 않았습니다. 검증 내역을 확인하세요.")
+    percent = 5 if action == "canary" else None
+    window = None
+    reason = body.reason if isinstance(body, Rollback) else None
+    if action in ("advance", "observe"):
+        active = view(key, events, proof, at)
+        percent = active.candidate_percent
+        progress = active.progress
+        if not progress or not percent:
+            raise HTTPException(409, "활성화된 후보가 없습니다.")
+        if action == "advance":
+            if not progress.ready:
+                raise HTTPException(409, "잠금 평가와 연속 관측 조건을 확인하세요.")
+            percent = {5: 25, 25: 100}[percent]
+        else:
+            if not isinstance(body, Observation):
+                raise HTTPException(422, "관측 조건을 지정하세요.")
+            start = next(e for e in reversed(events) if e.action in ("canary", "advance"))
+            if at < progress.next_at and body.mode != "critical":
+                raise HTTPException(409, "다음 5분 구간까지 기다려 주세요.")
+            slot = (at - start.at) // monitor.PERIOD
+            baseline = next(
+                (
+                    e.window.baseline
+                    for e in reversed(events)
+                    if e.window and e.window.percent == 25 and e.window.baseline
+                ),
+                None,
+            )
+            window = monitor.sample(conn, key, proof, percent, body.mode, slot, baseline)
+            last = progress.last
+            if window.critical or (
+                last and last.slot == slot - 1 and last.degraded and window.degraded
+            ):
+                action, reason, approval, percent = "rollback", "incident", None, None
+                decision = judge(proof, None, at, 2)
     event = Event(
+        percent=percent,
+        window=window,
         action=action,
         at=at,
         bundle=body.bundle,
         approval=approval,
         decision=decision,
         previous=digest([key, len(events), encode(latest)]),
-        reason=body.reason if isinstance(body, Rollback) else None,
+        reason=reason,
     )
     append(conn, key, len(events) + 1, event)
     return view(key, (*events, event), proof, at)
@@ -239,7 +335,7 @@ def routes(database: Engine) -> APIRouter:
     def read(key: Key) -> Release:
         with database.connect() as conn:
             events = history(conn, key)
-            proof = collect(conn, events[0].evidence, events[0].review_id)
+            proof = collect(conn, events[0].evidence, events[0].review_id, events[0].holdout_id)
             return view(key, events, proof, now())
 
     @router.post("/{key}/approve")
@@ -252,6 +348,16 @@ def routes(database: Engine) -> APIRouter:
         with database.begin() as conn:
             return transition(conn, key, "canary", body)
 
+    @router.post("/{key}/observe")
+    def observe(key: Key, body: Observation) -> Release:
+        with database.begin() as conn:
+            return transition(conn, key, "observe", body)
+
+    @router.post("/{key}/advance")
+    def advance(key: Key, body: Target) -> Release:
+        with database.begin() as conn:
+            return transition(conn, key, "advance", body)
+
     @router.post("/{key}/rollback")
     def restore(key: Key, body: Rollback) -> Release:
         with database.begin() as conn:
@@ -262,7 +368,7 @@ def routes(database: Engine) -> APIRouter:
         """Route a synthetic conversation to one recorded output. Never perform a write."""
         with database.connect() as conn:
             events = history(conn, key)
-            proof = collect(conn, events[0].evidence, events[0].review_id)
+            proof = collect(conn, events[0].evidence, events[0].review_id, events[0].holdout_id)
             release = view(key, events, proof, now())
             item = next((f for f in proof.findings if f.case_id == body.case_id), None)
             if item is None:
@@ -270,14 +376,12 @@ def routes(database: Engine) -> APIRouter:
             record = replay.read(conn, item.replay_id)
             if record is None:
                 raise HTTPException(409, "실행 기록이 없습니다.")
-            bucket = int(digest([store.PROJECT, body.conversation]), 16) % 100
-            arm = (
-                record.record.after if bucket < release.candidate_percent else record.record.before
+            _, response = monitor.serve(
+                body.conversation,
+                release.candidate_percent,
+                (record.record.before, record.record.after),
+                item.replay_id,
             )
-            return {
-                "version": arm.trace.version,
-                "response": arm.trace.response,
-                "replay_id": item.replay_id,
-            }
+            return response
 
     return router

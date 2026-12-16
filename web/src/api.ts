@@ -316,7 +316,21 @@ export type ExperimentReport = {
 export const getReport = () =>
   request<ExperimentReport>("/v1/experiments/returns");
 
-export type ReleaseAction = "approve" | "canary" | "rollback";
+export type ReleaseAction = "approve" | "canary" | "rollback" | "advance";
+export type CanaryMode = "normal" | "critical" | "errors" | "gap";
+type CanaryMetrics = {
+  count: number;
+  errors: number;
+  resolved: number;
+  p95_ns: number;
+};
+type WindowReport = {
+  candidate: CanaryMetrics | null;
+  baseline: CanaryMetrics | null;
+  mode: CanaryMode;
+  degraded: boolean;
+  critical: boolean;
+};
 export type ReleaseStatus = "block" | "hold" | "expired" | "pass";
 type Finding = {
   fault: Fault;
@@ -326,6 +340,14 @@ type Finding = {
   unknown: string[];
 };
 export type Release = {
+  progress: {
+    windows: number;
+    candidates: number;
+    next_at: number;
+    last: WindowReport | null;
+    ready: boolean;
+    due: boolean;
+  } | null;
   id: string;
   revision: number;
   generation: number;
@@ -333,7 +355,9 @@ export type Release = {
   expires_at: number | null;
   stale: boolean;
   history: {
-    action: ReleaseAction | "verify";
+    action: ReleaseAction | "verify" | "observe";
+    window: WindowReport | null;
+    percent: number | null;
     at: number;
     bundle: string;
     decision: { status: ReleaseStatus };
@@ -343,6 +367,8 @@ export type Release = {
     bundle: string;
     commit: string | null;
     findings: Finding[];
+    holdout_id: string | null;
+    holdout_passed: boolean | null;
     review_id: string | null;
     review_confirmed: boolean;
     review_digest: string | null;
@@ -356,8 +382,17 @@ const releasePost = <T>(path: string, body: object) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-export const verifyRelease = (case_id: string, fault: Fault) =>
-  releasePost<Release>("", { case_id, fault, review_id: activeReview() });
+export const verifyRelease = (
+  case_id: string,
+  fault: Fault,
+  holdout_id?: string,
+) =>
+  releasePost<Release>("", {
+    case_id,
+    fault,
+    review_id: activeReview(),
+    holdout_id,
+  });
 export const readRelease = (id: string) =>
   request<Release>("/v1/releases/" + encodeURIComponent(id));
 export const updateRelease = (
@@ -373,6 +408,12 @@ export const updateRelease = (
       : action === "rollback"
         ? { restore: "v7", reason }
         : {}),
+  });
+export const observeRelease = (r: Release, mode: CanaryMode) =>
+  releasePost<Release>("/" + r.id + "/observe", {
+    revision: r.revision,
+    bundle: r.history[0].bundle,
+    mode,
   });
 export const probeRelease = (id: string, conversation: string) =>
   releasePost<{ version: string; response: string }>("/" + id + "/probe", {

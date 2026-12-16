@@ -512,6 +512,16 @@ test("block a release, approve a fresh drill and restore synthetic routing", asy
   await expect(page.getByRole("combobox", { name: "검증 조건" })).toHaveValue(
     "none",
   );
+  const panel = page.getByRole("region", { name: "카나리 관측" });
+  await expect(
+    panel.getByRole("button", { name: "25% 확대 검토" }),
+  ).toBeDisabled();
+  await expect(panel).toContainText("미연결");
+  if (process.env.RR_CAPTURE)
+    await panel.screenshot({
+      path: process.env.RR_CAPTURE + "/canary-" + info.project.name + ".png",
+      animations: "disabled",
+    });
   await page.getByRole("button", { name: "demo-5" }).click();
   await expect(page.locator(".rel-traffic")).toContainText(
     "v8 · 반품 신청이 접수",
@@ -526,6 +536,21 @@ test("block a release, approve a fresh drill and restore synthetic routing", asy
   await expect(page.locator(".rel-traffic")).toContainText("v7 · 반품 기한");
   await page.getByRole("button", { name: /변경 이력/ }).click();
   await expect(page.locator(".rel-log li")).toHaveCount(4);
+  await verify.click();
+  await page.getByRole("button", { name: "승인 검토" }).click();
+  await page.getByRole("button", { name: "수동 검토 유지 승인" }).click();
+  await page.getByRole("button", { name: "5% 전환 검토" }).click();
+  await page.getByRole("button", { name: "5% 전환 실행" }).click();
+  await panel.getByLabel("관측 조건").selectOption("critical");
+  await panel.getByRole("button", { name: "접수 누락 주입" }).click();
+  await expect(hero).toContainText("자동 복구 · 접수 누락 감지");
+  await page.getByRole("button", { name: "demo-5" }).click();
+  await expect(page.locator(".rel-traffic")).toContainText("v7 · 반품 기한");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
 });
 
 test("audit distinguishes wrong blocks, missed writes and missing references", async ({
