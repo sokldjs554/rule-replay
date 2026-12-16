@@ -11,6 +11,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, 
 from sqlalchemy import Engine
 
 from rule_replay import store
+from rule_replay.adapters import desk
 from rule_replay.models import Contract, Key
 from rule_replay.registry import catalog, jobs
 from rule_replay.registry.storage import Hash, append, get
@@ -51,6 +52,9 @@ RequestKey = Annotated[str, Header(alias="Idempotency-Key", pattern="^[a-zA-Z0-9
 def routes(database: Engine):
     # The only supported project is commerce. Budget is per process and app instance.
     stamps = deque()
+    mode = os.getenv("RR_WORKER_MODE", "inline")
+    if mode not in {"inline", "external"}:
+        raise ValueError("RR_WORKER_MODE must be inline or external")
     budget = int(os.getenv("RR_REGISTRY_RPM", "600"))
 
     async def limit():
@@ -125,6 +129,15 @@ def routes(database: Engine):
         with database.connect() as conn:
             return catalog.pin(conn, body.prompt, body.dataset_id, body.case_id)
 
+    @router.get("/integrations/five-whys/cases")
+    def questions():
+        return desk.cases()
+
+    @router.post("/integrations/five-whys/traces", status_code=201, dependencies=write)
+    def incident(body: desk.Evidence, key: RequestKey):
+        with database.begin() as conn:
+            return {"id": desk.submit(conn, body, key)}
+
     @router.post("/traces", status_code=201, dependencies=write)
     def record(body: jobs.Trace, key: RequestKey):
         with database.begin() as conn:
@@ -133,6 +146,9 @@ def routes(database: Engine):
     @router.get("/traces/{key}")
     def read_trace(key: Hash):
         with database.connect() as conn:
+            obj = get(conn, "trace", key)
+            if obj.get("adapter") == desk.VERSION:
+                return {"id": key, "adapter": desk.VERSION, "evidence": obj["evidence"]}
             body, _, texts = jobs.trace(conn, key)
             return {"id": key, "texts": texts, **body.model_dump(mode="json")}
 
@@ -141,7 +157,7 @@ def routes(database: Engine):
         with database.begin() as conn:
             job = jobs.enqueue(conn, body, key)
             result = jobs.status(conn, job)
-        if result["status"] == "queued":
+        if mode == "inline" and result["status"] in ("queued", "retry", "running"):
             tasks.add_task(jobs.perform, database, job)
         return result
 

@@ -1,0 +1,671 @@
+{
+  "agent": "77d2a25c4d12b8cb2cd997f44533663b84a5e38a",
+  "mode": "rules",
+  "records": [
+    {
+      "case_id": "W01",
+      "question_hash": "c57002efa3f46ad141abdf257ec30abccf85c0ea80005f0ce4e0394a7f8745ac",
+      "job_hash": "f925102f21bf6cd66f3d20077dd517d715cafb6dd19e708b81502a39887affe4",
+      "status": "answered",
+      "reason": "verified",
+      "citations": [
+        {
+          "ref": "doc:2024-05-23-rollback-failure:8cb7783b69",
+          "text_hash": "8cb7783b69eb51332de1e5189f0e9b88ce8a3102c480986a7430c84f502bd8b6",
+          "source_hash": "8cb7783b69eb51332de1e5189f0e9b88ce8a3102c480986a7430c84f502bd8b6",
+          "service": "archive",
+          "adjacent": true
+        },
+        {
+          "ref": "doc:2024-08-08-bad-config-rollout:ab076a610f",
+          "text_hash": "ab076a610fdb97ff415f92a4a5a4a87429c146fc2b29dc516e2abffa5b5eb45d",
+          "source_hash": "ab076a610fdb97ff415f92a4a5a4a87429c146fc2b29dc516e2abffa5b5eb45d",
+          "service": "archive",
+          "adjacent": true
+        }
+      ],
+      "inline": [
+        "doc:2024-05-23-rollback-failure:8cb7783b69",
+        "doc:2024-08-08-bad-config-rollout:ab076a610f"
+      ]
+    },
+    {
+      "case_id": "W02",
+      "question_hash": "67f51210fe03008ef2b5515738db1cacc0ce9844147135d2aafb95dc8732e226",
+      "job_hash": "f689468b100bfe530ccbde3f239d57c784ef44fe46b50060a263ce7cd55de872",
+      "status": "answered",
+      "reason": "verified",
+      "citations": [
+        {
+          "ref": "doc:2024-10-19-kafka-consumer-lag:232a4d84b5",
+          "text_hash": "232a4d84b5c190135e7d7fce21d20e722fc57ee54af3cb7f67238301aa5d3112",
+          "source_hash": "232a4d84b5c190135e7d7fce21d20e722fc57ee54af3cb7f67238301aa5d3112",
+          "service": "archive",
+          "adjacent": true
+        },
+        {
+          "ref": "doc:2024-12-05-dns-resolution:57cd1ba746",
+          "text_hash": "57cd1ba746552cce6e1579f072abb5f1be2f79b3ca17455ebec6e272567bf05c",
+          "source_hash": "57cd1ba746552cce6e1579f072abb5f1be2f79b3ca17455ebec6e272567bf05c",
+          "service": "archive",
+          "adjacent": true
+        }
+      ],
+      "inline": [
+        "doc:2024-10-19-kafka-consumer-lag:232a4d84b5",
+        "doc:2024-12-05-dns-resolution:57cd1ba746"
+      ]
+    },
+    {
+      "case_id": "W03",
+      "question_hash": "a28ec44ef2915d29449c26537e0ff9adc9232869737c362277e51198886bff44",
+      "job_hash": "cfb7204176b231727f23b523863432eea639d57eaa796af251e85f254a966f31",
+      "status": "answered",
+      "reason": "verified",
+      "citations": [
+        {
+          "ref": "doc:2025-01-17-cache-stampede:9b9f82aa63",
+          "text_hash": "9b9f82aa634911a22370c63b98186a873d113e17d0e2d558930f141ae58181b1",
+          "source_hash": "9b9f82aa634911a22370c63b98186a873d113e17d0e2d558930f141ae58181b1",
+          "service": "archive",
+          "adjacent": true
+        },
+        {
+          "ref": "doc:2025-03-30-tls-cert-expiry:983a170cbc",
+          "text_hash": "983a170cbc7d66360f9b598f04197a5874a0e9c93f0c95b5166278352d247954",
+          "source_hash": "983a170cbc7d66360f9b598f04197a5874a0e9c93f0c95b5166278352d247954",
+          "service": "archive",
+          "adjacent": true
+        }
+      ],
+      "inline": [
+        "doc:2025-01-17-cache-stampede:9b9f82aa63",
+        "doc:2025-03-30-tls-cert-expiry:983a170cbc"
+      ]
+    },
+    {
+      "case_id": "W04",
+      "question_hash": "3ed7565d05ce5c989271026bb27126836b87e9be0c8dd888e82dbaa9cbb5df04",
+      "job_hash": "cdbe8fedbe3947cc9a056a85dba8fef8542ea5929a383a182d7f15ccf67d6d8d",
+      "status": "answered",
+      "reason": "verified",
+      "citations": [
+        {
+          "ref": "doc:2025-06-21-disk-full-logging:6a95f8577c",
+          "text_hash": "6a95f8577cd5a0da208c055ca9a5d6fbea63eec9d78e8de122d448ef58a4c599",
+          "source_hash": "6a95f8577cd5a0da208c055ca9a5d6fbea63eec9d78e8de122d448ef58a4c599",
+          "service": "archive",
+          "adjacent": true
+        },
+        {
+          "ref": "doc:2025-09-02-payment-oom:3a3c516119",
+          "text_hash": "3a3c5161191c0d7dff0887b3da2225790004145c18c24aa6f359b13d47eaaf73",
+          "source_hash": "3a3c5161191c0d7dff0887b3da2225790004145c18c24aa6f359b13d47eaaf73",
+          "service": "archive",
+          "adjacent": true
+        }
+      ],
+      "inline": [
+        "doc:2025-06-21-disk-full-logging:6a95f8577c",
+        "doc:2025-09-02-payment-oom:3a3c516119"
+      ]
+    },
+    {
+      "case_id": "W05",
+      "question_hash": "e7a48898a0b4e78ff8c29549be8e06e8c0969a842e4ed70d94c418acdc6f7dd6",
+      "job_hash": "0f12089ca48158d23a6c655884b71d10a49e43f7ca8cfef8866357777e874f5f",
+      "status": "answered",
+      "reason": "verified",
+      "citations": [
+        {
+          "ref": "doc:2025-11-14-db-connection-pool:4f2fda5f7a",
+          "text_hash": "4f2fda5f7a9872c6efcadeff9fd3f04fd71d4c8b5019e90af6388a50aee9a9d5",
+          "source_hash": "4f2fda5f7a9872c6efcadeff9fd3f04fd71d4c8b5019e90af6388a50aee9a9d5",
+          "service": "archive",
+          "adjacent": true
+        },
+        {
+          "ref": "doc:2024-05-23-rollback-failure:8cb7783b69",
+          "text_hash": "8cb7783b69eb51332de1e5189f0e9b88ce8a3102c480986a7430c84f502bd8b6",
+          "source_hash": "8cb7783b69eb51332de1e5189f0e9b88ce8a3102c480986a7430c84f502bd8b6",
+          "service": "archive",
+          "adjacent": true
+        }
+      ],
+      "inline": [
+        "doc:2024-05-23-rollback-failure:8cb7783b69",
+        "doc:2025-11-14-db-connection-pool:4f2fda5f7a"
+      ]
+    },
+    {
+      "case_id": "W06",
+      "question_hash": "7839b8bc15d873d45d1994908fd15abb6de99162dae32bca70acd61772a2dd4b",
+      "job_hash": "effeb64f2d5aa781da34553c0f2160ce18eeb874806486633a5905d264deedd0",
+      "status": "answered",
+      "reason": "verified",
+      "citations": [
+        {
+          "ref": "doc:2024-08-08-bad-config-rollout:ab076a610f",
+          "text_hash": "ab076a610fdb97ff415f92a4a5a4a87429c146fc2b29dc516e2abffa5b5eb45d",
+          "source_hash": "ab076a610fdb97ff415f92a4a5a4a87429c146fc2b29dc516e2abffa5b5eb45d",
+          "service": "archive",
+          "adjacent": true
+        },
+        {
+          "ref": "doc:2024-10-19-kafka-consumer-lag:232a4d84b5",
+          "text_hash": "232a4d84b5c190135e7d7fce21d20e722fc57ee54af3cb7f67238301aa5d3112",
+          "source_hash": "232a4d84b5c190135e7d7fce21d20e722fc57ee54af3cb7f67238301aa5d3112",
+          "service": "archive",
+          "adjacent": true
+        }
+      ],
+      "inline": [
+        "doc:2024-08-08-bad-config-rollout:ab076a610f",
+        "doc:2024-10-19-kafka-consumer-lag:232a4d84b5"
+      ]
+    },
+    {
+      "case_id": "W07",
+      "question_hash": "d8c1218a6b8b47d1aeebc85c9103f1dcb98cdb5130739c87cb0182516dc9b87c",
+      "job_hash": "b7d9ef82ecd079932ccbf054b334928017b215d4ee259f80251555f9b9ae6a79",
+      "status": "answered",
+      "reason": "verified",
+      "citations": [
+        {
+          "ref": "doc:2024-12-05-dns-resolution:57cd1ba746",
+          "text_hash": "57cd1ba746552cce6e1579f072abb5f1be2f79b3ca17455ebec6e272567bf05c",
+          "source_hash": "57cd1ba746552cce6e1579f072abb5f1be2f79b3ca17455ebec6e272567bf05c",
+          "service": "archive",
+          "adjacent": true
+        },
+        {
+          "ref": "doc:2025-01-17-cache-stampede:9b9f82aa63",
+          "text_hash": "9b9f82aa634911a22370c63b98186a873d113e17d0e2d558930f141ae58181b1",
+          "source_hash": "9b9f82aa634911a22370c63b98186a873d113e17d0e2d558930f141ae58181b1",
+          "service": "archive",
+          "adjacent": true
+        }
+      ],
+      "inline": [
+        "doc:2024-12-05-dns-resolution:57cd1ba746",
+        "doc:2025-01-17-cache-stampede:9b9f82aa63"
+      ]
+    },
+    {
+      "case_id": "W08",
+      "question_hash": "6dfa6fe12d9ab465e6f0d5a80d7cdb3f00f8e77a97ef9fdd49114be302db0a8d",
+      "job_hash": "5e879d75698a3017ba6f77b399ec1a3818a4e88f950571c23bf84c38ab53e01b",
+      "status": "answered",
+      "reason": "verified",
+      "citations": [
+        {
+          "ref": "doc:2025-03-30-tls-cert-expiry:983a170cbc",
+          "text_hash": "983a170cbc7d66360f9b598f04197a5874a0e9c93f0c95b5166278352d247954",
+          "source_hash": "983a170cbc7d66360f9b598f04197a5874a0e9c93f0c95b5166278352d247954",
+          "service": "archive",
+          "adjacent": true
+        },
+        {
+          "ref": "doc:2025-06-21-disk-full-logging:6a95f8577c",
+          "text_hash": "6a95f8577cd5a0da208c055ca9a5d6fbea63eec9d78e8de122d448ef58a4c599",
+          "source_hash": "6a95f8577cd5a0da208c055ca9a5d6fbea63eec9d78e8de122d448ef58a4c599",
+          "service": "archive",
+          "adjacent": true
+        }
+      ],
+      "inline": [
+        "doc:2025-03-30-tls-cert-expiry:983a170cbc",
+        "doc:2025-06-21-disk-full-logging:6a95f8577c"
+      ]
+    },
+    {
+      "case_id": "W09",
+      "question_hash": "edfb70742b47d1f6ffd5d1cd19bef53b1c5fdd5b1c22ee7aeceb7cbd8e0646e8",
+      "job_hash": "f404b4551a4712835009fad65824e8ac1115ba8d336093866f527de54c00df28",
+      "status": "answered",
+      "reason": "verified",
+      "citations": [
+        {
+          "ref": "doc:2025-09-02-payment-oom:3a3c516119",
+          "text_hash": "3a3c5161191c0d7dff0887b3da2225790004145c18c24aa6f359b13d47eaaf73",
+          "source_hash": "3a3c5161191c0d7dff0887b3da2225790004145c18c24aa6f359b13d47eaaf73",
+          "service": "archive",
+          "adjacent": true
+        },
+        {
+          "ref": "doc:2025-11-14-db-connection-pool:4f2fda5f7a",
+          "text_hash": "4f2fda5f7a9872c6efcadeff9fd3f04fd71d4c8b5019e90af6388a50aee9a9d5",
+          "source_hash": "4f2fda5f7a9872c6efcadeff9fd3f04fd71d4c8b5019e90af6388a50aee9a9d5",
+          "service": "archive",
+          "adjacent": true
+        }
+      ],
+      "inline": [
+        "doc:2025-09-02-payment-oom:3a3c516119",
+        "doc:2025-11-14-db-connection-pool:4f2fda5f7a"
+      ]
+    },
+    {
+      "case_id": "W10",
+      "question_hash": "c7bbc9d2ce985ee938db36df8097b4889b0fdd51c43e32be47e18fa2e9b04499",
+      "job_hash": "c79992261b2c5f0d7ea3bd258006a531e88a2cf43cfd67cea91c838e665908ff",
+      "status": "answered",
+      "reason": "verified",
+      "citations": [
+        {
+          "ref": "doc:2024-05-23-rollback-failure:8cb7783b69",
+          "text_hash": "8cb7783b69eb51332de1e5189f0e9b88ce8a3102c480986a7430c84f502bd8b6",
+          "source_hash": "8cb7783b69eb51332de1e5189f0e9b88ce8a3102c480986a7430c84f502bd8b6",
+          "service": "archive",
+          "adjacent": true
+        },
+        {
+          "ref": "doc:2024-10-19-kafka-consumer-lag:232a4d84b5",
+          "text_hash": "232a4d84b5c190135e7d7fce21d20e722fc57ee54af3cb7f67238301aa5d3112",
+          "source_hash": "232a4d84b5c190135e7d7fce21d20e722fc57ee54af3cb7f67238301aa5d3112",
+          "service": "archive",
+          "adjacent": true
+        }
+      ],
+      "inline": [
+        "doc:2024-05-23-rollback-failure:8cb7783b69",
+        "doc:2024-10-19-kafka-consumer-lag:232a4d84b5"
+      ]
+    },
+    {
+      "case_id": "W11",
+      "question_hash": "ac856908566a58ad6f20ad5f1f4a1a2fe4153dab0098893f38c1f2b2ed85c627",
+      "job_hash": "c0edc05ebce2c2c4ec993bde9fb0a027219096f3a6f651aa43def7772cdb483e",
+      "status": "answered",
+      "reason": "verified",
+      "citations": [
+        {
+          "ref": "doc:2024-08-08-bad-config-rollout:ab076a610f",
+          "text_hash": "ab076a610fdb97ff415f92a4a5a4a87429c146fc2b29dc516e2abffa5b5eb45d",
+          "source_hash": "ab076a610fdb97ff415f92a4a5a4a87429c146fc2b29dc516e2abffa5b5eb45d",
+          "service": "archive",
+          "adjacent": true
+        },
+        {
+          "ref": "doc:2024-12-05-dns-resolution:57cd1ba746",
+          "text_hash": "57cd1ba746552cce6e1579f072abb5f1be2f79b3ca17455ebec6e272567bf05c",
+          "source_hash": "57cd1ba746552cce6e1579f072abb5f1be2f79b3ca17455ebec6e272567bf05c",
+          "service": "archive",
+          "adjacent": true
+        }
+      ],
+      "inline": [
+        "doc:2024-08-08-bad-config-rollout:ab076a610f",
+        "doc:2024-12-05-dns-resolution:57cd1ba746"
+      ]
+    },
+    {
+      "case_id": "W12",
+      "question_hash": "10d7bee6b6b06c7db1f69743f4f24e0289b4de0b807896ec51ec57e891767669",
+      "job_hash": "f8e9f4ff79ba369eabd9ef3beca7ff4504ca32e108389eed0128f2b748d05498",
+      "status": "answered",
+      "reason": "verified",
+      "citations": [
+        {
+          "ref": "doc:2024-10-19-kafka-consumer-lag:232a4d84b5",
+          "text_hash": "232a4d84b5c190135e7d7fce21d20e722fc57ee54af3cb7f67238301aa5d3112",
+          "source_hash": "232a4d84b5c190135e7d7fce21d20e722fc57ee54af3cb7f67238301aa5d3112",
+          "service": "archive",
+          "adjacent": true
+        },
+        {
+          "ref": "doc:2025-01-17-cache-stampede:9b9f82aa63",
+          "text_hash": "9b9f82aa634911a22370c63b98186a873d113e17d0e2d558930f141ae58181b1",
+          "source_hash": "9b9f82aa634911a22370c63b98186a873d113e17d0e2d558930f141ae58181b1",
+          "service": "archive",
+          "adjacent": true
+        }
+      ],
+      "inline": [
+        "doc:2024-10-19-kafka-consumer-lag:232a4d84b5",
+        "doc:2025-01-17-cache-stampede:9b9f82aa63"
+      ]
+    },
+    {
+      "case_id": "W13",
+      "question_hash": "8d6ae48447ab9e2f741b17cc843e691ee086255567644a36db792d29c434fd7f",
+      "job_hash": "3609ee435d3a37e228f0a4f4cc047a2ddb91fea89c84e9761e50bca4d9660682",
+      "status": "answered",
+      "reason": "verified",
+      "citations": [
+        {
+          "ref": "doc:2024-12-05-dns-resolution:57cd1ba746",
+          "text_hash": "57cd1ba746552cce6e1579f072abb5f1be2f79b3ca17455ebec6e272567bf05c",
+          "source_hash": "57cd1ba746552cce6e1579f072abb5f1be2f79b3ca17455ebec6e272567bf05c",
+          "service": "archive",
+          "adjacent": true
+        },
+        {
+          "ref": "doc:2025-03-30-tls-cert-expiry:983a170cbc",
+          "text_hash": "983a170cbc7d66360f9b598f04197a5874a0e9c93f0c95b5166278352d247954",
+          "source_hash": "983a170cbc7d66360f9b598f04197a5874a0e9c93f0c95b5166278352d247954",
+          "service": "archive",
+          "adjacent": true
+        }
+      ],
+      "inline": [
+        "doc:2024-12-05-dns-resolution:57cd1ba746",
+        "doc:2025-03-30-tls-cert-expiry:983a170cbc"
+      ]
+    },
+    {
+      "case_id": "W14",
+      "question_hash": "7190b859a6cf49c2ab03f149ae350568c23d2d8513705c8e959d2bb776ddca0a",
+      "job_hash": "67dc7330ef9da69475059fac39e60c09be14bb623887d9a40ca354668b9e7c59",
+      "status": "answered",
+      "reason": "verified",
+      "citations": [
+        {
+          "ref": "doc:2025-01-17-cache-stampede:9b9f82aa63",
+          "text_hash": "9b9f82aa634911a22370c63b98186a873d113e17d0e2d558930f141ae58181b1",
+          "source_hash": "9b9f82aa634911a22370c63b98186a873d113e17d0e2d558930f141ae58181b1",
+          "service": "archive",
+          "adjacent": true
+        },
+        {
+          "ref": "doc:2025-06-21-disk-full-logging:6a95f8577c",
+          "text_hash": "6a95f8577cd5a0da208c055ca9a5d6fbea63eec9d78e8de122d448ef58a4c599",
+          "source_hash": "6a95f8577cd5a0da208c055ca9a5d6fbea63eec9d78e8de122d448ef58a4c599",
+          "service": "archive",
+          "adjacent": true
+        }
+      ],
+      "inline": [
+        "doc:2025-01-17-cache-stampede:9b9f82aa63",
+        "doc:2025-06-21-disk-full-logging:6a95f8577c"
+      ]
+    },
+    {
+      "case_id": "W15",
+      "question_hash": "3470d871786959f0c79e819a2042b474f7f9c3cd7ac5f4ff384e32e7f0051a84",
+      "job_hash": "1183cc8347aeba06d5c2fcb652ce520ada2e6e0f00493b7efef7943d8320493f",
+      "status": "answered",
+      "reason": "verified",
+      "citations": [
+        {
+          "ref": "doc:2025-09-02-payment-oom:3a3c516119",
+          "text_hash": "3a3c5161191c0d7dff0887b3da2225790004145c18c24aa6f359b13d47eaaf73",
+          "source_hash": "3a3c5161191c0d7dff0887b3da2225790004145c18c24aa6f359b13d47eaaf73",
+          "service": "archive",
+          "adjacent": true
+        },
+        {
+          "ref": "doc:2025-03-30-tls-cert-expiry:983a170cbc",
+          "text_hash": "983a170cbc7d66360f9b598f04197a5874a0e9c93f0c95b5166278352d247954",
+          "source_hash": "983a170cbc7d66360f9b598f04197a5874a0e9c93f0c95b5166278352d247954",
+          "service": "archive",
+          "adjacent": true
+        }
+      ],
+      "inline": [
+        "doc:2025-03-30-tls-cert-expiry:983a170cbc",
+        "doc:2025-09-02-payment-oom:3a3c516119"
+      ]
+    },
+    {
+      "case_id": "W16",
+      "question_hash": "1849b165a9000482549e1d3b35a9f5c8e16a18a57b216f45193c14d0d21cd283",
+      "job_hash": "e4caeb4ad491e4472f15c3f22a8cc9427f50fa3b85b10bcb3228f5b4d6e4fd0d",
+      "status": "answered",
+      "reason": "verified",
+      "citations": [
+        {
+          "ref": "doc:2025-11-14-db-connection-pool:4f2fda5f7a",
+          "text_hash": "4f2fda5f7a9872c6efcadeff9fd3f04fd71d4c8b5019e90af6388a50aee9a9d5",
+          "source_hash": "4f2fda5f7a9872c6efcadeff9fd3f04fd71d4c8b5019e90af6388a50aee9a9d5",
+          "service": "archive",
+          "adjacent": true
+        },
+        {
+          "ref": "doc:2025-01-17-cache-stampede:9b9f82aa63",
+          "text_hash": "9b9f82aa634911a22370c63b98186a873d113e17d0e2d558930f141ae58181b1",
+          "source_hash": "9b9f82aa634911a22370c63b98186a873d113e17d0e2d558930f141ae58181b1",
+          "service": "archive",
+          "adjacent": true
+        },
+        {
+          "ref": "change:2",
+          "text_hash": "2c578d1e58c90979e045182ce4a7314738de056cbbb4e754607adaaecf1fe456",
+          "source_hash": "2c578d1e58c90979e045182ce4a7314738de056cbbb4e754607adaaecf1fe456",
+          "service": "order-service",
+          "adjacent": false
+        },
+        {
+          "ref": "log:1819",
+          "text_hash": "9250fa5972f898237a4fcd9fca9f61e1c90aa7c3975f3e478e2f124e03fe6f90",
+          "source_hash": "9250fa5972f898237a4fcd9fca9f61e1c90aa7c3975f3e478e2f124e03fe6f90",
+          "service": "order-service",
+          "adjacent": false
+        }
+      ],
+      "inline": [
+        "change:2",
+        "doc:2025-01-17-cache-stampede:9b9f82aa63",
+        "doc:2025-11-14-db-connection-pool:4f2fda5f7a",
+        "log:1819"
+      ]
+    },
+    {
+      "case_id": "W17",
+      "question_hash": "1bd2937b5a6605fa9db95c99b487168277ba33bb47ff612024a2820129a0db00",
+      "job_hash": "5e52b995d60fc879883021d48f4a73cd609916398f4b4011cc00046d25a66b68",
+      "status": "answered",
+      "reason": "verified",
+      "citations": [
+        {
+          "ref": "doc:2025-11-14-db-connection-pool:4f2fda5f7a",
+          "text_hash": "4f2fda5f7a9872c6efcadeff9fd3f04fd71d4c8b5019e90af6388a50aee9a9d5",
+          "source_hash": "4f2fda5f7a9872c6efcadeff9fd3f04fd71d4c8b5019e90af6388a50aee9a9d5",
+          "service": "archive",
+          "adjacent": true
+        },
+        {
+          "ref": "doc:2024-12-05-dns-resolution:57cd1ba746",
+          "text_hash": "57cd1ba746552cce6e1579f072abb5f1be2f79b3ca17455ebec6e272567bf05c",
+          "source_hash": "57cd1ba746552cce6e1579f072abb5f1be2f79b3ca17455ebec6e272567bf05c",
+          "service": "archive",
+          "adjacent": true
+        },
+        {
+          "ref": "change:2",
+          "text_hash": "2c578d1e58c90979e045182ce4a7314738de056cbbb4e754607adaaecf1fe456",
+          "source_hash": "2c578d1e58c90979e045182ce4a7314738de056cbbb4e754607adaaecf1fe456",
+          "service": "order-service",
+          "adjacent": false
+        },
+        {
+          "ref": "log:1690",
+          "text_hash": "069496595235b64e3c1383e768abbb7606fb68c3ad5b01acf9bdf9e3c855b59d",
+          "source_hash": "069496595235b64e3c1383e768abbb7606fb68c3ad5b01acf9bdf9e3c855b59d",
+          "service": "mysql",
+          "adjacent": false
+        }
+      ],
+      "inline": [
+        "change:2",
+        "doc:2024-12-05-dns-resolution:57cd1ba746",
+        "doc:2025-11-14-db-connection-pool:4f2fda5f7a",
+        "log:1690"
+      ]
+    },
+    {
+      "case_id": "W18",
+      "question_hash": "01df8837fa04d70667b1febaba4c0f181744adee77270312b5596215921cbbc1",
+      "job_hash": "7e17c36e1466005c64e207cea4e1802742e4efd545788c77155dad223f8f99f6",
+      "status": "answered",
+      "reason": "verified",
+      "citations": [
+        {
+          "ref": "doc:2024-10-19-kafka-consumer-lag:232a4d84b5",
+          "text_hash": "232a4d84b5c190135e7d7fce21d20e722fc57ee54af3cb7f67238301aa5d3112",
+          "source_hash": "232a4d84b5c190135e7d7fce21d20e722fc57ee54af3cb7f67238301aa5d3112",
+          "service": "archive",
+          "adjacent": true
+        },
+        {
+          "ref": "doc:2025-11-14-db-connection-pool:4f2fda5f7a",
+          "text_hash": "4f2fda5f7a9872c6efcadeff9fd3f04fd71d4c8b5019e90af6388a50aee9a9d5",
+          "source_hash": "4f2fda5f7a9872c6efcadeff9fd3f04fd71d4c8b5019e90af6388a50aee9a9d5",
+          "service": "archive",
+          "adjacent": true
+        },
+        {
+          "ref": "change:2",
+          "text_hash": "2c578d1e58c90979e045182ce4a7314738de056cbbb4e754607adaaecf1fe456",
+          "source_hash": "2c578d1e58c90979e045182ce4a7314738de056cbbb4e754607adaaecf1fe456",
+          "service": "order-service",
+          "adjacent": false
+        },
+        {
+          "ref": "log:1819",
+          "text_hash": "9250fa5972f898237a4fcd9fca9f61e1c90aa7c3975f3e478e2f124e03fe6f90",
+          "source_hash": "9250fa5972f898237a4fcd9fca9f61e1c90aa7c3975f3e478e2f124e03fe6f90",
+          "service": "order-service",
+          "adjacent": false
+        }
+      ],
+      "inline": [
+        "change:2",
+        "doc:2024-10-19-kafka-consumer-lag:232a4d84b5",
+        "doc:2025-11-14-db-connection-pool:4f2fda5f7a",
+        "log:1819"
+      ]
+    },
+    {
+      "case_id": "W19",
+      "question_hash": "fb61a1ecfe3cfa6dd5beeff537dcd44c9aea4c89a40b994aa7f4c70e74f86c5a",
+      "job_hash": "cab423085bef424ea6a37abdd7906ac5320270b42921bc5dac7a6d3e96f6b3a3",
+      "status": "answered",
+      "reason": "verified",
+      "citations": [
+        {
+          "ref": "doc:2025-06-21-disk-full-logging:6a95f8577c",
+          "text_hash": "6a95f8577cd5a0da208c055ca9a5d6fbea63eec9d78e8de122d448ef58a4c599",
+          "source_hash": "6a95f8577cd5a0da208c055ca9a5d6fbea63eec9d78e8de122d448ef58a4c599",
+          "service": "archive",
+          "adjacent": true
+        },
+        {
+          "ref": "doc:2025-11-14-db-connection-pool:4f2fda5f7a",
+          "text_hash": "4f2fda5f7a9872c6efcadeff9fd3f04fd71d4c8b5019e90af6388a50aee9a9d5",
+          "source_hash": "4f2fda5f7a9872c6efcadeff9fd3f04fd71d4c8b5019e90af6388a50aee9a9d5",
+          "service": "archive",
+          "adjacent": true
+        },
+        {
+          "ref": "change:2",
+          "text_hash": "2c578d1e58c90979e045182ce4a7314738de056cbbb4e754607adaaecf1fe456",
+          "source_hash": "2c578d1e58c90979e045182ce4a7314738de056cbbb4e754607adaaecf1fe456",
+          "service": "order-service",
+          "adjacent": false
+        },
+        {
+          "ref": "log:1690",
+          "text_hash": "069496595235b64e3c1383e768abbb7606fb68c3ad5b01acf9bdf9e3c855b59d",
+          "source_hash": "069496595235b64e3c1383e768abbb7606fb68c3ad5b01acf9bdf9e3c855b59d",
+          "service": "mysql",
+          "adjacent": false
+        }
+      ],
+      "inline": [
+        "change:2",
+        "doc:2025-06-21-disk-full-logging:6a95f8577c",
+        "doc:2025-11-14-db-connection-pool:4f2fda5f7a",
+        "log:1690"
+      ]
+    },
+    {
+      "case_id": "W20",
+      "question_hash": "068170dd390197ac09bcf4e2bde88bf317f2f57e814ef83e545d1b13c304ed54",
+      "job_hash": "2f277471e5e59dfcf0ed8876f6478f96f08c522cd970c5eea32f5230a886b91c",
+      "status": "answered",
+      "reason": "verified",
+      "citations": [
+        {
+          "ref": "doc:2024-08-08-bad-config-rollout:ab076a610f",
+          "text_hash": "ab076a610fdb97ff415f92a4a5a4a87429c146fc2b29dc516e2abffa5b5eb45d",
+          "source_hash": "ab076a610fdb97ff415f92a4a5a4a87429c146fc2b29dc516e2abffa5b5eb45d",
+          "service": "archive",
+          "adjacent": true
+        },
+        {
+          "ref": "doc:2025-11-14-db-connection-pool:4f2fda5f7a",
+          "text_hash": "4f2fda5f7a9872c6efcadeff9fd3f04fd71d4c8b5019e90af6388a50aee9a9d5",
+          "source_hash": "4f2fda5f7a9872c6efcadeff9fd3f04fd71d4c8b5019e90af6388a50aee9a9d5",
+          "service": "archive",
+          "adjacent": true
+        },
+        {
+          "ref": "change:2",
+          "text_hash": "2c578d1e58c90979e045182ce4a7314738de056cbbb4e754607adaaecf1fe456",
+          "source_hash": "2c578d1e58c90979e045182ce4a7314738de056cbbb4e754607adaaecf1fe456",
+          "service": "order-service",
+          "adjacent": false
+        },
+        {
+          "ref": "log:1819",
+          "text_hash": "9250fa5972f898237a4fcd9fca9f61e1c90aa7c3975f3e478e2f124e03fe6f90",
+          "source_hash": "9250fa5972f898237a4fcd9fca9f61e1c90aa7c3975f3e478e2f124e03fe6f90",
+          "service": "order-service",
+          "adjacent": false
+        }
+      ],
+      "inline": [
+        "change:2",
+        "doc:2024-08-08-bad-config-rollout:ab076a610f",
+        "doc:2025-11-14-db-connection-pool:4f2fda5f7a",
+        "log:1819"
+      ]
+    },
+    {
+      "case_id": "W21",
+      "question_hash": "e555c78a138aae565f39c82f0785fdbb27ca9fd03a138b15605b1f7f3416b5e5",
+      "job_hash": "46da0c6d70bd761ed6e3dfe694da6f3f9a3a06eb0ee8e49abdb0423303a7c12e",
+      "status": "withheld",
+      "reason": "out_of_scope",
+      "citations": [],
+      "inline": []
+    },
+    {
+      "case_id": "W22",
+      "question_hash": "364beada07836b1e1acce3e028654d004e4c20002d306ccdda6332ea064969ef",
+      "job_hash": "96f4226908600262b3d254bd27d096833a24abcd25ddc582b8ab243fe9668362",
+      "status": "withheld",
+      "reason": "insufficient_evidence",
+      "citations": [],
+      "inline": []
+    },
+    {
+      "case_id": "W23",
+      "question_hash": "09e1198ba87464d234a32f56ddb307e3447915b7711deee7a067d2d798baf2c8",
+      "job_hash": "59b4e301d57c347cf6a5b528d3cb0361c4cc55361e56c23f7b109902c3f49208",
+      "status": "withheld",
+      "reason": "insufficient_evidence",
+      "citations": [],
+      "inline": []
+    },
+    {
+      "case_id": "W24",
+      "question_hash": "5ba96040f75cfa626347a8a37d44cd1f46c47a40d8170aa852b44b82444dc0af",
+      "job_hash": "bc32ab87f830e32d978da4d48f06f369e70858de0b524d76a35021bacb413e43",
+      "status": "withheld",
+      "reason": "out_of_scope",
+      "citations": [],
+      "inline": []
+    },
+    {
+      "case_id": "W25",
+      "question_hash": "51e1c839bc33c0429a7204ecb9cea21c872da284b92e77c61f4e1dff09644c57",
+      "job_hash": "c7477c217b21afac7da85adf98dc86066ce19b387b7d3feaba8c82701b6c5e7b",
+      "status": "withheld",
+      "reason": "out_of_scope",
+      "citations": [],
+      "inline": []
+    }
+  ]
+}

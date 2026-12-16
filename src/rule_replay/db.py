@@ -155,3 +155,14 @@ registry_events = scoped(
     C("created_ns", sa.BigInteger, nullable=False),
     FK(["project_id", "object_id"], ["registry_objects.project_id", "registry_objects.id"]),
 )
+
+evaluation_queue = scoped(
+    "evaluation_queue",
+    C("job_id", sha, primary_key=True),
+    C("state", key, nullable=False),
+    C("attempt", sa.Integer, nullable=False),
+    C("due", sa.BigInteger, nullable=False),
+    C("error", key),
+    FK(["project_id", "job_id"], ["registry_objects.project_id", "registry_objects.id"]),
+    sa.Index("ix_evaluation_ready", "project_id", "state", "due"),
+)

@@ -125,6 +125,16 @@ class Client:
                 error.code, error.headers.get("X-Request-Id"), error.headers.get("Retry-After")
             ) from None
 
+    def desk_cases(self):
+        return self._request("/integrations/five-whys/cases")
+
+    def submit_desk(self, case, record, *, key=None):
+        from .desk import compact
+
+        return self._request(
+            "/integrations/five-whys/traces", compact(case, record), key=key or uuid4().hex
+        )["id"]
+
     def registry(self):
         return self._request("/registry")
 

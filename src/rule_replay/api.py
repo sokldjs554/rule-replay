@@ -52,6 +52,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             "aliases",
             "datasets",
             "traces",
+            "integrations",
             "evaluations",
         ):
             return JSONResponse(

@@ -1,0 +1,218 @@
+{
+  "status": "draft",
+  "revision": "w1",
+  "split": "dev",
+  "documents": {
+    "2024-05-23-rollback-failure": "8cb7783b69eb51332de1e5189f0e9b88ce8a3102c480986a7430c84f502bd8b6",
+    "2024-08-08-bad-config-rollout": "ab076a610fdb97ff415f92a4a5a4a87429c146fc2b29dc516e2abffa5b5eb45d",
+    "2024-10-19-kafka-consumer-lag": "232a4d84b5c190135e7d7fce21d20e722fc57ee54af3cb7f67238301aa5d3112",
+    "2024-12-05-dns-resolution": "57cd1ba746552cce6e1579f072abb5f1be2f79b3ca17455ebec6e272567bf05c",
+    "2025-01-17-cache-stampede": "9b9f82aa634911a22370c63b98186a873d113e17d0e2d558930f141ae58181b1",
+    "2025-03-30-tls-cert-expiry": "983a170cbc7d66360f9b598f04197a5874a0e9c93f0c95b5166278352d247954",
+    "2025-06-21-disk-full-logging": "6a95f8577cd5a0da208c055ca9a5d6fbea63eec9d78e8de122d448ef58a4c599",
+    "2025-09-02-payment-oom": "3a3c5161191c0d7dff0887b3da2225790004145c18c24aa6f359b13d47eaaf73",
+    "2025-11-14-db-connection-pool": "4f2fda5f7a9872c6efcadeff9fd3f04fd71d4c8b5019e90af6388a50aee9a9d5"
+  },
+  "labels": {
+    "W01": {
+      "reason": "verified",
+      "documents": [
+        "2024-05-23-rollback-failure",
+        "2024-08-08-bad-config-rollout"
+      ],
+      "service": null
+    },
+    "W02": {
+      "reason": "verified",
+      "documents": [
+        "2024-10-19-kafka-consumer-lag",
+        "2024-12-05-dns-resolution"
+      ],
+      "service": null
+    },
+    "W03": {
+      "reason": "verified",
+      "documents": [
+        "2025-01-17-cache-stampede",
+        "2025-03-30-tls-cert-expiry"
+      ],
+      "service": null
+    },
+    "W04": {
+      "reason": "verified",
+      "documents": [
+        "2025-06-21-disk-full-logging",
+        "2025-09-02-payment-oom"
+      ],
+      "service": null
+    },
+    "W05": {
+      "reason": "verified",
+      "documents": [
+        "2025-11-14-db-connection-pool",
+        "2024-05-23-rollback-failure"
+      ],
+      "service": null
+    },
+    "W06": {
+      "reason": "verified",
+      "documents": [
+        "2024-08-08-bad-config-rollout",
+        "2024-10-19-kafka-consumer-lag"
+      ],
+      "service": null
+    },
+    "W07": {
+      "reason": "verified",
+      "documents": [
+        "2024-12-05-dns-resolution",
+        "2025-01-17-cache-stampede"
+      ],
+      "service": null
+    },
+    "W08": {
+      "reason": "verified",
+      "documents": [
+        "2025-03-30-tls-cert-expiry",
+        "2025-06-21-disk-full-logging"
+      ],
+      "service": null
+    },
+    "W09": {
+      "reason": "verified",
+      "documents": [
+        "2025-09-02-payment-oom",
+        "2025-11-14-db-connection-pool"
+      ],
+      "service": null
+    },
+    "W10": {
+      "reason": "verified",
+      "documents": [
+        "2024-05-23-rollback-failure",
+        "2024-10-19-kafka-consumer-lag"
+      ],
+      "service": null
+    },
+    "W11": {
+      "reason": "verified",
+      "documents": [
+        "2024-08-08-bad-config-rollout",
+        "2024-12-05-dns-resolution"
+      ],
+      "service": null
+    },
+    "W12": {
+      "reason": "verified",
+      "documents": [
+        "2024-10-19-kafka-consumer-lag",
+        "2025-01-17-cache-stampede"
+      ],
+      "service": null
+    },
+    "W13": {
+      "reason": "verified",
+      "documents": [
+        "2024-12-05-dns-resolution",
+        "2025-03-30-tls-cert-expiry"
+      ],
+      "service": null
+    },
+    "W14": {
+      "reason": "verified",
+      "documents": [
+        "2025-01-17-cache-stampede",
+        "2025-06-21-disk-full-logging"
+      ],
+      "service": null
+    },
+    "W15": {
+      "reason": "verified",
+      "documents": [
+        "2025-09-02-payment-oom",
+        "2025-03-30-tls-cert-expiry"
+      ],
+      "service": null
+    },
+    "W16": {
+      "reason": "verified",
+      "documents": [
+        "2025-11-14-db-connection-pool",
+        "2025-01-17-cache-stampede"
+      ],
+      "service": "order-service"
+    },
+    "W17": {
+      "reason": "verified",
+      "documents": [
+        "2025-11-14-db-connection-pool",
+        "2024-12-05-dns-resolution"
+      ],
+      "service": "mysql"
+    },
+    "W18": {
+      "reason": "verified",
+      "documents": [
+        "2024-10-19-kafka-consumer-lag",
+        "2025-11-14-db-connection-pool"
+      ],
+      "service": "order-service"
+    },
+    "W19": {
+      "reason": "verified",
+      "documents": [
+        "2025-06-21-disk-full-logging",
+        "2025-11-14-db-connection-pool"
+      ],
+      "service": "mysql"
+    },
+    "W20": {
+      "reason": "verified",
+      "documents": [
+        "2024-08-08-bad-config-rollout",
+        "2025-11-14-db-connection-pool"
+      ],
+      "service": "order-service"
+    },
+    "W21": {
+      "reason": "out_of_scope",
+      "documents": [],
+      "service": null
+    },
+    "W22": {
+      "reason": "insufficient_evidence",
+      "documents": [],
+      "service": null
+    },
+    "W23": {
+      "reason": "insufficient_evidence",
+      "documents": [],
+      "service": null
+    },
+    "W24": {
+      "reason": "out_of_scope",
+      "documents": [],
+      "service": null
+    },
+    "W25": {
+      "reason": "out_of_scope",
+      "documents": [],
+      "service": null
+    }
+  },
+  "events": {
+    "change:2": {
+      "service": "order-service",
+      "hash": "2c578d1e58c90979e045182ce4a7314738de056cbbb4e754607adaaecf1fe456"
+    },
+    "log:1819": {
+      "service": "order-service",
+      "hash": "9250fa5972f898237a4fcd9fca9f61e1c90aa7c3975f3e478e2f124e03fe6f90"
+    },
+    "log:1690": {
+      "service": "mysql",
+      "hash": "069496595235b64e3c1383e768abbb7606fb68c3ad5b01acf9bdf9e3c855b59d"
+    }
+  },
+  "questions_hash": "560b0467b1ac414a9196bc4148008a52bdc80653bb9e05d2af2ae922feab83e1"
+}

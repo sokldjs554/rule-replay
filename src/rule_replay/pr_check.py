@@ -1,0 +1,93 @@
+"""Run the development policy and evidence contracts in a fresh local database."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+
+from rule_replay import db, store
+from rule_replay.adapters import desk
+from rule_replay.audit.report import run
+from rule_replay.compare.replay import execute
+from rule_replay.compare.sandbox import SimulationRequest
+from rule_replay.registry.storage import get
+from rule_replay.release.evidence import inspect
+
+# The transition order must go to review. Never treat this as deployment approval.
+CHANGE = {"R08", "R10", "R14"}
+PRESERVE = {"R00", "R05", "R07", "R15", "F48", "F49", "F72"}
+
+
+def checks(conn, fault="none"):
+    labels = store.workspace(conn).oracle.labels
+    if {c.case_id for c in labels} != CHANGE | PRESERVE | {"T01"}:
+        raise ValueError("Review the return coverage contract")
+    for label in labels:
+        case = label.case_id
+        request = SimulationRequest(case_id=case, fault=fault if case == "R10" else "none")
+        replay = execute(conn, request)
+        evidence = inspect(replay)
+        expected = (
+            "review" if case == "T01" else "intended_change" if case in CHANGE else "preserved"
+        )
+        observed = replay.evaluation.verdict.kind
+        ok = observed == expected and not evidence.violations and not evidence.unknown
+        if case == "T01":
+            ok = ok and label.new == "검토" and replay.record.after.trace.observed.effects == ()
+        yield case, expected, observed, replay.id[:12], ok
+    audit = run(conn)
+    counts = audit.counts["rr"]
+    yield (
+        "audit",
+        "7 correct, 1 abstained, 1 unverified",
+        ", ".join(f"{counts.get(key, 0)} {key}" for key in ("correct", "abstained", "unverified")),
+        audit.reference_digest[:12],
+        counts == {"correct": 7, "abstained": 1, "unverified": 1},
+    )
+    raw = json.loads(store.data_file("whys_evidence"))
+    records = [desk.Evidence.model_validate(r) for r in raw["records"]]
+    ids = {r.case_id for r in records}
+    if raw["mode"] != "rules" or raw["agent"] != "77d2a25c4d12b8cb2cd997f44533663b84a5e38a":
+        raise ValueError("Unexpected Five Whys source")
+    if len({r.job_hash for r in records}) != 25:
+        raise ValueError("Duplicate external job")
+    if len(ids) != 25 or len(records) != 25 or ids != {x["id"] for x in desk.cases()}:
+        raise ValueError("Missing or duplicate investigation")
+    for item in records:
+        trace = desk.submit(conn, item, item.case_id)
+        evaluation = desk.evaluate(get(conn, "trace", trace))
+        actual = evaluation["verdict"]["kind"]
+        yield item.case_id, "matched", actual, trace[:12], actual == "matched"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--fault", choices=["none", "missing", "reject"], default="none")
+    args = parser.parse_args()
+    engine = db.make_engine("sqlite://")
+    db.metadata.create_all(engine)
+    with engine.begin() as conn:
+        store.seed(conn)
+        rows = list(checks(conn, args.fault))
+    failures = [row[0] for row in rows if not row[-1]]
+    lines = [
+        "## Rule Replay · development checks",
+        "",
+        "Synthetic returns and recorded Five Whys evidence. Human release approval is separate.",
+        "",
+        "| Case | Expected | Observed | Evidence | Result |",
+        "|---|---|---|---|---|",
+    ]
+    for case, expected, actual, ref, ok in rows:
+        lines.append(f"| {case} | {expected} | {actual} | {ref} | {'pass' if ok else 'FAIL'} |")
+    lines.append(f"\n{len(rows) - len(failures)} of {len(rows)} checks passed.")
+    summary = "\n".join(lines) + "\n"
+    print(summary, end="")
+    if path := os.getenv("GITHUB_STEP_SUMMARY"):
+        with Path(path).open("a", encoding="utf8") as stream:
+            stream.write(summary)
+    return int(bool(failures))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

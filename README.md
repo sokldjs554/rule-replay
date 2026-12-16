@@ -159,6 +159,22 @@ uv run --no-project --with ./sdk python sdk/example.py
 
 [예제](sdk/example.py)는 버전을 등록하고 개발용 데이터 사용을 확인한 뒤 두 가지 관측 형식을 제출한다. `effects`는 관측한 쓰기 목록을 받고 `ledger`는 접수 및 환불 건수를 받는다. 두 형식 모두 호출 횟수와 관측한 저장 결과를 분리한다. [설치와 오류 처리](sdk/README.md)를 참고한다.
 
+## 정책 회귀 검사와 병합 조건
+
+저장소 루트에서 실행하면 메모리 DB에서 반품 11건을 재실행하고 감사 집계 1건과 Five Whys 기록 25건을 대조한다. 검사 단위는 총 37개다. GitHub Actions의 `policy-evaluation` 작업에서 사례별 기대 판정과 관측 판정, 근거 식별자를 볼 수 있다.
+
+```sh
+uv run --frozen python -m rule_replay.pr_check
+# R10에서 승인 후 접수를 누락하면 종료 코드 1을 반환한다.
+uv run --frozen python -m rule_replay.pr_check --fault missing
+```
+
+[main 필수 검사 설정 예시](.github/main-policy.ruleset.json)는 저장소 관리자가 별도로 적용해야 한다. 적용하면 최신 main을 포함한 커밋의 GitHub Actions 검사 성공을 요구하며 직접 푸시도 제한될 수 있다. 적용 여부는 GitHub의 Settings → Rules → Rulesets에서 확인한다. 이 검사는 개발용 회귀를 찾는다. 배포에는 검토와 별도의 배포 검증이 필요하다.
+
+## Five Whys Agent 실시간 연동
+
+[격리 실행과 검수 방법](sdk/README.md#five-whys-agent)을 따라 외부 에이전트에 25개 질문을 보낸다. SDK는 답변의 인용과 도구 반환값에서 대조에 필요한 식별자와 해시를 추출한다. Rule Replay의 워커는 고정한 사고 보고서와 시나리오에 맞춰 채점한다. CI에서는 외부 에이전트를 다시 실행하지 않고 저장된 증거를 검사한다.
+
 ## 외부 실행 기록 검증
 
 앱과 별도로 GitHub CLI로 BatonDesk와 Five Whys Agent의 공개 실행 기록을 읽는다. GitHub CLI 인증이 설정된 환경에서 실행한다. 각 파일의 SHA-256을 확인한 후 실행 짝과 인용 근거를 대조한다. 원문은 메모리에서만 처리하고 커밋과 집계만 출력한다. 외부 코드 실행, 모델 호출, 저장소 쓰기는 없다.
