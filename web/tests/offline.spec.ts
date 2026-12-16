@@ -12,6 +12,18 @@ async function save(page: Page, id: string, name: string, root: string) {
   await file.saveAs(join(root, name));
 }
 
+async function openForm(page: Page, root: string, name: string) {
+  const file = join(root, name);
+  // Managed Chromium disallows file: URLs. CI uses the local extracted HTML directly.
+  if (process.env.RR_MOCK_OFFLINE_ORIGIN) {
+    const url = "http://offline.test/" + name;
+    await page.route(url, (route) =>
+      route.fulfill({ path: file, contentType: "text/html" }),
+    );
+    await page.goto(url);
+  } else await page.goto(pathToFileURL(file).href);
+}
+
 test("complete two isolated offline ballots, restore progress and reconcile", async ({
   page,
 }, info) => {
@@ -34,15 +46,7 @@ test("complete two isolated offline ballots, restore progress and reconcile", as
   page.on("dialog", (dialog) => dialog.accept());
   for (const seat of ["A", "B"]) {
     const name = "Rule-Replay-" + seat + ".html";
-    const file = join(root, name);
-    // Managed Chromium disallows file: URLs. CI uses the local extracted HTML directly.
-    if (process.env.RR_MOCK_OFFLINE_ORIGIN) {
-      const url = "http://offline.test/" + name;
-      await page.route(url, (route) =>
-        route.fulfill({ path: file, contentType: "text/html" }),
-      );
-      await page.goto(url);
-    } else await page.goto(pathToFileURL(file).href);
+    await openForm(page, root, name);
     await expect(page.locator("#seat")).toHaveText("검토자 " + seat);
     await expect(page.locator("#count")).toHaveText("0 / 40건 완료");
     await expect(page.locator("#export")).toBeDisabled();
@@ -61,7 +65,10 @@ test("complete two isolated offline ballots, restore progress and reconcile", as
     }
     await page.getByText("승인", { exact: true }).first().click();
     await page.getByText("검토", { exact: true }).last().click();
-    await page.getByText("다른 사례", { exact: true }).click();
+    await page
+      .locator("#similarity")
+      .getByText("별개 요청", { exact: true })
+      .click();
     await page.locator("#basis").fill("짧음");
     await expect(page.locator("#next")).toBeDisabled();
     await page.locator("#basis").fill("합성 입력을 검증합니다.");
@@ -97,4 +104,95 @@ test("complete two isolated offline ballots, restore progress and reconcile", as
   run("validate");
   expect(errors).toEqual([]);
   expect(remote).toEqual([]);
+});
+
+test("clarify relationships and adjudicate only disputed policies", async ({
+  page,
+}, info) => {
+  const root = info.outputPath("follow-up");
+  mkdirSync(root, { recursive: true });
+  const run = (cmd: string) =>
+    execFileSync(
+      "uv",
+      ["run", "--frozen", "python", "tests/offline_demo.py", root, cmd],
+      { cwd: ".." },
+    );
+  run("extra");
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("dialog", (dialog) => dialog.accept());
+  await openForm(page, root, "Rule-Replay-Compare-A.html");
+  await expect(page.locator("#policyForm")).toBeHidden();
+  await expect(page.locator("#pairs article")).toHaveCount(3);
+  await expect(page.locator("input:checked")).toHaveCount(0);
+  await expect(page.locator("#steps button")).toHaveText(["2", "5", "11"]);
+  await expect(page.locator("#instructions")).toContainText(
+    "판단 보류도 유효한 응답",
+  );
+  await page.locator("#examples>summary").click();
+  await page.locator("#examples details summary").last().click();
+  await expect(page.locator("#examples details p").last()).toBeVisible();
+  await page.locator("#examples>summary").click();
+  const widthOk = () =>
+    page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  expect(await widthOk()).toBe(true);
+  if (process.env.RR_CAPTURE)
+    await page.screenshot({
+      path: join(
+        process.env.RR_CAPTURE,
+        "compare-" + info.project.name + ".png",
+      ),
+      fullPage: true,
+    });
+  const row = page.locator("#pairs article");
+  await row.nth(0).getByText("판단 보류", { exact: true }).click();
+  await page.locator("#jump").click();
+  await expect(row.nth(1)).toBeFocused();
+  await row.nth(1).getByText("별개 요청", { exact: true }).click();
+  await row.nth(2).getByText("별개 요청", { exact: true }).click();
+  await expect(page.locator("#export")).toBeDisabled();
+  await page
+    .locator("#reason")
+    .fill("질문에서 주문을 식별할 수 있는지 확인했습니다.");
+  await page.locator("#confirm").check();
+  await expect(page.locator("#export")).toBeEnabled();
+  await save(page, "backup", "progress-clarify-a.json", root);
+  await page.locator("#clear").click();
+  await page
+    .locator("#file")
+    .setInputFiles(join(root, "progress-clarify-a.json"));
+  await expect(page.locator("#count")).toHaveText("3 / 3건 완료");
+  await expect(page.locator("#confirm")).not.toBeChecked();
+  await page.locator("#confirm").check();
+  await save(page, "finishDownload", "clarify-a.json", root);
+  await openForm(page, root, "Rule-Replay-Arbiter.html");
+  await page
+    .locator("#file")
+    .setInputFiles(join(root, "progress-clarify-a.json"));
+  await expect(page.locator("#status")).toContainText("같은 회차");
+  await expect(page.locator("#steps button")).toHaveText(["2", "10"]);
+  await expect(page.locator("#elapsed")).toContainText("일 경과");
+  await expect(page.locator("input:checked")).toHaveCount(0);
+  expect(await widthOk()).toBe(true);
+  for (const key of ["new", "old"]) {
+    await expect(page.locator("#votes fieldset:visible")).toHaveCount(1);
+    await expect(
+      page.locator("#votes fieldset:visible input").first(),
+    ).toHaveAttribute("name", key);
+    await page
+      .locator("#votes fieldset:visible")
+      .getByText("검토", { exact: true })
+      .click();
+    await page
+      .locator("#similarity")
+      .getByText("별개 요청", { exact: true })
+      .click();
+    await page.locator("#basis").fill("합성 사례의 기한을 확인했습니다.");
+    await page.locator("#next").click();
+  }
+  await expect(page.locator("#export")).toBeDisabled();
+  await page.locator("#confirm").check();
+  await save(page, "finishDownload", "decisions.json", root);
+  run("check-extra");
+  expect(errors).toEqual([]);
 });

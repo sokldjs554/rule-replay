@@ -41,7 +41,8 @@ def test_only_blank_forms_are_published(engine, tmp_path, registered):
         assert payload["seat"] == seat and payload["draft"] == key
         assert [x["id"] for x in payload["cases"]] == [row.case.id for row in data.inputs]
         assert all(
-            set(x) == {"id", "title", "question", "times", "neighbor"} for x in payload["cases"]
+            set(x) == {"id", "title", "question", "times", "neighbor", "comparison_dates"}
+            for x in payload["cases"]
         )
         assert len(payload["policies"]) == 2
 

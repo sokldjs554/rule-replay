@@ -34,3 +34,10 @@ progress-[ab].json
 /a.json
 /b.json
 /arbiter.json
+Rule-Replay-Compare-[AB].zip
+Rule-Replay-Compare-[AB].html
+Rule-Replay-Arbiter.zip
+Rule-Replay-Arbiter.html
+clarify-[ab].json
+decisions.json
+progress-*.json
