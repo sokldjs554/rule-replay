@@ -25,3 +25,5 @@ test-results/
 .cache/rule-replay-models/
 
 .cache/whys-review/
+
+.cache/holdouts/

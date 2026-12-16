@@ -304,3 +304,100 @@
   color: var(--muted);
   font-size: 0.9rem;
 }
+.rel-lock {
+  margin-top: 14px;
+  color: #4b5871;
+  font-size: 0.86rem;
+}
+.rel-lock summary,
+.rel-monitor summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.rel-lock label {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+}
+.rel-lock input {
+  min-width: 0;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  padding: 10px;
+}
+.rel-monitor {
+  border: 1px solid var(--edge);
+  background: white;
+  border-radius: 14px;
+  margin: 18px 0;
+  padding: 20px;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.rel-monitor header,
+.rel-stats {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rel-monitor header b {
+  font-size: 1.04rem;
+}
+.rel-monitor small,
+.rel-monitor details {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.rel-monitor details {
+  margin-top: 10px;
+}
+.rel-monitor p,
+.rel-monitor .rel-controls {
+  margin: 12px 0;
+}
+.rel-monitor .rel-controls :disabled {
+  opacity: 0.54;
+}
+.rel-counters {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 14px 0;
+}
+.rel-counters div {
+  border-radius: 9px;
+  background: #f4f6fc;
+  padding: 12px;
+  color: #525f79;
+  font-size: 0.83rem;
+}
+.rel-counters strong {
+  display: block;
+  font-size: 1.18rem;
+  color: #223558;
+  margin-top: 6px;
+}
+.rel-stats {
+  font-size: 0.85rem;
+  color: #3d4fa2;
+}
+@media (max-width: 560px) {
+  .rel-monitor {
+    padding: 14px;
+  }
+  .rel-counters {
+    gap: 5px;
+  }
+  .rel-counters div {
+    padding: 8px;
+    font-size: 0.77rem;
+  }
+  .rel-counters strong {
+    font-size: 0.99rem;
+  }
+  .rel-counters small {
+    font-size: 0.75rem;
+    display: block;
+  }
+}

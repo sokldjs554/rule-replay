@@ -12,6 +12,8 @@ from rule_replay.compare.sandbox import Fault
 from rule_replay.experiments.report import recorded_report
 from rule_replay.models import Contract
 from rule_replay.policy.document import digest
+from rule_replay.registry import splits
+from rule_replay.registry.storage import events, get
 from rule_replay.release.gate import Check, Reason
 from rule_replay.reviews.rounds import release_check
 
@@ -35,8 +37,12 @@ class Evidence(Contract):
     review_id: str | None
     review_confirmed: bool
     review_digest: str | None
+    holdout_id: str | None = None
+    holdout_passed: bool | None = None
 
     def check(self, reason: Reason) -> Check:
+        if reason == "known_critical" and self.holdout_passed is False:
+            return "violation"
         if any(reason in f.violations for f in self.findings):
             return "violation"
         if not self.complete or any(reason in f.unknown for f in self.findings):
@@ -88,7 +94,12 @@ def build_identity() -> tuple[str | None, str]:
     return commit, digest(contents)
 
 
-def collect(conn: Connection, ids: tuple[str, ...], review_id: str | None = None) -> Evidence:
+def collect(
+    conn: Connection,
+    ids: tuple[str, ...],
+    review_id: str | None = None,
+    holdout_id: str | None = None,
+) -> Evidence:
     ws = store.workspace(conn)
     confirmed, review_digest = release_check(conn, ws, review_id)
     report = recorded_report()
@@ -119,6 +130,24 @@ def collect(conn: Connection, ids: tuple[str, ...], review_id: str | None = None
         comparison.families == len(expected) == 11
         and {case.id for case in report.cases} == expected
     )
+    passed = None
+    if holdout_id:
+        snapshot = get(conn, "holdout", holdout_id)
+        log = events(conn, "holdout/" + snapshot["draft"])
+        reservations = events(conn, splits.STREAM)
+        passed = bool(
+            log
+            and log[0].object_id == holdout_id
+            and any(e.object_id == snapshot["reservation"] for e in reservations)
+            and snapshot["policy"] == [ws.comparison.before.digest, ws.comparison.after.digest]
+            and snapshot["code"] == source
+            and snapshot["commit"] == commit
+            and snapshot["calibration"]["passed"] == snapshot["calibration"]["total"] == 15
+            and snapshot.get("locked", {}).get("passed") == 25
+            and snapshot["locked"]["total"] == 25
+            and splits.inspect(conn)[0]["clear"]
+        )
+
     bundle = digest(
         {
             "commit": commit,
@@ -127,12 +156,15 @@ def collect(conn: Connection, ids: tuple[str, ...], review_id: str | None = None
             "capture": report.capture.digest,
             "policy": ws.comparison.after.digest,
             "ids": ids,
-            "scope": "sandbox-v2",
+            "scope": "sandbox-v3",
+            "holdout": [holdout_id, passed],
             "review": review_digest,
             "review_confirmed": confirmed,
         }
     )
     return Evidence(
+        holdout_id=holdout_id,
+        holdout_passed=passed,
         bundle=bundle,
         commit=commit,
         capture=report.capture.digest,
