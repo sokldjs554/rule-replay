@@ -22,3 +22,49 @@ uv run --no-project --with ./sdk python sdk/example.py
 ## 접근 범위
 
 기본값은 로컬 commerce 샌드박스다. 새 판본·추적·평가 API에서 RR_READ_TOKEN, RR_EVALUATE_TOKEN, RR_APPROVE_TOKEN 중 하나라도 서버 환경에 지정하면 해당 API는 Bearer 인증을 요구한다. 읽기는 모든 등록 토큰에 허용하며, 등록·추적·평가는 EVALUATE, 데이터 사용 확인·중지·제외는 APPROVE가 필요하다. 이 설정은 기존 샌드박스 화면의 사용자 인증을 제공하지 않는다. 웹의 버전 관리 화면과 기본 예제는 토큰을 사용하지 않는 로컬 시연용이다. 기본 요청 한도는 서버 프로세스당 분당 600회이고 RR_REGISTRY_RPM으로 조정한다.
+
+## Five Whys Agent
+
+Linux에서 Git과 uv를 준비하고 저장소 루트에서 터미널 네 개로 실행한다. API와 워커는 같은 경로의 SQLite 파일 또는 같은 DATABASE_URL을 사용한다.
+
+```sh
+# 1. 평가 API
+uv sync --frozen
+make init
+RR_WORKER_MODE=external make api
+
+# 2. 평가 워커
+uv run --frozen python -m rule_replay.worker
+
+# 3. 별도 임시 폴더에 고정 커밋을 받고 8811번 포트에서 시작
+sh scripts/five-whys.sh
+
+# 4. 세 프로세스가 모두 시작된 후 실행
+uv run --no-project --with ./sdk python sdk/five_whys.py
+```
+
+시작 스크립트는 임시 폴더 경로를 출력한다. 그 안에 공개 소스 사본, 전용 Python 3.12 환경, 외부 에이전트의 합성 실험 DB가 남는다. 서비스 실행 시 기존 환경 변수와 API 키를 넘기지 않는다. SDK는 루프백의 Desk에 rules 엔진만 요청한다. 429 응답을 받으면 대기하고, 접수가 확인된 작업의 결과가 준비 중이면 다시 조회한다. 응답을 잃어 접수를 확인할 수 없는 POST는 자동으로 다시 보내지 않는다.
+
+`client.desk_cases()`로 질문을 받고 `Desk().investigate(question)`로 실행한다. `client.submit_desk(case, record, key=...)`는 답변과 도구 출력 원문을 보내지 않는다. 이후 공통 evaluate, wait, findings API를 사용한다. Rule Replay URL은 RULE_REPLAY_URL로, 에이전트 포트는 FIVE_WHYS_PORT로 바꿀 수 있다. 인증 사용 시 RR_EVALUATE_TOKEN은 평가 API로만 보낸다.
+
+### 워커 운영
+
+- 기본 inline 모드에서는 서버가 요청 후 한 번 채점한다. 지연 재시도나 서버 재시작 후의 자동 복구에는 위의 워커를 실행한다. `--once`는 처리 가능한 작업을 한 건까지 시도하고 종료한다.
+- 워커는 외부 에이전트를 재호출하지 않고 저장된 증거만 평가한다. 일시적 오류는 1초, 2초 후 재시도한다. 최초 시도를 포함해 최대 세 번이다. 작업 처리 권한은 30초 동안 유효하며, 만료된 워커의 결과는 저장하지 않는다.
+- GET /v1/evaluations/{id}에서 status, attempt, retry_at(UTC Unix 초), error를 확인한다. 완료 후 /findings에서 matched, mismatch, unverified와 세부 사유를 확인한다. completed는 채점이 끝났다는 뜻이다.
+
+### 독립 검수
+
+```sh
+uv run --frozen python -m rule_replay.adapters.desk_review export .cache/whys-review
+# 서로 다른 검토자가 A.json과 B.json의 labels를 각각 작성한 뒤 실행한다.
+uv run --frozen python -m rule_replay.adapters.desk_review compare .cache/whys-review
+```
+
+새 디렉터리에만 생성한다. 각 검토자에게 한 파일씩 전달한다. 질문과 보고서 목록을 보고 labels의 null을 다음 양식으로 바꾼다. 예시는 형식만 보여 준다.
+
+```json
+{"reason":"verified","documents":["보고서 ID 1","보고서 ID 2"],"service":null}
+```
+
+답변 가능한 비교는 서로 다른 보고서 두 개를 지정한다. 현재 장애 로그까지 필요하면 service는 order-service 또는 mysql이다. 증거 부족은 insufficient_evidence, 범위 밖은 out_of_scope를 사용한다. 두 보류 유형 모두 documents는 빈 배열, service는 null이다. 검토자 간 불일치와 두 사람 모두 초안과 다른 사례를 분리해 출력한다. 누락, 입력 변조, 판본 차이 또는 조정 대상이 있으면 비정상 종료한다. 모든 의견이 일치해도 자동으로 초안을 승인하지 않는다. 도구는 실제 검토자의 신원을 인증하지 않는다.

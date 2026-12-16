@@ -23,3 +23,5 @@ test-results/
 
 .cache/rule-replay-e5/
 .cache/rule-replay-models/
+
+.cache/whys-review/

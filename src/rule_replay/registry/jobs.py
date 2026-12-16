@@ -5,11 +5,14 @@ from typing import Annotated, Literal, Self
 from fastapi import HTTPException
 from pydantic import Field, StrictInt, model_validator
 from sqlalchemy import Engine
+from sqlalchemy.exc import OperationalError
 
 from rule_replay import db, store
+from rule_replay.adapters import desk
 from rule_replay.compare.state import Snapshot, compare_state
 from rule_replay.models import Contract, Key, Outcome
 from rule_replay.policy.document import digest
+from rule_replay.registry import queue
 from rule_replay.registry.catalog import dataset_status, pin, render
 from rule_replay.registry.storage import Hash, checked, get, put
 from rule_replay.verdict.evaluate import evaluate
@@ -117,12 +120,18 @@ def score(body: Trace, ds):
 
 
 def enqueue(conn, job: Job, key: str):
-    body, _, _ = trace(conn, job.trace_id)
-    if dataset_status(conn, body.dataset_id)["status"] != "approved":
-        raise HTTPException(409, "사용 중지된 데이터 판본입니다.")
-    return put(
-        conn, "job", {"trace_id": job.trace_id, "grader": "returns-verdict-v1"}, request_key=key
-    )
+    record = get(conn, "trace", job.trace_id)
+    grader = record.get("adapter")
+    if grader != desk.VERSION:
+        body, _, _ = trace(conn, job.trace_id)
+        if dataset_status(conn, body.dataset_id)["status"] != "approved":
+            raise HTTPException(409, "사용 중지된 데이터 판본입니다.")
+        grader = "returns-verdict-v1"
+    job_id = put(conn, "job", {"trace_id": job.trace_id, "grader": grader}, request_key=key)
+
+    if not lookup(conn, job_id):
+        queue.schedule(conn, job_id)
+    return job_id
 
 
 def lookup(conn, key):
@@ -134,35 +143,50 @@ def lookup(conn, key):
     return checked(row) if row else None
 
 
-def perform(database: Engine, key: str):
-    # Deterministic CPU-only work. Concurrent attempts converge on one append-only result.
+def compute(conn, key):
+    job = get(conn, "job", key)
+    if job["grader"] == desk.VERSION:
+        return {
+            "status": "completed",
+            "evaluation": desk.evaluate(get(conn, "trace", job["trace_id"])),
+        }
+    body, ds, _ = trace(conn, job["trace_id"])
+    if dataset_status(conn, body.dataset_id)["status"] != "approved":
+        return {"status": "failed", "error": "dataset_retired"}
+    if any(span.status == "error" for span in body.spans):
+        return {"status": "failed", "error": "incomplete_trace"}
+    evaluation = score(body, ds)
+    if evaluation["version"] != job["grader"]:
+        raise ValueError("Mismatched grader")
+    return {"status": "completed", "evaluation": evaluation}
+
+
+def perform(database: Engine, key: str | None = None):
     with database.begin() as conn:
-        if lookup(conn, key):
-            return
-        job = get(conn, "job", key)
-        try:
-            body, ds, _ = trace(conn, job["trace_id"])
-            if dataset_status(conn, body.dataset_id)["status"] != "approved":
-                result = {"status": "failed", "error": "dataset_retired"}
-            elif any(span.status == "error" for span in body.spans):
-                result = {"status": "failed", "error": "incomplete_trace"}
-            else:
-                evaluation = score(body, ds)
-                if evaluation["version"] != job["grader"]:
-                    raise ValueError("Mismatched grader")
-                result = {"status": "completed", "evaluation": evaluation}
-        except (ValueError, HTTPException):
-            result = {"status": "failed", "error": "invalid_evidence"}
-        put(conn, "result", result, request_key=key)
+        ticket = queue.claim(conn, key)
+    if not ticket:
+        return False
+    try:
+        with database.connect() as conn:
+            result = compute(conn, ticket.job_id)
+    except (TimeoutError, ConnectionError, OperationalError):
+        result = None
+    except (ValueError, HTTPException):
+        result = {"status": "failed", "error": "invalid_evidence"}
+    with database.begin() as conn:
+        return queue.finish(conn, ticket, result)
 
 
 def status(conn, key):
     job = get(conn, "job", key)
+    entry = conn.execute(store.selected(db.evaluation_queue, job_id=key)).first()
     result = lookup(conn, key)
     return {
         "id": key,
         "trace_id": job["trace_id"],
-        "status": result["status"] if result else "queued",
+        "status": result["status"] if result else (entry.state if entry else "queued"),
+        "attempt": min(entry.attempt, queue.LIMIT) if entry else 0,
+        "retry_at": entry.due if entry and entry.state == "retry" else None,
         "error": result.get("error") if result else None,
         "status_url": "/v1/evaluations/" + key,
     }

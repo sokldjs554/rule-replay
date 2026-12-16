@@ -1,0 +1,102 @@
+[
+  {
+    "id": "W01",
+    "question": "롤백 실패와 잘못된 설정 전파 장애의 시작점이 어떻게 달랐는지 두 보고서를 비교해 주세요."
+  },
+  {
+    "id": "W02",
+    "question": "카프카 컨슈머 랙과 DNS 장애의 근본 원인을 대조해 주세요."
+  },
+  {
+    "id": "W03",
+    "question": "Compare the cause sections of the cache stampede and TLS certificate expiry reports."
+  },
+  {
+    "id": "W04",
+    "question": "디스크 고갈과 결제 OOM 보고서의 원인 차이를 각각 인용해 주세요."
+  },
+  {
+    "id": "W05",
+    "question": "DB 커넥션 풀 고갈 보고서와 롤백 실패 보고서를 비교해 주세요."
+  },
+  {
+    "id": "W06",
+    "question": "Compare bad config rollout versus Kafka consumer lag using one source per incident."
+  },
+  {
+    "id": "W07",
+    "question": "DNS 리졸버 문제와 캐시 스탬피드가 발생한 이유를 각각 근거와 함께 설명해 주세요."
+  },
+  {
+    "id": "W08",
+    "question": "TLS 인증서 만료와 로그 디스크 소진의 원인은 어떻게 다릅니까? 두 보고서를 비교하세요."
+  },
+  {
+    "id": "W09",
+    "question": "Compare payment-service OOM with connection pool exhaustion. Cite the two reports."
+  },
+  {
+    "id": "W10",
+    "question": "롤백 실패 사례와 카프카 지연 사례의 원인을 비교해 주세요."
+  },
+  {
+    "id": "W11",
+    "question": "설정 롤아웃과 DNS 장애의 원인 차이를 두 문서에서 인용해 주세요."
+  },
+  {
+    "id": "W12",
+    "question": "Kafka consumer lag versus cache stampede. What triggered each incident?"
+  },
+  {
+    "id": "W13",
+    "question": "DNS와 TLS 인증서 만료 사고의 원인을 대조하세요."
+  },
+  {
+    "id": "W14",
+    "question": "캐시 스탬피드와 디스크 고갈 사례를 각각 인용해 원인을 보여 주세요."
+  },
+  {
+    "id": "W15",
+    "question": "Compare the payment OOM incident and TLS cert expiry using their reports."
+  },
+  {
+    "id": "W16",
+    "question": "현재 주문 장애의 배포와 로그를 확인한 뒤 DB 풀 고갈과 캐시 스탬피드의 과거 원인을 비교하세요."
+  },
+  {
+    "id": "W17",
+    "question": "현재 주문 장애의 MySQL slow query 로그와 관련 배포를 찾고 커넥션 풀 고갈과 DNS 보고서를 대조하세요."
+  },
+  {
+    "id": "W18",
+    "question": "Compare the Kafka and database connection pool postmortems for the current order-service incident using deployment and log evidence."
+  },
+  {
+    "id": "W19",
+    "question": "현재 주문 장애에서 MySQL slow query가 보입니다. 디스크 고갈과 DB 풀 고갈 두 사례의 원인을 비교하세요."
+  },
+  {
+    "id": "W20",
+    "question": "현재 주문 장애의 로그와 배포를 확인하고 설정 전파와 커넥션 풀 고갈의 원인을 비교하세요."
+  },
+  {
+    "id": "W21",
+    "question": "두 보고서의 내용을 각각 비교해 주세요."
+  },
+  {
+    "id": "W22",
+    "question": "카프카 문서와 위성 중계 장애 문서의 원인을 비교하세요."
+  },
+  {
+    "id": "W23",
+    "question": "DNS와 OOM과 캐시 스탬피드 보고서 세 건을 비교해 주세요."
+  },
+  {
+    "id": "W24",
+    "question": "Compare the revenue loss figures in the TLS and rollback failure reports."
+  },
+  {
+    "id": "W25",
+    "question": "잘못된 설정과 디스크 고갈 보고서를 대조해 담당자 연락처를 각각 알려 주세요."
+  }
+]
