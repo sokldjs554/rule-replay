@@ -27,3 +27,10 @@ test-results/
 .cache/whys-review/
 
 .cache/holdouts/
+web/.cache/holdouts/
+Rule-Replay-[AB].zip
+Rule-Replay-[AB].html
+progress-[ab].json
+/a.json
+/b.json
+/arbiter.json
