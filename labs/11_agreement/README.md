@@ -2,11 +2,11 @@
 
 두 사람이 모두 거의 모든 주문에 승인을 주는 상황에서는 관측 일치율이 높아도 우연히 일치할 가능성도 높다. 한 정책 버전의 독립 검토표 두 개를 비교해 관측 일치율과 비가중 Cohen의 κ를 구한다. 두 표가 같아도 정답이라는 보장은 없다.
 
-## 작성할 파일
+## 통합 결과
 
-- [agreement.py](agreement.py)의 measure 함수만 구현한다. 전달된 사전은 수정하지 않는다.
-- [my_checks.py](my_checks.py)에 직접 만든 검증 예시 두 개를 작성한다. 필요한 import를 추가한다.
-- [checks.py](checks.py)는 공개 검사 12개다. 제출 전에는 이 과제를 기본 CI에 포함하지 않는다.
+- [제출한 코드](https://github.com/sokldjs554/rule-replay/commit/3846de29d0ddf9c1e98781cf794d94c7c8e1bf04)의 계산 방식을 [검토 모듈](../../src/rule_replay/reviews/agreement.py)에 반영했다. [agreement.py](agreement.py)도 같은 함수를 불러온다.
+- [공개 검사 12개](test_agreement_contract.py)와 [직접 작성한 검사 2개](test_agreement_custom.py)를 기본 CI에서 실행한다. 실습 10과 함께 실행할 수 있도록 두 테스트 파일의 이름을 바꿨다.
+- [정책 검토함](../../README.md#정책-검토함)과 [비공개 검토표](../../docs/holdout.md)에서 정책별 일치도를 확인할 수 있다.
 
 ## 입력과 결과
 
@@ -35,21 +35,9 @@ assert measure(left, right) == Agreement(4, 0, 0.75, 0.375, 0.6, ("D",))
 저장소 루트에서 실행한다. DB와 모델이 필요 없다.
 
 ```sh
-git switch main
-git pull --ff-only origin main
-git switch -c practice/agreement-11
 uv sync --frozen
-uv run --frozen pytest -q labs/11_agreement/checks.py labs/11_agreement/my_checks.py
+uv run --frozen pytest -q labs/11_agreement
+uv run --frozen pytest -q tests/test_agreement.py
 ```
 
-처음에는 미구현 오류가 발생한다. 14개를 통과한 뒤 두 파일만 제출한다.
-
-```sh
-uv run --frozen ruff format labs/11_agreement
-uv run --frozen ruff check labs/11_agreement
-git add labs/11_agreement/agreement.py labs/11_agreement/my_checks.py
-git commit -m "Measure pre-adjudication reviewer agreement"
-git push -u origin HEAD
-```
-
-리뷰 후 동결 전 검수 기록에 연동한다. 개인 검토표 원문은 제출하지 않는다.
+두 번째 검사는 네 사례까지 가능한 판정과 미입력 조합 전부를 분수로 계산한 기준값과 비교한다. 개인 검토표 원문은 제출하지 않는다.

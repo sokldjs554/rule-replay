@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from rule_replay import db, store
 from rule_replay.models import Contract, Document, Key, Outcome, Scenario, Workspace
 from rule_replay.policy.document import digest
+from rule_replay.reviews.metrics import Versions, by_version
 
 Seat = Literal["a", "b", "arbiter"]
 Stage = Literal["open", "waiting", "conflict", "agreed", "resolved"]
@@ -99,6 +100,7 @@ class Item(Contract):
 
 
 class Stats(Contract):
+    by_version: Versions
     paired: int
     agreed: int
     agreement: float | None
@@ -138,7 +140,13 @@ def final(votes: dict[str, Vote]) -> Vote | None:
     return votes.get("arbiter")
 
 
-def metrics(groups: list[dict[str, Vote]]) -> Stats:
+def metrics(grouped: dict[str, dict[str, Vote]]) -> Stats:
+    def ballot(seat: Seat):
+        return {key: votes.get(seat) for key, votes in grouped.items()}
+
+    versions = by_version(grouped, ballot("a"), ballot("b"))
+    # Preserve the joint classification (old, new) for existing consumers.
+    groups = grouped.values()
     pairs = [(result(v["a"]), result(v["b"])) for v in groups if "a" in v and "b" in v]
     n = len(pairs)
     agreed = sum(a == b for a, b in pairs)
@@ -146,6 +154,7 @@ def metrics(groups: list[dict[str, Vote]]) -> Stats:
     chance = sum(left[k] * right[k] for k in left)
     labels = [v for group in groups if (v := final(group))]
     return Stats(
+        by_version=versions,
         paired=n,
         agreed=agreed,
         agreement=agreed / n if n else None,
@@ -210,7 +219,7 @@ def sheet(conn: Connection, key: str, seat: Seat) -> Sheet:
                 votes=[v for v in votes.values() if visible or v.seat == seat],
             )
         )
-    stats = metrics(list(groups.values()))
+    stats = metrics(groups)
     return Sheet(
         id=key,
         target=target,
@@ -290,7 +299,7 @@ def snapshot(conn: Connection, key: str):
         target=target,
         source=source.model_dump(mode="json"),
         labels=labels,
-        stats=metrics(list(groups.values())).model_dump(),
+        stats=metrics(groups).model_dump(mode="json"),
     )
     return {"digest": digest(body), "snapshot": body}
 

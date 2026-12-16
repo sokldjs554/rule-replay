@@ -466,6 +466,14 @@ export const auditReturns = () =>
 
 export type Seat = "a" | "b" | "arbiter";
 export type Ballot = { old: string; new: string; clause: string; note: string };
+type Agreement = {
+  paired: number;
+  missing: number;
+  observed: number | null;
+  expected: number | null;
+  kappa: number | null;
+  disputes: string[];
+};
 export type ReviewSheet = {
   id: string;
   seat: Seat;
@@ -477,6 +485,7 @@ export type ReviewSheet = {
   stats: {
     paired: number;
     agreed: number;
+    by_version: { old: Agreement; new: Agreement };
     agreement: number | null;
     kappa: number | null;
     ambiguous: number;

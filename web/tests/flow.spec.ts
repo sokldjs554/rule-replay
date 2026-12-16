@@ -619,11 +619,33 @@ test("review original sources, adjudicate a dispute and retain the original vote
   await enterVote(page, "승인", "신청일 기준으로 해석했습니다.");
   await saveVote(page);
   await expect(page.locator(".rv-decision h2")).toHaveText("조정 필요");
+  const panel = page.getByRole("region", { name: "조정 전 판정 일치도" });
+  const old = panel.getByRole("group", { name: "v7 기존 정책 일치도" });
+  const next = panel.getByRole("group", { name: "v8 후보 정책 일치도" });
+  await expect(old.locator("dd")).toHaveText(["100.0%", "100.0%", "—"]);
+  await expect(next.locator("dd")).toHaveText(["0.0%", "0.0%", "0.000"]);
+  await expect(panel).toContainText("미완료 38건");
+  const before = await panel.locator(".rv-versions").innerText();
   await role.selectOption("arbiter");
   await enterVote(page, "검토", "소급 적용 근거가 없어 담당자가 검토합니다.");
   await saveVote(page);
   await expect(page.locator(".rv-slip")).toHaveCount(3);
   await expect(page.locator(".rv-stats")).toContainText("일치율 0.0%");
+  expect(await panel.locator(".rv-versions").innerText()).toBe(before);
+  if (process.env.RR_CAPTURE)
+    await panel.screenshot({
+      path: process.env.RR_CAPTURE + "/agreement-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  await page.keyboard.press("j");
+  await expect(page.locator(".rv-paper")).toContainText("R10");
+  await panel.getByRole("button", { name: "v8 불일치 사례 T01 보기" }).click();
+  await expect(page.locator(".rv-paper")).toContainText("T01");
   const round = page.getByRole("combobox", { name: "검토 회차" });
   const id = await round.inputValue();
   await page.getByRole("button", { name: "새 회차" }).click();

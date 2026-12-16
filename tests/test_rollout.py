@@ -1,11 +1,14 @@
 """Synthetic test ballots and a controlled clock are confined to this module."""
 
+import json
+import sys
 from itertools import count
 
 import pytest
 from fastapi import HTTPException
 from test_release import URL, approve, probe, review_pair, send, start
 
+from rule_replay import db
 from rule_replay.holdout import freeze, packet
 from rule_replay.registry.storage import get
 from rule_replay.release import evidence, monitor, service
@@ -70,6 +73,70 @@ def test_blind_review_constraints(draft):
         freeze.reconcile(p, a, b, None)
     arb = freeze.Sheet(draft=a.draft, seat="arbiter", reviewer="third", votes={vote_id: vote})
     assert freeze.reconcile(p, a, b, arb)[1] == 1
+
+
+def test_agreement_preserves_dispute_after_freeze(engine, draft):
+    p, a, b = draft
+    key = next(x.case.id for x in p.inputs if x.split == "locked")
+    vote = a.votes[key]
+    b.votes[key] = vote.model_copy(update={"new": "거절" if vote.new != "거절" else "승인"})
+    before = freeze.agreement_report(p, a, b)
+    assert before["calibration"]["new"]["paired"] == 15
+    assert before["calibration"]["new"]["observed"] == 1
+    assert before["locked"]["old"]["dispute_count"] == 0
+    assert before["locked"]["new"]["dispute_count"] == 1
+    assert before["locked"]["new"]["observed"] == 24 / 25
+    assert key not in str(before)
+    arb = freeze.Sheet(draft=a.draft, seat="arbiter", reviewer="third", votes={key: vote})
+    with engine.begin() as c:
+        result = freeze.freeze(c, p, a, b, arb)
+        assert result["locked"]["passed"] == 25
+        assert result["agreement"] == get(c, "holdout", result["id"])["agreement"] == before
+
+
+def test_agreement_only_reports_incomplete_pairs_without_writes(
+    engine, draft, tmp_path, monkeypatch, capsys
+):
+    p, a, b = draft
+    calibration = next(x.case.id for x in p.inputs if x.split == "calibration")
+    locked = next(x.case.id for x in p.inputs if x.split == "locked")
+    packet.write(tmp_path / "packet.json", p.model_dump(mode="json"))
+    for sheet in (a, b):
+        data = sheet.model_dump(mode="json")
+        data["votes"][locked] = None
+        if sheet.seat == "b":
+            data["votes"][calibration] = None
+        packet.write(tmp_path / f"{sheet.seat}.json", data)
+    monkeypatch.setenv("DATABASE_URL", str(engine.url))
+    monkeypatch.setattr(freeze, "score", lambda *_: pytest.fail("preview must not run scenarios"))
+
+    def records():
+        with engine.connect() as conn:
+            return [
+                conn.execute(table.select()).all()
+                for table in (db.registry_objects, db.registry_events)
+            ]
+
+    initial = records()
+    args = ["freeze", str(tmp_path)]
+    monkeypatch.setattr(sys, "argv", [*args, "--agreement-only"])
+    assert freeze.main() == 0
+    report = json.loads(capsys.readouterr().out)["agreement"]
+    for split, n in (("calibration", 14), ("locked", 24)):
+        for version in ("old", "new"):
+            row = report[split][version]
+            assert set(row) == {
+                "paired",
+                "missing",
+                "observed",
+                "expected",
+                "kappa",
+                "dispute_count",
+            }
+            assert (row["paired"], row["missing"], row["dispute_count"]) == (n, 1, 0)
+    monkeypatch.setattr(sys, "argv", args)
+    assert freeze.main() == 2
+    assert records() == initial
 
 
 def test_draft_tamper_and_failed_calibration(engine, draft, client):

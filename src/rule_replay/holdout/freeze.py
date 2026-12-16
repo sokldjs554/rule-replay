@@ -16,6 +16,7 @@ from rule_replay.policy.document import digest
 from rule_replay.registry import splits
 from rule_replay.registry.storage import Hash, append, get, put
 from rule_replay.release.evidence import build_identity, inspect
+from rule_replay.reviews.metrics import by_version
 
 
 class Vote(Contract):
@@ -26,14 +27,23 @@ class Vote(Contract):
     basis: str = Field(min_length=5, max_length=300, pattern=r"\S")
 
 
-class Sheet(Contract):
+class Reviewer(Contract):
     draft: Hash
     seat: Literal["a", "b", "arbiter"]
     reviewer: Key
+
+
+class Sheet(Reviewer):
     votes: dict[Key, Vote]
 
 
-def reconcile(packet: Packet, a: Sheet, b: Sheet, arbiter: Sheet | None):
+class PartialSheet(Reviewer):
+    votes: dict[Key, Vote | None]
+
+
+def validate_pair(
+    packet: Packet, a: Sheet | PartialSheet, b: Sheet | PartialSheet, arbiter: Sheet | None = None
+):
     ids = {x.case.id for x in packet.inputs}
     sheets = [a, b] + ([arbiter] if arbiter else [])
     if len({x.reviewer.casefold() for x in sheets}) != len(sheets):
@@ -45,6 +55,11 @@ def reconcile(packet: Packet, a: Sheet, b: Sheet, arbiter: Sheet | None):
         raise ValueError("Incorrect draft or reviewer seat")
     if set(a.votes) != ids or set(b.votes) != ids:
         raise ValueError("Both ballots must cover the entire packet")
+    return ids
+
+
+def reconcile(packet: Packet, a: Sheet, b: Sheet, arbiter: Sheet | None):
+    ids = validate_pair(packet, a, b, arbiter)
     labels = {}
     disputes = set()
     for key in ids:
@@ -92,10 +107,30 @@ def score(case, docs, label, source):
     return {"trace": result.id, "passed": ok}
 
 
-def freeze(conn, packet: Packet, a: Sheet, b: Sheet, arbiter: Sheet | None = None):
+def check_packet(conn, packet: Packet, draft: Hash):
     source = digest(packet.model_dump(mode="json"))
-    if get(conn, "holdout-draft", a.draft)["packet"] != source:
+    if get(conn, "holdout-draft", draft)["packet"] != source:
         raise ValueError("Packet changed after screening")
+    return source
+
+
+def agreement_report(packet: Packet, a: Sheet | PartialSheet, b: Sheet | PartialSheet):
+    """Keep the two splits separate and never expose the IDs of disputed private cases."""
+    validate_pair(packet, a, b)
+    report = {}
+    for split in ("calibration", "locked"):
+        ids = [x.case.id for x in packet.inputs if x.split == split]
+        versions = by_version(ids, a.votes, b.votes)
+        summary = versions.model_dump(mode="json")
+        for row in summary.values():
+            row["dispute_count"] = len(row.pop("disputes"))
+        report[split] = summary
+    return report
+
+
+def freeze(conn, packet: Packet, a: Sheet, b: Sheet, arbiter: Sheet | None = None):
+    source = check_packet(conn, packet, a.draft)
+    agreement = agreement_report(packet, a, b)
     labels, disputes = reconcile(packet, a, b, arbiter)
     ws = store.workspace(conn)
     docs = (ws.comparison.before, ws.comparison.after)
@@ -118,6 +153,7 @@ def freeze(conn, packet: Packet, a: Sheet, b: Sheet, arbiter: Sheet | None = Non
         "ballots": [digest(x.model_dump(mode="json")) for x in (a, b, arbiter) if x],
         "labels": digest({k: v.model_dump() for k, v in labels.items()}),
         "disputes": disputes,
+        "agreement": agreement,
         "source": source,
         "commit": commit,
         "code": code,
@@ -140,6 +176,7 @@ def freeze(conn, packet: Packet, a: Sheet, b: Sheet, arbiter: Sheet | None = Non
     return {
         "id": key,
         "disputes": disputes,
+        "agreement": agreement,
         "calibration": snapshot["calibration"],
         "locked": snapshot.get("locked"),
     }
@@ -148,7 +185,13 @@ def freeze(conn, packet: Packet, a: Sheet, b: Sheet, arbiter: Sheet | None = Non
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    parser.add_argument("--adjudicated", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--adjudicated", action="store_true")
+    mode.add_argument(
+        "--agreement-only",
+        action="store_true",
+        help="Check paired votes without freezing or executing any cases",
+    )
     args = parser.parse_args()
 
     def read(name, model):
@@ -158,9 +201,15 @@ def main():
 
     try:
         with db.make_engine().begin() as conn:
+            packet = read("packet", Packet)
+            if args.agreement_only:
+                a, b = read("a", PartialSheet), read("b", PartialSheet)
+                check_packet(conn, packet, a.draft)
+                print(json.dumps({"agreement": agreement_report(packet, a, b)}, indent=2))
+                return 0
             result = freeze(
                 conn,
-                read("packet", Packet),
+                packet,
                 read("a", Sheet),
                 read("b", Sheet),
                 read("arbiter", Sheet) if args.adjudicated else None,
