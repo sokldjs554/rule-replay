@@ -192,6 +192,76 @@ function VoteForm({
   );
 }
 
+const ratio = (value: number | null) =>
+  value === null ? "—" : (value * 100).toFixed(1) + "%";
+
+function VersionAgreement({
+  sheet,
+  open,
+}: {
+  sheet: ReviewSheet;
+  open: (id: string) => void;
+}) {
+  return (
+    <div className="rv-versions">
+      {(["old", "new"] as const).map((arm) => {
+        const entry = sheet.stats.by_version[arm];
+        const version = (arm === "old" ? sheet.before : sheet.after).policy
+          .version;
+        const title = version + (arm === "old" ? " 기존 정책" : " 후보 정책");
+        return (
+          <div
+            role="group"
+            aria-label={title + " 일치도"}
+            key={arm}
+            className="rv-version"
+          >
+            <header>
+              <strong>{title}</strong>
+              <span>불일치 {entry.disputes.length}건</span>
+            </header>
+            <dl>
+              <div>
+                <dt>관측 일치율</dt>
+                <dd>{ratio(entry.observed)}</dd>
+              </div>
+              <div>
+                <dt>우연 일치율</dt>
+                <dd>{ratio(entry.expected)}</dd>
+              </div>
+              <div>
+                <dt>Cohen κ</dt>
+                <dd>{entry.kappa?.toFixed(3) ?? "—"}</dd>
+              </div>
+            </dl>
+            {entry.kappa === null && (
+              <p>
+                {entry.paired === 0
+                  ? "두 검토자가 모두 제출한 사례가 없습니다."
+                  : "우연 일치율이 100%여서 κ를 계산할 수 없습니다."}
+              </p>
+            )}
+            {entry.disputes.length > 0 && (
+              <div className="rv-disputes">
+                {entry.disputes.map((id) => (
+                  <button
+                    key={id}
+                    aria-label={version + " 불일치 사례 " + id + " 보기"}
+                    onClick={() => open(id)}
+                  >
+                    {id}
+                    <ArrowRight size={14} />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function ReviewDesk({ release }: { release: () => void }) {
   const [sheet, setSheet] = useState<ReviewSheet>(),
     [error, fail] = useState("");
@@ -432,9 +502,12 @@ export function ReviewDesk({ release }: { release: () => void }) {
           }}
         />
       </div>
-      <div className="rv-stats">
+      <div className="rv-stats" role="region" aria-label="조정 전 판정 일치도">
         <b>최초 판정 일치도</b>
-        <span>두 명 제출 {stats.paired}건</span>
+        <span>두 버전 모두 일치 {stats.agreed}건</span>
+        <span>
+          두 명 제출 {stats.paired}건 · 미완료 {stats.by_version.old.missing}건
+        </span>
         <span>
           일치율{" "}
           {stats.agreement === null
@@ -442,7 +515,28 @@ export function ReviewDesk({ release }: { release: () => void }) {
             : (stats.agreement * 100).toFixed(1) + "%"}
         </span>
         <span>Cohen κ {stats.kappa?.toFixed(3) ?? "—"}</span>
-        <span>수동 검토 {stats.ambiguous}건</span>
+        <VersionAgreement
+          sheet={sheet}
+          open={(id) => {
+            const target = sheet.items.findIndex((x) => x.case.id === id);
+            if (target < 0) return;
+            setFilter("all");
+            choose(target);
+            requestAnimationFrame(() => {
+              const row = document.getElementById("review-row-" + target);
+              row?.focus({ preventScroll: true });
+              row?.scrollIntoView({ block: "nearest" });
+              document
+                .querySelector(".rv-paper")
+                ?.scrollIntoView({ block: "nearest" });
+            });
+          }}
+        />
+        <p className="rv-explanation">
+          최초 A·B 판정만 비교합니다. 조정이 끝난 사례도 원래 불일치 목록에
+          남습니다.
+        </p>
+        <span>최종 수동 검토 {stats.ambiguous}건</span>
         {sheet.ready ? (
           <a
             href={`/v1/reviews/${sheet.id}/snapshot`}

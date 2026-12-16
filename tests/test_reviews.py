@@ -48,12 +48,15 @@ def test_round_hides_unpaired_votes_and_predictions(client):
     sheet = start(client)
     assert len(sheet["items"]) == 39 and sheet["scope"] == "sandbox-draft"
     assert len({i["case"]["family"] for i in sheet["items"]}) == 39
+    empty = dict(paired=0, missing=39, observed=None, expected=None, kappa=None, disputes=[])
+    assert sheet["stats"]["by_version"] == {"old": empty, "new": empty}
     assert not {"oracle", "labels", "trace", "predictions"} & sheet.keys()
     assert vote(client, sheet, "a").status_code == 201
     for role in ("b", "arbiter"):
         other = client.get(url(sheet) + "/seats/" + role)
         assert other.json()["items"][0]["votes"] == []
         assert "경과 조항" not in other.text
+        assert other.json()["stats"]["by_version"] == sheet["stats"]["by_version"]
     assert vote(client, sheet, "a").status_code == 409
     assert vote(client, sheet, "arbiter").status_code == 409
     assert client.get(url(sheet) + "/snapshot").status_code == 409
@@ -69,11 +72,17 @@ def test_disagreement_and_adjudication_do_not_rewrite_raw_agreement(client):
     dispute = vote(client, sheet, "b", new="승인").json()
     assert dispute["items"][0]["stage"] == "conflict"
     assert dispute["stats"]["agreement"] == 0
+    versions = dispute["stats"]["by_version"]
+    assert versions == {
+        "old": dict(paired=1, missing=38, observed=1, expected=1, kappa=None, disputes=[]),
+        "new": dict(paired=1, missing=38, observed=0, expected=0, kappa=0, disputes=["T01"]),
+    }
     blocked = release(client, sheet)
     assert approve(client, blocked).status_code == 409
     judged = vote(client, sheet, "arbiter").json()
     assert judged["items"][0]["stage"] == "resolved"
     assert judged["stats"]["agreement"] == 0
+    assert judged["stats"]["by_version"] == versions
     assert judged["stats"]["ambiguous"] == 1
     assert vote(client, sheet, "arbiter").status_code == 409
     assert approve(client, blocked).status_code == 409
@@ -152,6 +161,10 @@ def test_full_draft_export_is_separate_from_oracle(client, engine):
     assert exported == client.get(url(sheet) + "/snapshot").json()
     assert exported["digest"] == digest(exported["snapshot"])
     assert exported["snapshot"]["stats"]["kappa"] == 1
+    versions = exported["snapshot"]["stats"]["by_version"]
+    assert versions["old"]["paired"] == 39 and versions["old"]["kappa"] is None
+    assert versions["new"]["missing"] == 0 and versions["new"]["kappa"] == 1
+    assert versions == client.get(url(sheet) + "/seats/a").json()["stats"]["by_version"]
     assert exported["snapshot"]["status"] == "sandbox-draft"
     assert len(exported["snapshot"]["labels"]) == 39
     assert before == client.get("/v1/workspace").json()["oracle"]
