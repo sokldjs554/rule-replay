@@ -97,11 +97,16 @@ def generate(seed: int) -> list[Item]:
     return result
 
 
-def references(conn):
-    known = store.load_cases(conn) + TypeAdapter(list[Scenario]).validate_json(
+def reference_cases(conn):
+    return store.load_cases(conn) + TypeAdapter(list[Scenario]).validate_json(
         store.data_file("review_cases")
     )
-    return {c.id: c.question for c in known} | {c["id"]: c["question"] for c in desk.cases()}
+
+
+def references(conn):
+    return {c.id: c.question for c in reference_cases(conn)} | {
+        c["id"]: c["question"] for c in desk.cases()
+    }
 
 
 def batch(items):

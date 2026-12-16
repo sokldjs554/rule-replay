@@ -10,6 +10,7 @@ from pydantic import Field, ValidationError
 
 from rule_replay import db, store
 from rule_replay.compare import replay, sandbox
+from rule_replay.holdout import followup
 from rule_replay.holdout.packet import Packet, batch
 from rule_replay.models import Contract, Key, Outcome
 from rule_replay.policy.document import digest
@@ -23,7 +24,7 @@ class Vote(Contract):
     old: Outcome
     new: Outcome
     clause: Literal["standard"]
-    neighbor: Literal["independent", "related", "uncertain"]
+    neighbor: followup.Relation
     basis: str = Field(min_length=5, max_length=300, pattern=r"\S")
 
 
@@ -58,23 +59,34 @@ def validate_pair(
     return ids
 
 
-def reconcile(packet: Packet, a: Sheet, b: Sheet, arbiter: Sheet | None):
+def reconcile(packet: Packet, a: Sheet, b: Sheet, arbiter: Sheet | None, *, clarifications=()):
     ids = validate_pair(packet, a, b, arbiter)
+    review = followup.status(a, b, clarifications)
+    if review["blocked_pairs"]:
+        raise ValueError(
+            f"Review on hold (related or uncertain). {review['blocked_pairs']} pairs, "
+            f"{review['possible_duplicates']} possible duplicates, "
+            f"{review['insufficient_evidence']} with insufficient evidence. "
+            "No reviewer is marked incorrect."
+        )
     labels = {}
     disputes = set()
     for key in ids:
         left, right = a.votes[key], b.votes[key]
-        if left.neighbor != "independent" or right.neighbor != "independent":
-            raise ValueError("Separate or replace potentially related families")
         if (left.old, left.new) != (right.old, right.new):
             disputes.add(key)
         else:
-            labels[key] = left
+            labels[key] = left.model_copy(update={"neighbor": "independent"})
     if disputes != (set(arbiter.votes) if arbiter else set()):
         raise ValueError("Arbiter required for exactly: " + ", ".join(sorted(disputes)))
     if arbiter:
         if any(v.neighbor != "independent" for v in arbiter.votes.values()):
             raise ValueError("Unresolved similarity review")
+        for key, vote in arbiter.votes.items():
+            for field in ("old", "new"):
+                agreed = getattr(a.votes[key], field)
+                if agreed == getattr(b.votes[key], field) and getattr(vote, field) != agreed:
+                    raise ValueError("Cannot change an agreed policy outcome")
         labels.update(arbiter.votes)
     return labels, len(disputes)
 
@@ -128,10 +140,28 @@ def agreement_report(packet: Packet, a: Sheet | PartialSheet, b: Sheet | Partial
     return report
 
 
-def freeze(conn, packet: Packet, a: Sheet, b: Sheet, arbiter: Sheet | None = None):
+def freeze(
+    conn,
+    packet: Packet,
+    a: Sheet,
+    b: Sheet,
+    arbiter: Sheet | None = None,
+    *,
+    clarifications=(),
+    decisions: followup.Decisions | None = None,
+):
     source = check_packet(conn, packet, a.draft)
     agreement = agreement_report(packet, a, b)
-    labels, disputes = reconcile(packet, a, b, arbiter)
+    if decisions is not None:
+        if arbiter is not None:
+            raise ValueError("Choose a single adjudication method")
+        arbiter = Sheet(
+            draft=a.draft,
+            seat="arbiter",
+            reviewer=decisions.reviewer,
+            votes=followup.resolve(a, b, decisions),
+        )
+    labels, disputes = reconcile(packet, a, b, arbiter, clarifications=clarifications)
     ws = store.workspace(conn)
     docs = (ws.comparison.before, ws.comparison.after)
     if packet.policies != [d.model_dump(mode="json") for d in docs]:
@@ -155,6 +185,10 @@ def freeze(conn, packet: Packet, a: Sheet, b: Sheet, arbiter: Sheet | None = Non
         "disputes": disputes,
         "agreement": agreement,
         "source": source,
+        "review": followup.status(a, b),
+        "clarifications": [followup.fingerprint(note) for note in clarifications],
+        "decisions": followup.fingerprint(decisions) if decisions else None,
+        "resolved_review": followup.status(a, b, clarifications),
         "commit": commit,
         "code": code,
     }
@@ -187,6 +221,13 @@ def main():
     parser.add_argument("directory", type=Path)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--adjudicated", action="store_true")
+    mode.add_argument("--decisions", action="store_true", help="Read the scoped decisions.json")
+    mode.add_argument(
+        "--review-status", action="store_true", help="Check blockers without scoring or freezing"
+    )
+    parser.add_argument(
+        "--clarified", action="store_true", help="Read original reviewers' clarification files"
+    )
     mode.add_argument(
         "--agreement-only",
         action="store_true",
@@ -207,13 +248,41 @@ def main():
                 check_packet(conn, packet, a.draft)
                 print(json.dumps({"agreement": agreement_report(packet, a, b)}, indent=2))
                 return 0
+            a, b = read("a", Sheet), read("b", Sheet)
+            check_packet(conn, packet, a.draft)
+            validate_pair(packet, a, b)
+            notes = []
+            if args.clarified:
+                notes = [
+                    read("clarify-" + s.seat, followup.Clarification)
+                    for s in (a, b)
+                    if followup.flagged(s)
+                ]
+                if not notes:
+                    raise ValueError("No clarification required")
+            if args.review_status:
+                print(
+                    json.dumps(
+                        {
+                            "original": followup.status(a, b),
+                            "current": followup.status(a, b, notes),
+                        },
+                        indent=2,
+                    )
+                )
+                return 0
             result = freeze(
                 conn,
                 packet,
-                read("a", Sheet),
-                read("b", Sheet),
+                a,
+                b,
                 read("arbiter", Sheet) if args.adjudicated else None,
+                clarifications=notes,
+                decisions=read("decisions", followup.Decisions) if args.decisions else None,
             )
+    except OSError:
+        print("Required review file missing or unreadable")
+        return 2
     except ValidationError as exc:
         print("Incomplete or invalid review fields:", len(exc.errors()))
         return 2

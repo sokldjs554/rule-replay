@@ -23,32 +23,6 @@ def clock(monkeypatch):
     return times
 
 
-@pytest.fixture
-def draft(engine):
-    def matches(rows, known):
-        return [packet.Match(case_id=x.case.id, other="R10", cosine=0.8) for x in rows]
-
-    items = packet.generate(142)
-    with engine.begin() as c:
-        p = packet.build(c, items, matches)
-        key = packet.register(c, p)
-    # Test doubles only. No labels are written to the private reviewer directory.
-    votes = {}
-    for row in items:
-        case = row.case
-        age = (case.requested.date() - case.purchase.date()).days
-        votes[case.id] = dict(
-            old="승인" if age <= 7 else "거절",
-            new="검토" if case.purchase.month == 11 else "거절" if age > 14 else "승인",
-            clause="standard",
-            basis="테스트용 합성 의견",
-            neighbor="independent",
-        )
-    return p, *(
-        freeze.Sheet(draft=key, seat=s, reviewer="fixture-" + s, votes=votes) for s in ("a", "b")
-    )
-
-
 def test_blind_review_constraints(draft):
     p, a, b = draft
     assert len(p.inputs) == 40 and len(p.matches) == 40

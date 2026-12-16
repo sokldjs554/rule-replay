@@ -442,3 +442,179 @@ li {
     white-space: nowrap;
   }
 }
+[hidden] {
+  display: none !important;
+}
+#instructions {
+  font-size: 14px;
+  padding: 20px 23px;
+  margin-bottom: 18px;
+}
+#instructions > p,
+#guideScope,
+details p {
+  margin-top: 8px;
+  color: #405170;
+}
+.criteria {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 14px 0;
+}
+.criteria > div {
+  background: #f5f7fb;
+  border-radius: 9px;
+  padding: 12px 16px;
+}
+.criteria strong,
+#elapsed {
+  color: var(--blue);
+}
+.criteria p {
+  margin-top: 3px;
+}
+details {
+  margin-top: 13px;
+  font-size: 14px;
+}
+summary {
+  font-weight: 650;
+  color: #3d489c;
+  cursor: pointer;
+}
+details details {
+  padding-left: 14px;
+}
+#elapsed {
+  margin: 14px 0 4px;
+  font-weight: 700;
+}
+#pairs {
+  display: grid;
+  gap: 10px;
+}
+.comparison {
+  display: grid;
+  grid-template-columns: 44px 1fr 1fr minmax(285px, 1.06fr);
+  align-items: center;
+  gap: 17px;
+  padding: 18px;
+  scroll-margin-top: 16px;
+}
+.comparison p {
+  font-size: 14px;
+}
+.comparison b {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+.comparison .badge {
+  text-align: center;
+}
+.comparison fieldset {
+  margin: 0;
+}
+.comparison legend {
+  font-size: 13px;
+  color: var(--muted);
+}
+.comparison fieldset span {
+  font-size: 13px;
+}
+#finish {
+  margin-top: 18px;
+}
+#finish .foot {
+  flex-wrap: wrap;
+}
+#remaining {
+  font-size: 14px;
+  color: #415471;
+}
+.attest {
+  display: flex;
+  align-items: start;
+  cursor: pointer;
+  gap: 8px;
+  margin-top: 15px;
+}
+.attest input {
+  accent-color: var(--blue);
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin: 2px 0;
+}
+#whyHint.warning {
+  color: #a12a00;
+}
+div#votes fieldset[hidden] {
+  display: none;
+}
+@media (max-width: 950px) {
+  .comparison {
+    grid-template-columns: 40px 1fr 1fr;
+    gap: 12px;
+  }
+  .comparison fieldset {
+    grid-column: 2/4;
+  }
+}
+@media (max-width: 680px) {
+  .criteria {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .criteria > div {
+    padding: 9px 12px;
+  }
+  .criteria strong,
+  .criteria p {
+    display: inline;
+  }
+  .criteria strong {
+    margin-right: 8px;
+  }
+  .comparison {
+    display: block;
+    padding: 16px;
+  }
+  .comparison p {
+    margin-top: 9px;
+  }
+  .comparison b {
+    display: inline;
+    margin-right: 8px;
+  }
+  .comparison fieldset {
+    margin-top: 10px;
+  }
+  #instructions {
+    padding: 15px;
+  }
+  #purpose {
+    font-size: 16px;
+  }
+  .comparison fieldset div {
+    gap: 4px;
+  }
+  .comparison fieldset span {
+    font-size: 12px;
+  }
+}
+
+.comparison small,
+#neighbor small {
+  display: block;
+  font-size: 12px;
+  margin-top: 6px;
+  letter-spacing: -0.1px;
+}
+@media (max-width: 360px) {
+  .comparison fieldset span {
+    font-size: 11px;
+  }
+}
