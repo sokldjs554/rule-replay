@@ -138,7 +138,7 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 ### 잠금 평가와 카나리 관측
 
-[두 검토자용 오프라인 화면](docs/holdout.md#검토자용-오프라인-화면) · [기존 표를 보존하는 추가 확인](docs/holdout.md#기존-표를-보존하고-필요한-항목만-확인하기) · [검수표 생성부터 확대·복구까지](docs/holdout.md) · [데스크톱](docs/canary-desktop.png) · [모바일](docs/canary-mobile.png) · [실습 11](labs/11_agreement/)
+[두 검토자용 오프라인 화면](docs/holdout.md#검토자용-오프라인-화면) · [기존 표를 보존하는 추가 확인](docs/holdout.md#기존-표를-보존하고-필요한-항목만-확인하기) · [검수표 생성부터 확대·복구까지](docs/holdout.md) · [데스크톱](docs/canary-desktop.png) · [모바일](docs/canary-mobile.png) · [실습 11](labs/11_agreement/) · [실습 12](labs/12_transition/)
 
 5% 전환 후 **카나리 관측 → 중대 위반 · 접수 누락 → 접수 누락 주입**을 선택한다. 자동 복구 후 demo-5가 v7 답변을 제공하는지 확인한다. 25%와 100% 확대에는 독립 검토를 거쳐 동결한 구매일 사례 묶음과 단계별 연속 관측이 필요하다. 미검수 입력은 확대에 사용할 수 없다.
 
