@@ -47,4 +47,24 @@ class Resolution:
 
 def resolve_transition(case: TransitionInput) -> Resolution:
     """적용 가능한 판본과 최종 판정, 그 근거를 반환하세요. 규칙은 README에 있습니다."""
-    raise NotImplementedError("실습 12 · resolve_transition을 구현하세요.")
+    candidates: tuple[Version, ...]
+    reason: Reason
+    if case.requested_on < case.effective_on:
+        candidates, reason = ("old",), "before_effective"
+    elif case.purchased_on >= case.effective_on:
+        candidates, reason = ("new",), "new_order"
+    elif case.transition == "existing_orders":
+        candidates, reason = ("new",), "existing_orders"
+    elif case.transition == "new_orders_only":
+        candidates, reason = ("old",), "new_orders_only"
+    else:
+        candidates, reason = ("old", "new"), "consensus"
+
+    outcomes = tuple(case.old if version == "old" else case.new for version in candidates)
+    if None in outcomes:
+        return Resolution("검토", candidates, "missing")
+    if "검토" in outcomes:
+        return Resolution("검토", candidates, "needs_review")
+    if outcomes[0] != outcomes[-1]:
+        return Resolution("검토", candidates, "conflict")
+    return Resolution(outcomes[0], candidates, reason)

@@ -1,13 +1,30 @@
-"""transition에서 필요한 이름을 가져와 두 테스트를 직접 완성하세요."""
+from datetime import date
+
+from transition import Resolution, TransitionInput, resolve_transition
 
 
 def test_irrelevant_version_cannot_change_result():
-    # 한 판본만 적용되는 입력을 만드세요. 제외된 판본의 값만 바꾼 뒤
-    # 두 결과가 모두 직접 정한 기대값과 일치하는지 확인하세요.
-    raise NotImplementedError("실습 12 · 제외된 판본의 영향 검사")
+    case = TransitionInput(
+        purchased_on=date(2026, 11, 27),
+        requested_on=date(2026, 12, 7),
+        effective_on=date(2026, 12, 1),
+        transition="new_orders_only",
+        old="거절",
+        new="승인",
+    )
+    expected = Resolution("거절", ("old",), "new_orders_only")
+    assert resolve_transition(case) == expected
+    assert resolve_transition(case.model_copy(update={"new": None})) == expected
 
 
 def test_shorter_window_can_also_conflict():
-    # 기존 주문에 새 정책 적용 여부가 미명시이고 기한이 단축된 상황입니다.
-    # 구판은 승인, 신판은 거절일 때 결과의 세 필드를 모두 확인하세요.
-    raise NotImplementedError("실습 12 · 기한 단축 검사")
+    # 구매 후 10일째 신청은 구판 14일 이내지만 신판 7일을 넘긴다.
+    case = TransitionInput(
+        purchased_on=date(2026, 11, 28),
+        requested_on=date(2026, 12, 8),
+        effective_on=date(2026, 12, 1),
+        transition="unspecified",
+        old="승인",
+        new="거절",
+    )
+    assert resolve_transition(case) == Resolution("검토", ("old", "new"), "conflict")
