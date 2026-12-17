@@ -9,7 +9,7 @@ from build_semantic import asset
 from tokenizers import Tokenizer
 
 from rule_replay import db
-from rule_replay.holdout import packet
+from rule_replay.holdout import packet, transition_round
 
 
 def match(items, known, cache):
@@ -67,10 +67,22 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--cache-dir", type=Path, default=Path(".cache/rule-replay-e5"))
+    parser.add_argument(
+        "--transition-after",
+        type=Path,
+        nargs="+",
+        metavar="PRIOR_DIR",
+        help="Build a paired transition round against all previous frozen packets",
+    )
     args = parser.parse_args()
+
+    def matcher(items, known):
+        return match(items, known, args.cache_dir)
+
     with db.make_engine().begin() as conn:
-        print(
-            packet.export(
-                conn, args.directory, lambda items, known: match(items, known, args.cache_dir)
-            )
-        )
+        if args.transition_after:
+            data = transition_round.prepare(conn, args.transition_after, matcher)
+            result = packet.write_packet(conn, args.directory, data)
+        else:
+            result = packet.export(conn, args.directory, matcher)
+    print(result)
