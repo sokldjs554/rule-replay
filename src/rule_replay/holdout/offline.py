@@ -28,6 +28,9 @@ def prepare(conn, directory: Path):
     originals = {c.id: c for c in packet.reference_cases(conn)} | {
         x.case.id: x.case for x in data.inputs
     }
+    if data.plan:
+        originals.update({c.id: c for c in data.plan.neighbors})
+        questions.update({c.id: c.question for c in data.plan.neighbors})
     neighbors = {match.case_id: match.other for match in data.matches}
 
     def dates(case):

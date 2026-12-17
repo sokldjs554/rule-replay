@@ -45,6 +45,14 @@ class Match(Contract):
     cosine: float = Field(ge=-1, le=1, allow_inf_nan=False)
 
 
+class TransitionPlan(Contract):
+    protocol: Literal["transition-pairs-v1"] = "transition-pairs-v1"
+    previous_sources: list[Hash] = Field(min_length=1)
+    # Only the selected synthetic reference orders. No ballots or split labels.
+    neighbors: list[Scenario]
+    predictor: Hash
+
+
 class Packet(Contract):
     inputs: list[Item]
     policies: list[dict]
@@ -52,6 +60,8 @@ class Packet(Contract):
     check_id: Hash
     model: str = MODEL
     revision: str = REVISION
+    # Legacy packet digests must remain byte-for-byte reproducible.
+    plan: TransitionPlan | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 def generate(seed: int) -> list[Item]:
@@ -120,12 +130,13 @@ def batch(items):
     )
 
 
-def build(conn: Connection, items, matcher) -> Packet:
+def build(conn: Connection, items, matcher, *, prior: tuple[Scenario, ...] = ()) -> Packet:
     report, _ = splits.inspect(conn, batch(items))
     if not report["clear"]:
         raise ValueError("Cross-split overlap. Rebuild before review.")
     ws = store.workspace(conn)
     known = references(conn)
+    known.update({case.id: case.question for case in prior})
     matches = matcher(items, known)
     groups = {**dict.fromkeys(known, "dev"), **{x.case.id: x.split for x in items}}
     if (
@@ -144,7 +155,16 @@ def build(conn: Connection, items, matcher) -> Packet:
 
 
 def register(conn, packet):
-    return put(conn, "holdout-draft", {"packet": digest(packet.model_dump(mode="json"))})
+    body = {"packet": digest(packet.model_dump(mode="json"))}
+    if packet.plan:
+        # Keep one blind sample per protocol and frozen history, even for concurrent exports.
+        put(
+            conn,
+            "transition-round",
+            body,
+            request_key=digest([packet.plan.protocol, packet.plan.previous_sources]),
+        )
+    return put(conn, "holdout-draft", body)
 
 
 def write(path: Path, value):
@@ -154,12 +174,17 @@ def write(path: Path, value):
 
 
 def export(conn, path: Path, matcher):
+    return write_packet(conn, path, build(conn, generate(secrets.randbits(128)), matcher))
+
+
+def write_packet(conn, path: Path, packet: Packet):
+    key = register(conn, packet)
     path.mkdir(mode=0o700, parents=True, exist_ok=False)
-    packet = build(conn, generate(secrets.randbits(128)), matcher)
     data = packet.model_dump(mode="json")
     write(path / "packet.json", data)
-    key = register(conn, packet)
     texts = references(conn) | {x.case.id: x.case.question for x in packet.inputs}
+    if packet.plan:
+        texts.update({c.id: c.question for c in packet.plan.neighbors})
     write(
         path / "neighbors.json",
         [{**m.model_dump(), "other_text": texts[m.other]} for m in packet.matches],

@@ -164,6 +164,8 @@ def freeze(
     decisions: followup.Decisions | None = None,
 ):
     source = check_packet(conn, packet, a.draft)
+    if packet.plan is not None:
+        raise ValueError("Paired experiments cannot be frozen as baseline release evidence")
     agreement = agreement_report(packet, a, b)
     if decisions is not None:
         if arbiter is not None:
