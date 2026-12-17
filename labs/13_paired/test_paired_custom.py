@@ -1,13 +1,22 @@
-"""paired에서 필요한 이름을 가져와 두 테스트를 직접 완성하세요."""
+from paired import Pair, PairedResult, compare_pairs
 
 
 def test_swapping_arms():
-    # 개선과 회귀가 모두 있고 개수가 다른 표를 직접 만드세요.
-    # 두 방식을 맞바꿔 집계, delta의 부호, 양측 p값을 확인하세요.
-    raise NotImplementedError("실습 13 · 방향을 뒤집은 비교")
+    rows = (
+        Pair("A", True, True),
+        Pair("B", False, True),
+        Pair("C", False, True),
+        Pair("D", False, True),
+        Pair("E", True, False),
+        Pair("F", False, False),
+    )
+    swapped = tuple(Pair(row.family, row.candidate, row.baseline) for row in rows)
+    assert compare_pairs(rows) == PairedResult(1, 3, 1, 1, 0, 1 / 3, 0.625)
+    assert compare_pairs(swapped) == PairedResult(1, 1, 3, 1, 0, -1 / 3, 0.625)
 
 
 def test_incomplete_does_not_dilute_effect():
-    # 차이가 0이 아닌 완전한 표에 한쪽 누락과 양쪽 누락을 추가하세요.
-    # incomplete만 바뀌고 나머지 여섯 값이 유지되는지 확인하세요.
-    raise NotImplementedError("실습 13 · 누락이 분모에 미치는 영향")
+    rows = (Pair("A", True, True), Pair("B", True, False), Pair("C", True, False))
+    missing = (Pair("D", None, True), Pair("E", False, None), Pair("F", None, None))
+    assert compare_pairs(rows) == PairedResult(1, 0, 2, 0, 0, -2 / 3, 0.5)
+    assert compare_pairs(rows + missing) == PairedResult(1, 0, 2, 0, 3, -2 / 3, 0.5)
