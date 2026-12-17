@@ -414,6 +414,10 @@ test("inspect measured model comparisons and per-case results", async ({
   const details = panel.getByRole("region", { name: "선택한 사례 상세" });
   await expect(panel.locator(".bench-score")).toHaveCount(2);
   await expect(panel).toContainText("시나리오 가족 11개");
+  const paired = panel.getByRole("region", { name: "주문군별 통과 비교" });
+  await expect(paired.locator("dd")).toHaveText(["9", "0", "2", "0"]);
+  await expect(paired).toContainText("p = 0.5");
+
   await expect(panel).toContainText("95% 신뢰구간");
   await expect(details).toContainText("R05");
   await expect(panel.locator("thead th:visible")).toHaveCount(
@@ -435,6 +439,8 @@ test("inspect measured model comparisons and per-case results", async ({
   await expect(details).toContainText("키보드");
   await panel.getByRole("button", { name: "정책", exact: true }).click();
   await expect(panel.locator(".bench-summary")).toContainText("B − A");
+  await expect(paired.locator("dd")).toHaveText(["11", "0", "0", "0"]);
+  await expect(paired).toContainText("통과 여부가 달라진 주문군이 없습니다.");
   await panel.getByRole("button", { name: "검색 방식" }).click();
   await expect(panel.locator(".bench-summary")).toContainText("D − B");
   await panel.getByRole("button", { name: "프롬프트" }).click();

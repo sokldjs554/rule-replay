@@ -1,0 +1,172 @@
+"""One independent, synthetic paired round. No private files or external model calls."""
+
+import json
+from itertools import product
+
+import pytest
+from fastapi import HTTPException
+
+from rule_replay.experiments.paired import Pair, compare_pairs
+from rule_replay.holdout import followup, freeze, offline, packet, paired_review, transition_round
+from rule_replay.registry import splits
+from rule_replay.registry.storage import events, get
+
+
+def test_exact_probabilities_by_enumeration():
+    # Enumerate all sign assignments instead of reusing the implementation's tail formula.
+    for n in range(1, 11):
+        differences = [abs(sum(draw)) for draw in product((-1, 1), repeat=n)]
+        for improved in range(n + 1):
+            rows = tuple(Pair(str(i), i >= improved, i < improved) for i in range(n))
+            result = compare_pairs(rows)
+            distance = abs(improved - (n - improved))
+            assert result.p_exact == sum(d >= distance for d in differences) / len(differences)
+            assert result.delta == (2 * improved - n) / n
+
+
+def save(root, key, model):
+    (root / f"{key}.json").write_text(model.model_dump_json(), encoding="utf8")
+
+
+@pytest.fixture
+def submitted(engine, draft, tmp_path):
+    def match(items, known):
+        return [packet.Match(case_id=item.case.id, other="R10", cosine=0.75) for item in items]
+
+    prior = tmp_path / "previous"
+    prior.mkdir()
+    save(prior, "packet", draft[0])
+    with engine.begin() as conn:
+        freeze.freeze(conn, *draft)
+        data = transition_round.prepare(conn, [prior], match)
+        key = packet.register(conn, data)
+    save(tmp_path, "packet", data)
+    votes = {}
+    for row in data.inputs:
+        start, end = transition_round.dates(row.case)
+        days = (end - start).days
+        # A fixed synthetic reference: permit short orders and deny late orders,
+        # keep conflicting pre-effective orders in review.
+        new = (
+            "승인"
+            if days <= 7
+            else "거절"
+            if days > 14
+            else "검토"
+            if start.month == 11
+            else "승인"
+        )
+        votes[row.case.id] = dict(
+            old="승인" if days <= 7 else "거절",
+            new=new,
+            clause="standard",
+            neighbor="independent",
+            basis="합성 테스트 원문",
+        )
+    sheets = []
+    for seat in ("a", "b"):
+        sheet = freeze.Sheet(draft=key, seat=seat, reviewer="fixture-" + seat, votes=votes)
+        save(tmp_path, seat, sheet)
+        sheets.append(sheet)
+    return tuple(sheets)
+
+
+def test_separate_one_shot_results_and_no_release_evidence(
+    engine, tmp_path, submitted, monkeypatch
+):
+    a, b = submitted
+    stream = "paired/" + a.draft
+    with engine.begin() as conn:
+        status = paired_review.review(conn, tmp_path)
+        assert not status["scored"] and "locked" not in status
+        assert not events(conn, stream)
+        report = paired_review.review(conn, tmp_path, score=True)
+        assert report["release_evidence"] is False
+        assert not events(conn, "holdout/" + a.draft)
+        with pytest.raises(HTTPException):
+            get(conn, "holdout", events(conn, stream)[0].object_id)
+        for split, n, gain in (("calibration", 15, 8), ("locked", 25, 14)):
+            group = report[split]
+            assert group["total"] == group["matching_tickets"] == group["experiment_passed"] == n
+            assert group["baseline_passed"] == n - gain
+            assert group["paired"]["improved"] == gain
+            assert group["paired"]["regressed"] == 0
+            assert group["paired"]["p_exact"] == 2 / (2**gain)
+        text = json.dumps(report, ensure_ascii=False)
+        assert all(
+            token not in text for token in (*a.votes, "합성 테스트 원문", a.reviewer, b.reviewer)
+        )
+    with engine.begin() as conn:
+        monkeypatch.setattr(paired_review, "score_split", lambda *_: pytest.fail("scored twice"))
+        assert paired_review.review(conn, tmp_path, score=True) == report
+        assert len(events(conn, stream)) == 1
+        with pytest.raises(ValueError, match="already"):
+            offline.prepare(conn, tmp_path)
+        save(tmp_path, "b", b.model_copy(update={"reviewer": "changed"}))
+        with pytest.raises(ValueError, match="changed"):
+            paired_review.review(conn, tmp_path, score=True)
+
+
+def test_clarifications_and_scoped_decisions_needed_before_scoring(engine, tmp_path, submitted):
+    a, b = submitted
+    key = next(iter(a.votes))
+    a.votes[key] = a.votes[key].model_copy(update={"neighbor": "uncertain"})
+    b.votes[key] = b.votes[key].model_copy(
+        update={"new": "승인" if a.votes[key].new != "승인" else "거절"}
+    )
+    save(tmp_path, "a", a)
+    save(tmp_path, "b", b)
+    with engine.begin() as conn:
+        status = paired_review.review(conn, tmp_path)["review"]
+        assert status["blocked_pairs"] == status["policy_disputes"] == 1
+        with pytest.raises(ValueError, match="hold"):
+            paired_review.review(conn, tmp_path, score=True)
+        note = followup.Clarification(
+            draft=a.draft,
+            seat="a",
+            confirmed=True,
+            source=followup.fingerprint(a),
+            reason="주문과 상품이 다름",
+            answers={key: "independent"},
+        )
+        save(tmp_path, "clarify-a", note)
+        with pytest.raises(ValueError, match="Arbiter"):
+            paired_review.review(conn, tmp_path, score=True)
+        decision = followup.Decisions(
+            draft=a.draft,
+            seat="arbiter",
+            reviewer="third",
+            confirmed=True,
+            source=followup.assignment(a, b),
+            answers={
+                key: followup.Decision(
+                    outcomes={"new": a.votes[key].new},
+                    basis="합성 테스트 판단",
+                    neighbor="independent",
+                )
+            },
+        )
+        save(tmp_path, "decisions", decision)
+        assert paired_review.review(conn, tmp_path, score=True)["disputes"] == 1
+
+
+def test_changed_predictor_blocks_before_reservation(engine, tmp_path, submitted, monkeypatch):
+    monkeypatch.setattr(transition_round, "predictor_digest", lambda: "0" * 64)
+    with engine.begin() as conn:
+        with pytest.raises(ValueError, match="Predictor"):
+            paired_review.review(conn, tmp_path, score=True)
+        assert len(events(conn, splits.STREAM)) == 1
+
+
+def test_scoring_failure_rolls_back_both_splits(engine, tmp_path, submitted, monkeypatch):
+    def fail_locked(cases, *args):
+        if len(cases) == 25:
+            raise RuntimeError("unavailable")
+        return {}
+
+    monkeypatch.setattr(paired_review, "score_split", fail_locked)
+    with pytest.raises(RuntimeError, match="unavailable"), engine.begin() as conn:
+        paired_review.review(conn, tmp_path, score=True)
+    with engine.connect() as conn:
+        assert len(events(conn, splits.STREAM)) == 1
+        assert not events(conn, "paired/" + submitted[0].draft)

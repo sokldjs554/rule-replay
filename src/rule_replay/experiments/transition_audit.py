@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from dataclasses import asdict
 from pathlib import Path
 
 from fastapi import HTTPException
@@ -11,6 +12,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from rule_replay import db, store
 from rule_replay.compare import replay, sandbox
 from rule_replay.experiments import transition
+from rule_replay.experiments.paired import Pair, compare_pairs
 from rule_replay.holdout import followup, freeze
 from rule_replay.policy.document import digest
 from rule_replay.registry.storage import get
@@ -64,35 +66,44 @@ def compare(conn: Connection, directory: Path, holdout_id: str) -> dict:
     report = {"mode": "retrospective", "release_evidence": False}
     for split in ("calibration", "locked"):
         cases = [row.case for row in packet.inputs if row.split == split]
-        baseline = [freeze.score(c, docs, labels[c.id], source) for c in cases]
-        if digest(baseline) != snapshot[split]["digest"]:
-            raise ValueError("Baseline not reproduced")
-        passed = regressions = matching_tickets = 0
-        for case, current in zip(cases, baseline, strict=True):
-            _, _, trace = transition.run(case, *docs)
-            label = labels[case.id]
-            original = sandbox.simulate(case, docs[0], "none")
-            trial = freeze.score_evidence(
-                case.id,
-                label,
-                source,
-                replay.reference(original, transition.standard(docs[0]), label.old),
-                replay.reference(trace, transition.standard(docs[1]), label.new),
-                revision="transition-preview-v1",
-            )
-            passed += trial["passed"]
-            regressions += current["passed"] and not trial["passed"]
-            matching_tickets += trace.observed.effects == (
-                ("ticket",) if label.new == "승인" else ()
-            )
-        report[split] = {
-            "total": len(cases),
-            "baseline_passed": sum(x["passed"] for x in baseline),
-            "experiment_passed": passed,
-            "regressions": regressions,
-            "matching_tickets": matching_tickets,
-        }
+        report[split] = score_split(cases, docs, labels, source, snapshot[split]["digest"])
     return report
+
+
+def score_split(cases, docs, labels, source, expected_digest: str | None = None) -> dict:
+    """Replay matched orders. Store only aggregates and hashes of the ordered evidence."""
+    baseline = [freeze.score(c, docs, labels[c.id], source) for c in cases]
+    if expected_digest is not None and digest(baseline) != expected_digest:
+        raise ValueError("Baseline not reproduced")
+    pairs = []
+    trials = []
+    matching_tickets = 0
+    for case, current in zip(cases, baseline, strict=True):
+        _, _, trace = transition.run(case, *docs)
+        label = labels[case.id]
+        original = sandbox.simulate(case, docs[0], "none")
+        trial = freeze.score_evidence(
+            case.id,
+            label,
+            source,
+            replay.reference(original, transition.standard(docs[0]), label.old),
+            replay.reference(trace, transition.standard(docs[1]), label.new),
+            revision="transition-preview-v1",
+        )
+        pairs.append(Pair(case.family, current["passed"], trial["passed"]))
+        trials.append(trial)
+        matching_tickets += trace.observed.effects == (("ticket",) if label.new == "승인" else ())
+    stats = compare_pairs(tuple(pairs))
+    return {
+        "total": len(cases),
+        "baseline_passed": stats.both_pass + stats.regressed,
+        "experiment_passed": stats.both_pass + stats.improved,
+        "regressions": stats.regressed,
+        "matching_tickets": matching_tickets,
+        "paired": asdict(stats),
+        "baseline_digest": digest(baseline),
+        "experiment_digest": digest(trials),
+    }
 
 
 def main():

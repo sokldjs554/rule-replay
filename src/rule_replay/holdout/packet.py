@@ -52,6 +52,9 @@ class TransitionPlan(Contract):
     neighbors: list[Scenario]
     predictor: Hash
 
+    def registration_key(self) -> str:
+        return digest([self.protocol, self.previous_sources])
+
 
 class Packet(Contract):
     inputs: list[Item]
@@ -162,7 +165,7 @@ def register(conn, packet):
             conn,
             "transition-round",
             body,
-            request_key=digest([packet.plan.protocol, packet.plan.previous_sources]),
+            request_key=packet.plan.registration_key(),
         )
     return put(conn, "holdout-draft", body)
 

@@ -297,6 +297,18 @@ export type ExperimentReport = {
     { policy: string; prompt: string; retrieval: string; model: string }
   >;
   cases: { id: string; title: string; question: string; expected: string }[];
+  paired_families: Record<
+    Pair,
+    {
+      both_pass: number;
+      both_fail: number;
+      improved: number;
+      regressed: number;
+      incomplete: number;
+      delta: number | null;
+      p_exact: number | null;
+    }
+  >;
   comparisons: Record<
     Pair,
     {

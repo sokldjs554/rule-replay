@@ -15,7 +15,7 @@ def prepare(conn, directory: Path):
     data = packet.Packet.model_validate_json((directory / "packet.json").read_bytes())
     draft = json.loads((directory / "a.json").read_bytes())["draft"]
     freeze.check_packet(conn, data, draft)
-    if events(conn, "holdout/" + draft):
+    if events(conn, "holdout/" + draft) or events(conn, "paired/" + draft):
         raise ValueError("This round has already been frozen")
     ws = store.workspace(conn)
     if data.policies != [

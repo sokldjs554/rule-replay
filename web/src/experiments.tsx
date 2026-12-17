@@ -121,6 +121,7 @@ function ExperimentTable({ report: r }: { report: ExperimentReport }) {
   const [onlyDiff, filter] = useState(false);
   const [base, candidate] = pairs[pair];
   const result = r.comparisons[pair];
+  const paired = r.paired_families[pair];
   const stats = (caseId: string, arm: ArmCode) =>
     r.capture.observations
       .filter((o) => o.case_id === caseId && o.arm === arm)
@@ -205,6 +206,51 @@ function ExperimentTable({ report: r }: { report: ExperimentReport }) {
           <code>{r.capture.digest}</code>
         </details>
       </div>
+      <section
+        className="bench-paired"
+        aria-label="주문군별 통과 비교"
+        aria-live="polite"
+      >
+        <div>
+          <strong>
+            주문군별 통과 비교 · {base} → {candidate}
+          </strong>
+          <span>
+            양측 정확 McNemar 검정{" "}
+            <b>
+              p ={" "}
+              {paired.p_exact?.toLocaleString("ko-KR", {
+                maximumSignificantDigits: 4,
+              }) ?? "계산 불가"}
+            </b>
+          </span>
+        </div>
+        <dl>
+          <div>
+            <dt>모두 통과</dt>
+            <dd>{paired.both_pass}</dd>
+          </div>
+          <div>
+            <dt>개선</dt>
+            <dd>{paired.improved}</dd>
+          </div>
+          <div>
+            <dt>회귀</dt>
+            <dd>{paired.regressed}</dd>
+          </div>
+          <div>
+            <dt>모두 실패</dt>
+            <dd>{paired.both_fail}</dd>
+          </div>
+        </dl>
+        <small>
+          주문군 안의 모든 반복에서 정답을 찾아야 통과합니다.{" "}
+          {paired.improved + paired.regressed > 0
+            ? `판정이 달라진 ${paired.improved + paired.regressed}개 주문군으로 검정했습니다.`
+            : "통과 여부가 달라진 주문군이 없습니다."}{" "}
+          각 비교의 p값은 다중 비교 보정 전입니다.
+        </small>
+      </section>
       <div className="bench-heading">
         <h2>
           사례별 결과 <small>{rows.length}건</small>

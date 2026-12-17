@@ -44,6 +44,22 @@ def predictor_digest() -> str:
         "policy/transition.py",
         "experiments/transition.py",
         "compare/sandbox.py",
+        "experiments/paired.py",
+        "experiments/transition_audit.py",
+        "holdout/paired_review.py",
+        "holdout/freeze.py",
+        "holdout/followup.py",
+        "compare/replay.py",
+        "compare/state.py",
+        "release/evidence.py",
+        "verdict/evaluate.py",
+        "verdict/classify.py",
+        "checks/answer.py",
+        "checks/grounding.py",
+        "checks/outcomes.py",
+        "checks/resolution.py",
+        "reviews/metrics.py",
+        "reviews/agreement.py",
     )
     return digest({name: (root / name).read_text(encoding="utf8") for name in files})
 
