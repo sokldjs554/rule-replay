@@ -19,11 +19,14 @@ class Contract(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
+Transition = Literal["unspecified", "existing_orders", "new_orders_only"]
+
+
 class Policy(Contract):
     version: Key
     effective_from: date
     # The transition is based on order date even if a clause uses delivery for its window.
-    transition: Literal["unspecified", "existing_orders", "new_orders_only"]
+    transition: Transition
     text: str = Field(min_length=1, max_length=16000)
 
 
