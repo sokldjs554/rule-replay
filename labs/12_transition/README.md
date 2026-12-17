@@ -4,28 +4,23 @@
 
 이 실습은 일반 상품 반품의 **판정**만 비교하는 실험이다. 두 판본에서 승인이 의미하는 조치는 같다고 가정한다. 실제 접수, 환불, 배포 승인 권한은 없다. 기존 [샌드박스](../../src/rule_replay/compare/sandbox.py), 정답표와 배포 조건은 유지한다.
 
-## 1. 시작하기
+## 통합 결과
 
-저장소 루트에서 실행한다. 작업 중인 변경이 없는지 먼저 확인한다. 새 브랜치를 만드는 명령은 처음 한 번만 실행한다.
+[제출 커밋](https://github.com/sokldjs554/rule-replay/commit/c96b981ae145c0cfc4e68a16bfafa3427d32835e)의 판정 함수는 [정책 모듈](../../src/rule_replay/policy/transition.py)로 옮겼다. 실습과 [실험 API](../../src/rule_replay/experiments/transition.py)가 같은 함수를 호출한다. 공개 테스트 21개, 직접 작성한 테스트 2개, 준비 검사 4개를 기본 CI에 포함한다.
+
+저장소 루트에서 실행한다. 데모는 v8 시행 하루 전 구매한 일반 상품의 신청일만 바꾼다. DB 설정이나 API 키가 필요 없다.
 
 ```sh
-git status --short
-git fetch origin main
-git switch --no-track -c practice/transition-12 origin/main
 uv sync --frozen
-uv run --frozen pytest -q labs/12_transition/test_transition_setup.py
 uv run --frozen python labs/12_transition/transition_demo.py
+uv run --frozen pytest -q labs/12_transition tests/test_transition.py
 ```
 
-준비 검사 4개는 처음부터 통과한다. 데모는 저장소의 v7과 v8 정책을 읽고 시행 하루 전에 구매한 합성 주문 4건을 비교한다. DB, API 키, 검토표가 필요 없다.
+**영향 지도 → 기존 주문 적용 실험**에서 구매일, 신청일과 신판 적용 가정을 바꿔 실행할 수 있다. 두 정책의 기한을 각각 계산한 후 후보를 정한다. 기존 v8 실행과 실험 실행은 별도의 임시 저장소를 사용한다. 두 정책 모두 거절할 때에는 어느 한 기한을 적용했다고 안내하지 않는다.
 
-- **구판 기한 / 신판 기한**은 각 판본이 적용된다고 가정하고 계산한 독립 판정이다. 신판은 메모리에서만 기존 주문에 적용한다고 가정한다.
-- **현재 샌드박스**는 원래 v8 정책으로 실행한 값이다. 이 네 주문은 모두 시행 전 구매이고 소급 여부가 미명시여서 현재는 모두 검토로 남는다.
-- **실습 결과**는 처음에 `미구현`으로 표시된다. 함수를 작성한 뒤 같은 명령을 실행해 차이를 확인한다.
+## 함수 계약
 
-## 2. 직접 작성할 함수
-
-[transition.py](transition.py)의 `resolve_transition(case: TransitionInput) -> Resolution` 본문을 작성한다. 날짜는 한국 시간 기준의 달력 날짜이며 구매일은 신청일보다 늦을 수 없다. 입력 형식과 날짜 순서는 제공한 모델에서 검사한다.
+날짜는 한국 시간 기준의 달력 날짜이며 구매일은 신청일보다 늦을 수 없다. 입력 형식과 날짜 순서는 제공한 모델에서 검사한다.
 
 | 필드 | 의미 |
 |---|---|
@@ -82,30 +77,16 @@ assert resolve_transition(case) == Resolution("승인", ("old", "new"), "consens
 
 구매일을 그대로 두고 6월 8일에 신청해 구판이 거절, 신판이 승인이라면 기대값은 `Resolution("검토", ("old", "new"), "conflict")`이다.
 
-## 3. 직접 작성할 테스트 2개
+## 회귀 검사
 
-[test_transition_custom.py](test_transition_custom.py)에서 필요한 이름을 import하고 각 함수의 예외를 직접 작성한 검증으로 교체한다. 기대값은 직접 정한다. [공개 검사](test_transition_contract.py)는 수정하지 않는다.
+[직접 작성한 테스트](test_transition_custom.py)는 제외된 판본의 판정이 누락돼도 결과가 유지되는지, 기한이 단축되면 충돌을 탐지하는지 검증한다. [통합 검사](../../tests/test_transition.py)는 날짜 관계 6가지, 적용 조건 3가지, 판정 쌍 16가지의 288개 조합과 접수 기록을 검증한다.
 
-1. 판본이 하나로 확정되는 사례를 만든다. 제외된 판본의 값만 바꿔서 두 번 호출한다. 두 결과가 모두 같은 기대값과 일치하는지 세 필드를 검증한다.
-2. 시행 전 구매하고 시행일 이후에 신청한 주문을 만든다. 기한이 단축되고 소급 여부가 미명시인 경우로, 구판은 승인하고 신판은 거절한다. 결과의 세 필드를 검증한다.
+## 이미 완료한 비공개 평가와 비교
 
-## 4. 검증과 제출
-
-```sh
-uv run --frozen pytest -q labs/12_transition/test_transition_contract.py -x
-uv run --frozen pytest -q labs/12_transition
-uv run --frozen python labs/12_transition/transition_demo.py
-uv run --frozen ruff format labs/12_transition/transition.py labs/12_transition/test_transition_custom.py
-uv run --frozen ruff check labs/12_transition
-```
-
-처음 전체 실습을 실행하면 빈 함수와 테스트 때문에 23개 실패, 준비 검사 4개 통과가 나온다. 제출 기준은 **27개 모두 통과**와 Ruff 통과다. 현재 기본 CI에서는 준비 검사 4개만 실행하므로 실습 폴더를 지정해서 별도로 검증한다.
+`DATABASE_URL`이 해당 평가 DB를 가리키는 환경에서 실행한다. 원본 검토 폴더와 동결 시 출력한 평가 ID가 필요하다.
 
 ```sh
-git add labs/12_transition/transition.py labs/12_transition/test_transition_custom.py
-git diff --cached --stat
-git commit -m "Resolve uncertain policy transitions"
-git push -u origin HEAD
+uv run --frozen python -m rule_replay.experiments.transition_audit "$REVIEW_DIR" "$HOLDOUT_ID"
 ```
 
-두 파일만 제출한다. 코드 리뷰 후 별도 사례로 검증하고 기존 정책 판정 및 접수 기록에 미치는 영향을 확인한 다음 프로젝트 반영 여부를 결정한다.
+두 분할 모두 이미 채점된 평가만 지원한다. 정책, 입력, 검토 의견과 기존 판정 기록의 해시를 확인한 뒤 분할별 통과 건수, 기존 통과 사례 중 새로 실패한 건수, 기대 접수 상태와 일치한 건수만 집계한다. 원문을 출력하거나 새 평가를 등록하지 않는다. 이미 관찰한 사례를 재사용하므로 이 결과는 회귀 확인에만 사용한다. 배포 판정에는 별도의 독립 평가가 필요하다.

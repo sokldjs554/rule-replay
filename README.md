@@ -56,6 +56,15 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 3. **정책 편집**에서 14일을 9일로 바꾼다. 원본과 다른 정책에는 원본 정답표가 적용되지 않는다. 소급 조건을 ‘신규 구매만 적용’으로 바꾸면 T01은 기존 규칙 보호 대상으로 이동한다.
 4. **원본 복원** 후 T01을 다시 확인한다. 소급 근거가 없어 사람의 검토가 필요하다.
 
+### 기존 주문 적용 실험
+
+**영향 지도 → 기존 주문 적용 실험**에서 일반 상품의 구매일과 반품 신청일을 입력하고 **판정 비교**를 누른다. 정책 원본에서만 사용할 수 있다. 왼쪽은 원본 v8의 판정이고 오른쪽은 선택한 적용 가정에 따른 판정이다. 각 실행의 접수 저장 건수와 발급된 접수증을 별도로 확인한다.
+
+- 시행 하루 전 구매한 주문에서 적용 여부가 미명시이면 구매 후 7일은 양쪽 승인, 8일과 14일은 판정 충돌, 15일은 양쪽 거절이다. 거절 안내는 판본 하나의 기한을 단정하지 않는다.
+- 이 실험은 독립된 임시 저장소를 사용한다. 기존 실행 기록, 정답표와 배포 검증에는 반영되지 않는다.
+
+[데스크톱](docs/transition-desktop.png) · [모바일](docs/transition-mobile.png) · [실습 12와 회귀 검사](labs/12_transition/)
+
 ## 실행 분석
 
 기존 설치에서도 `uv run --frozen alembic upgrade head`로 새 실행 기록 테이블을 생성한다. 합성 반품 11건과 원본 v7·v8 정책 쌍만 지원한다. 편집 중인 정책은 정답표 검수 전까지 재생하지 않는다.
@@ -231,6 +240,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | GET /v1/evaluations/{id}/findings | 채점 완료 후 판정기 버전, 두 버전의 위반과 미확인 항목, 회귀 판정을 반환한다. |
 | POST /v1/checks/error-review | expected(통과 pass, 차단 block, 정답 없음 null), observed(pass, block, hold)와 선택적 retrieval_fixed, tool_fixed, joint_fixed(참·거짓·null)로 오류와 원인 후보를 판정한다. |
 | POST /v1/audits/returns | 본문 없이 요청한다. 합성 실행을 저장하거나 재사용해 5개 방식의 판정, 교체 실험 결과 및 오류 집계를 반환한다. |
+| POST /v1/experiments/transition | 한국 날짜 `purchased_on`, `requested_on`과 적용 가정 `transition`으로 구판·신판 판정, 후보, 사유, 접수 증거를 비교한다. |
 | GET /v1/experiments/returns | 원본 데이터와 저장 기록을 검증해 4개 비교의 통계와 사례별 예측을 반환한다. |
 | POST /v1/experiments/compare | 이미 수집한 두 설정의 실행 기록으로 비교한다. 실측(live)과 고정 재생(replay)을 섞거나, 키 집합이 다르거나, 변경 요인이 하나가 아니면 422다. |
 | POST /v1/reviews | 원문과 입력을 고정한 검토 회차를 시작하고 첫 번째 역할의 검토 목록을 반환한다. |

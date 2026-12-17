@@ -13,7 +13,7 @@ from rule_replay.checks.answer import AnswerReport, GroundingRequest, check_answ
 from rule_replay.checks.outcomes import ResolutionReport, ResolutionRequest, check_goals
 from rule_replay.compare import replay
 from rule_replay.compare.sandbox import SimulationRequest, UnsupportedSimulation
-from rule_replay.experiments import ablation
+from rule_replay.experiments import ablation, transition
 from rule_replay.experiments.report import ComparisonRequest, Report, recorded_report
 from rule_replay.models import AnalyzeRequest, Comparison, Workspace
 from rule_replay.policy.analysis import compare
@@ -72,6 +72,11 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         if _request.url.path.startswith("/v1/releases"):
             return JSONResponse(
                 status_code=422, content={"detail": "대상 버전과 검토 조건을 확인하세요."}
+            )
+        if _request.url.path == "/v1/experiments/transition":
+            return JSONResponse(
+                status_code=422,
+                content={"detail": "구매일, 신청일과 기존 주문 적용 조건을 확인하세요."},
             )
         if _request.url.path.startswith("/v1/experiments/"):
             return JSONResponse(
@@ -133,6 +138,16 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def benchmark() -> Report:
         """Recompute all four paired comparisons from measured local CPU records."""
         return recorded_report()
+
+    @api.post("/v1/experiments/transition")
+    def preview_transition(body: transition.Order) -> transition.Report:
+        """Compare the original v8 simulation with a hypothetical transition on a synthetic order."""
+        with database.connect() as conn:
+            before, after = (store.read_document(conn, v) for v in ("v7", "v8"))
+        try:
+            return transition.preview(body, before, after)
+        except UnsupportedSimulation as exc:
+            raise HTTPException(422, "구판 시행일 이후의 일반 상품 주문을 사용하세요.") from exc
 
     @api.post("/v1/experiments/compare")
     def compare_records(body: ComparisonRequest) -> ablation.Comparison:

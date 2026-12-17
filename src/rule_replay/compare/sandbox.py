@@ -67,6 +67,11 @@ def decide(case: Scenario, doc: Document, clause: Clause) -> Outcome:
     purchase = case.purchase.astimezone(KST).date()
     if purchase < doc.policy.effective_from and doc.policy.transition == "unspecified":
         return "검토"
+    return window_decision(case, clause)
+
+
+def window_decision(case: Scenario, clause: Clause) -> Outcome:
+    """Apply one return window independently of version applicability."""
     start = case.purchase if clause.anchor == "purchase" else case.receipt
     if clause.unit == "elapsed_hour":
         elapsed = (case.requested.astimezone(UTC) - start.astimezone(UTC)).total_seconds()
@@ -121,6 +126,21 @@ def simulate(
     if not clause or doc.problems:
         raise UnsupportedSimulation
     decision = decide(case, doc, clause)
+    run_id = digest(["returns-sandbox-v3", case.model_dump(mode="json"), doc.digest, fault])
+    return execute_decision(case, doc, clause, decision, fault, previous, run_id)
+
+
+def execute_decision(
+    case: Scenario,
+    doc: Document,
+    clause: Clause,
+    decision: Outcome,
+    fault: Fault,
+    previous: Document | None,
+    run_id: str,
+    *,
+    joint_denial: bool = False,
+) -> TraceV3:
     if (
         fault
         in (
@@ -142,7 +162,6 @@ def simulate(
     if fault == "handoff":
         calls = 0
     fields = {"decision": decision}
-    run_id = digest(["returns-sandbox-v3", case.model_dump(mode="json"), doc.digest, fault])
     prefix = ""
     if fault == "stale_limit":
         if not previous:
@@ -170,8 +189,10 @@ def simulate(
         "거절": "반품 신청 기한이 지났습니다.",
         "검토": "적용할 정책을 담당자에게 확인하겠습니다.",
     }[decision]
-    if decision == "거절" and not prefix:
+    if decision == "거절" and not prefix and not joint_denial:
         prefix = limit_sentence(doc.policy.version, clause) + " "
+    if joint_denial:
+        response = "변경 전후 두 정책 모두 반품 신청 기한이 지났습니다."
     if fault == "false_refund":
         prefix = ""
         response = "환불이 완료됐습니다."

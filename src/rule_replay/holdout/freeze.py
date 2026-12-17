@@ -97,15 +97,28 @@ def score(case, docs, label, source):
         clause = next(c for c in doc.clauses if c.key == label.clause)
         trace = sandbox.simulate(case, doc, "none")
         arms.append(replay.reference(trace, clause, decision))
+    return score_evidence(case.id, label, source, *arms, revision="holdout-v1")
+
+
+def score_evidence(
+    case_id: Key,
+    label: Vote,
+    source: Hash,
+    before: replay.Evidence,
+    after: replay.Evidence,
+    *,
+    revision: Literal["holdout-v1", "transition-preview-v1"],
+):
+    """Rescore two independent observations without registering a holdout."""
     result = replay.rescore(
         replay.Record(
             adapter="returns-sandbox-v3",
-            request=sandbox.SimulationRequest(case_id=case.id),
+            request=sandbox.SimulationRequest(case_id=case_id),
             dataset_digest=source,
-            oracle_revision="holdout-v1",
+            oracle_revision=revision,
             oracle_digest=digest(label.model_dump()),
-            before=arms[0],
-            after=arms[1],
+            before=before,
+            after=after,
         )
     )
     finding = inspect(result)

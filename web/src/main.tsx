@@ -49,6 +49,7 @@ import { AuditPanel } from "./audit";
 import { Releases } from "./releases";
 import { Experiments } from "./experiments";
 import { ReplayPanel } from "./replay";
+import { TransitionPanel } from "./transition";
 import { CaseDialog, Diff, Documents, Editor } from "./policy";
 import "pretendard/dist/web/variable/pretendardvariable.css";
 import "./style.css";
@@ -594,6 +595,7 @@ function App({ workspace: w }: { workspace: Workspace }) {
                   pick(g);
                 }}
               />
+              {!preview && <TransitionPanel comparison={comparison} />}
             </>
           )}
           {tab === 2 && <Documents comparison={comparison} />}

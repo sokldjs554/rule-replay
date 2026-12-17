@@ -731,3 +731,41 @@ test("trace split leakage and clear stale results after editing", async ({
   await panel.getByRole("button", { name: "예시 복원" }).click();
   await expect(result).toHaveCount(0);
 });
+
+test("compare transition candidates, receipts and denial wording", async ({
+  page,
+}) => {
+  await navigate(page, "영향 지도");
+  const panel = page.getByRole("region", { name: "기존 주문 적용 실험" });
+  const run = panel.getByRole("button", { name: "판정 비교" });
+  await run.click();
+  await expect(panel).toContainText("현재 v8 · 검토");
+  await expect(panel).toContainText("실험 · 승인");
+  await expect(panel).toContainText("저장된 접수 1건 · 접수증 1건");
+  await panel.getByRole("button", { name: "8일" }).click();
+  await expect(panel).not.toContainText("실험 · 승인");
+  await run.click();
+  await expect(panel).toContainText("판본에 따라 결론이 달라집니다");
+  await expect(panel).toContainText("실험 · 검토");
+  await panel.getByLabel("신판 적용 가정").selectOption("new_orders_only");
+  await run.click();
+  await expect(panel).toContainText("[v7/standard]");
+  await panel.getByLabel("신판 적용 가정").selectOption("unspecified");
+  await panel.getByRole("button", { name: "15일" }).click();
+  await run.click();
+  await expect(panel).toContainText("변경 전후 두 정책 모두");
+  await expect(panel).not.toContainText("[v8/standard]");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  if (process.env.RR_TRANSITION_CAPTURE)
+    await panel.screenshot({
+      path:
+        process.env.RR_TRANSITION_CAPTURE +
+        "-" +
+        test.info().project.name +
+        ".png",
+    });
+});
