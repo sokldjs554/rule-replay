@@ -7,6 +7,7 @@ from pydantic import Field, StrictBool, StrictInt
 
 from rule_replay.experiments.ablation import Arm, Comparison, Run, compare
 from rule_replay.experiments.benchmark import CONFIGS, DATA, MODELS, PAIRS, REPEATS, inputs
+from rule_replay.experiments.paired import Pair, PairedResult, compare_pairs
 from rule_replay.models import Contract, Key
 from rule_replay.policy.document import digest
 
@@ -75,6 +76,7 @@ class Report(Contract):
     models: dict[str, tuple[str, str]]
     cases: tuple[Case, ...]
     comparisons: dict[str, Comparison]
+    paired_families: dict[str, PairedResult]
     repeats: int
     draws: int
     seed: int
@@ -121,12 +123,22 @@ def score_capture(raw: dict) -> Report:
     arms = {k: Arm(mode="live", **config, runs=tuple(rows[k])) for k, config in CONFIGS.items()}
     draws, seed = 2000, 42
     results = {a + b: compare(arms[a], arms[b], draws=draws, seed=seed) for a, b in PAIRS}
+    # One trial per family. Every observation in the family must be correct.
+    families = sorted({c.family for c in cases.values()})
+    failures = {k: {r.family for r in arm.runs if not r.success} for k, arm in arms.items()}
+    paired = {
+        a + b: compare_pairs(
+            tuple(Pair(f, f not in failures[a], f not in failures[b]) for f in families)
+        )
+        for a, b in PAIRS
+    }
     return Report(
         capture=capture,
         configs=CONFIGS,
         models=MODELS,
         cases=tuple(cases.values()),
         comparisons=results,
+        paired_families=paired,
         repeats=REPEATS,
         draws=draws,
         seed=seed,

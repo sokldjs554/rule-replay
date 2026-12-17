@@ -41,6 +41,16 @@ def test_same_capture_reproduces_paired_results(client):
     }
     assert data["comparisons"]["BE"]["pairs"] == 33
     assert data["comparisons"]["BE"]["families"] == 11
+    assert data["paired_families"]["BE"] == {
+        "both_pass": 9,
+        "improved": 0,
+        "regressed": 2,
+        "both_fail": 0,
+        "incomplete": 0,
+        "delta": -2 / 11,
+        "p_exact": 0.5,
+    }
+    assert data["paired_families"]["AB"]["p_exact"] == 1.0
     assert data["comparisons"]["BE"]["ci95"] == pytest.approx([-5 / 11, 0])
     assert data["cost_scope"] == "external-api-only"
     cases = {c["id"]: c for c in data["cases"]}
