@@ -1,0 +1,252 @@
+.audit-switch,
+.va-filters,
+.va-detail h2,
+.va-runs h4,
+.va-detail a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.audit-switch {
+  border-bottom: 1px solid var(--edge);
+  margin-bottom: 18px;
+}
+.audit-switch button {
+  border: 0;
+  border-radius: 0;
+  padding: 10px 12px 13px;
+  color: var(--muted);
+  font-weight: 650;
+  border-bottom: 2px solid transparent;
+}
+.audit-switch button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.va-panel {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+.va-panel p,
+.va-panel h2,
+.va-panel h4 {
+  margin: 0;
+}
+.va-panel > p,
+.va-detail > p {
+  margin-bottom: 16px;
+  color: var(--muted);
+}
+.va-panel footer {
+  color: var(--muted);
+  font-size: 0.81rem;
+  margin-top: 14px;
+}
+.va-grid,
+.va-grades,
+.va-runs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.va-grid {
+  grid-template-columns: minmax(270px, 31%) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+.va-list,
+.va-detail {
+  background: white;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.va-filters {
+  padding: 12px;
+  gap: 4px;
+  border-bottom: 1px solid var(--edge);
+}
+.va-filters button {
+  border: 0;
+  font-size: 0.84rem;
+  padding: 7px 10px;
+  color: var(--muted);
+  font-weight: 650;
+  border-radius: 8px;
+}
+.va-filters button[aria-pressed="true"] {
+  background: #ebeeff;
+  color: var(--accent);
+}
+.va-rows {
+  max-height: 550px;
+  overflow: auto;
+}
+.va-rows button {
+  border: 0;
+  border-radius: 0;
+  position: relative;
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 13px 25px 13px 16px;
+  border-bottom: 1px solid var(--edge);
+  border-left: 3px solid transparent;
+}
+.va-rows button:hover {
+  background: #f8f9fd;
+}
+.va-rows button[aria-pressed="true"] {
+  border-left-color: var(--accent);
+  background: #f3f5ff;
+  color: var(--accent);
+}
+.va-rows svg {
+  position: absolute;
+  right: 12px;
+  top: 40%;
+  color: var(--muted);
+}
+.va-rows small {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.va-rows span {
+  font-size: 0.72rem;
+  background: #fff2db;
+  color: #8b520d;
+  margin-left: 9px;
+  border-radius: 5px;
+  padding: 3px 6px;
+}
+.va-detail {
+  padding: 22px;
+}
+.va-detail h2,
+.va-runs h4 {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.va-detail h2 {
+  font-size: 1.2rem;
+}
+.va-detail h2 span {
+  font-size: 0.85rem;
+  color: var(--accent);
+}
+.va-grades {
+  position: relative;
+  gap: 0;
+  background: #f6f7fc;
+  padding: 16px 0;
+  border-radius: 10px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.83rem;
+}
+.va-grades strong {
+  display: block;
+  font-size: 1.12rem;
+  color: #1d2943;
+  margin: 3px 0;
+}
+.va-grades svg {
+  position: absolute;
+  left: calc(50% - 9px);
+  top: calc(50% - 9px);
+}
+.va-grades b {
+  color: #af4134;
+  font-weight: 600;
+}
+.va-grades b[data-match="true"] {
+  color: #137354;
+}
+.va-detail h3 {
+  font-size: 1rem;
+  margin: 22px 0 10px;
+}
+.va-runs section {
+  padding: 14px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+}
+.va-runs h4 span {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 0.8rem;
+}
+.va-runs dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px;
+  font-size: 0.84rem;
+}
+.va-runs dt {
+  color: var(--muted);
+}
+.va-runs dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+.va-runs p {
+  border-top: 1px solid var(--edge);
+  padding-top: 12px;
+  font-size: 0.83rem;
+}
+.va-detail a {
+  margin-top: 16px;
+  font-size: 0.82rem;
+  color: var(--accent);
+  width: fit-content;
+}
+@media (max-width: 1000px) {
+  .va-grid {
+    grid-template-columns: 100%;
+    gap: 12px;
+  }
+  .va-rows {
+    display: flex;
+    max-height: none;
+  }
+  .va-rows button {
+    flex: 0 0 206px;
+    border-bottom: 0;
+  }
+  .va-filters {
+    padding: 8px;
+  }
+}
+@media (max-width: 600px) {
+  .va-detail {
+    padding: 14px;
+  }
+  .va-grades strong {
+    font-size: 0.95rem;
+  }
+  .va-runs {
+    gap: 7px;
+  }
+  .va-runs section {
+    padding: 9px;
+  }
+  .va-runs dl {
+    font-size: 0.76rem;
+    grid-template-columns: auto auto;
+    gap: 5px 1px;
+  }
+  .va-runs h4 span {
+    width: 100%;
+  }
+  .va-runs p {
+    font-size: 0.79rem;
+  }
+  .va-panel > p {
+    font-size: 0.84rem;
+  }
+}

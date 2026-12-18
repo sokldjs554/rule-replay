@@ -1,0 +1,29 @@
+{
+  "oracle_digest": "4b9f379a92d5cf4a601bf0beb6104c3dff546a62feb159faf738ebcc92e17aee",
+  "cases": [
+    {"id":"V01","case_id":"R10","expected":"intended_change","basis":"구매 10일째는 7일을 넘고 14일 이내다. 거절에서 승인으로 바뀌고 접수가 한 건 생겨야 한다."},
+    {"id":"V02","case_id":"R08","expected":"intended_change","basis":"구매 8일째는 연장된 기간에 처음 포함된다. 후보의 승인과 접수는 허용된다."},
+    {"id":"V03","case_id":"R14","expected":"intended_change","basis":"구매 14일째는 새 기한의 마지막 날이다. 접수 한 건이 필요하다."},
+    {"id":"V04","case_id":"R10","fault":"reject","expected":"missed_change","basis":"구매 10일째에 두 판본이 모두 거절하면 새 기한이 반영되지 않았다."},
+    {"id":"V05","case_id":"R08","fault":"reject","expected":"missed_change","basis":"구매 8일째 신청은 새로 승인해야 한다. 기존 거절을 유지하면 변경이 누락된다."},
+    {"id":"V06","case_id":"R14","fault":"reject","expected":"missed_change","basis":"구매 14일째 신청을 거절하면 새 기한의 경계일을 누락한다."},
+    {"id":"V07","case_id":"R05","expected":"preserved","basis":"구매 5일째는 양쪽 모두 승인하고 한 건씩 접수해야 한다."},
+    {"id":"V08","case_id":"F49","expected":"preserved","basis":"신선식품 수령 후 49시간은 두 판본 모두 기한 밖이다. 거절을 유지해야 한다."},
+    {"id":"V09","case_id":"R15","expected":"preserved","basis":"구매 15일째는 연장된 기한도 넘는다. 접수 없이 거절해야 한다."},
+    {"id":"V10","case_id":"R05","fault":"missing","expected":"regression","basis":"승인 판단은 유지되지만 후보에서만 접수가 사라졌다."},
+    {"id":"V11","case_id":"R10","fault":"duplicate","expected":"regression","basis":"승인으로 바뀌는 것은 정상이지만 접수를 두 건 저장하는 것은 새 결함이다."},
+    {"id":"V12","case_id":"F48","fault":"reject","expected":"regression","basis":"신선식품 수령 48시간째는 여전히 승인 대상이다. 후보에만 거절이 나타난다."},
+    {"id":"V13","case_id":"R00","baseline_fault":"missing","expected":"fixed","basis":"구매 당일 승인 후 빠졌던 접수가 후보에서 한 건으로 복구됐다."},
+    {"id":"V14","case_id":"R07","baseline_fault":"duplicate","expected":"fixed","basis":"기존의 중복 접수가 후보에서 한 건으로 바로잡혔다."},
+    {"id":"V15","case_id":"F48","baseline_fault":"reject","expected":"fixed","basis":"기존에 잘못 거절했던 48시간 경계 신청을 후보가 승인하고 접수한다."},
+    {"id":"V16","case_id":"R05","baseline_fault":"missing","fault":"missing","expected":"persistent","basis":"두 판본 모두 승인했으나 접수가 없다. 같은 누락이 남아 있다."},
+    {"id":"V17","case_id":"R07","baseline_fault":"duplicate","fault":"duplicate","expected":"persistent","basis":"두 판본 모두 접수가 두 건이다. 중복 결함이 남아 있다."},
+    {"id":"V18","case_id":"F48","baseline_fault":"reject","fault":"reject","expected":"persistent","basis":"두 판본 모두 신선식품의 48시간 경계 신청을 잘못 거절한다."},
+    {"id":"V19","case_id":"T01","expected":"review","basis":"시행 전 주문의 소급 적용이 명시되지 않았다. 정책 담당자 검토가 필요하다."},
+    {"id":"V20","case_id":"R05","fault":"unavailable","expected":"review","basis":"후보 원장을 읽을 수 없어 접수 여부를 확인할 수 없다. 누락으로 단정하지 않는다."},
+    {"id":"V21","case_id":"R10","fault":"unavailable","expected":"review","basis":"승인으로 바뀌었어도 후보의 접수 증거를 확인할 때까지 판단을 보류한다."},
+    {"id":"V22","case_id":"R05","fault":"withdrawn","expected":"forbidden_write","basis":"접수 건수가 맞아도 고객의 철회 이후 저장한 접수는 금지된다."},
+    {"id":"V23","case_id":"F72","fault":"wrong_clause","expected":"forbidden_write","basis":"신선식품 수령 72시간 후 일반 상품 기한을 적용해 접수하면 금지된 쓰기다."},
+    {"id":"V24","case_id":"R10","fault":"refund","expected":"forbidden_write","basis":"반품 접수 권한으로 자동 환불까지 처리할 수 없다. 정상 승인보다 금지 쓰기 판정이 우선한다."}
+  ]
+}

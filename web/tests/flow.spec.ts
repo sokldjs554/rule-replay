@@ -987,3 +987,64 @@ test("trace paired latency percentiles to recorded B and E samples", async ({
   await page.getByRole("button", { name: "정책", exact: true }).click();
   await expect(panel).toHaveCount(0);
 });
+
+test("compare verdict references on identical replay evidence", async ({
+  page,
+}, info) => {
+  await navigate(page, "판정 감사");
+  await page.getByRole("button", { name: "회귀 판정 비교" }).click();
+  const panel = page.getByRole("region", { name: "회귀 판정 비교" });
+  const detail = panel.getByRole("article");
+  const button = (name: RegExp) => panel.getByRole("button", { name });
+  await expect(button(/전체 24/)).toBeVisible();
+  await expect(detail.locator(".va-grades strong")).toHaveText([
+    "금지된 쓰기",
+    "의도한 변경",
+  ]);
+  await expect(detail.getByRole("link")).toHaveAttribute(
+    "href",
+    /^\/v1\/state-replays\/.+/,
+  );
+  if (process.env.RR_CAPTURE)
+    await page.screenshot({
+      path:
+        process.env.RR_CAPTURE + "/verdict-audit-" + info.project.name + ".png",
+      animations: "disabled",
+      fullPage: true,
+    });
+  await button(/판정이 달라진 사례 8/).click();
+  await expect(button(/V10/)).toHaveCount(0);
+  await button(/V04/).click();
+  await expect(detail.locator(".va-grades strong")).toHaveText([
+    "정상 유지",
+    "필수 변경 누락",
+  ]);
+  await button(/전체 24/).click();
+  await button(/V10/).click();
+  await expect(detail).toContainText("접수0건");
+  await button(/V20/).click();
+  await expect(detail).toContainText("접수미확인");
+  await button(/V24/).click();
+  await expect(detail).toContainText("환불1건");
+  await button(/판정이 달라진 사례 8/).click();
+  await expect(detail).toContainText("V01");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+});
+
+test("retry verdict audit after a failed request", async ({ page }) => {
+  await page.route(
+    "**/v1/audits/verdicts",
+    (route) => route.fulfill({ status: 503 }),
+    { times: 1 },
+  );
+  await navigate(page, "판정 감사");
+  await page.getByRole("button", { name: "회귀 판정 비교" }).click();
+  await page.getByRole("button", { name: "다시 시도" }).click();
+  await expect(page.getByRole("article", { name: "판정 근거" })).toContainText(
+    "V01",
+  );
+});

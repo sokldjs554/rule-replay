@@ -1,3 +1,4 @@
+import { VerdictAudit } from "./verdict-audit";
 import { useEffect, useState } from "react";
 import { ArrowRight, ChevronRight, RefreshCw, ListChecks } from "lucide-react";
 import {
@@ -48,6 +49,23 @@ const trials = {
 };
 
 export function AuditPanel() {
+  const [compare, setCompare] = useState(false);
+  return (
+    <>
+      <div role="group" aria-label="감사 대상" className="audit-switch">
+        <button aria-pressed={!compare} onClick={() => setCompare(false)}>
+          채점 방식 비교
+        </button>
+        <button aria-pressed={compare} onClick={() => setCompare(true)}>
+          회귀 판정 비교
+        </button>
+      </div>
+      {compare ? <VerdictAudit /> : <GraderAudit />}
+    </>
+  );
+}
+
+function GraderAudit() {
   const [data, setData] = useState<AuditReport>();
   const [error, setError] = useState("");
   const [grader, setGrader] = useState<Grader>("combined");

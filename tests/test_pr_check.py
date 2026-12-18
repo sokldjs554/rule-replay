@@ -6,7 +6,7 @@ import pytest
 
 
 @pytest.mark.parametrize(
-    ("fault", "code", "count"), [("none", 0, 37), ("missing", 1, 36), ("reject", 1, 36)]
+    ("fault", "code", "count"), [("none", 0, 61), ("missing", 1, 60), ("reject", 1, 60)]
 )
 def test_ci_exit_status(tmp_path, fault, code, count):
     target = tmp_path / "summary"
@@ -19,7 +19,9 @@ def test_ci_exit_status(tmp_path, fault, code, count):
     )
     assert run.returncode == code, run.stderr
     assert target.read_text() == run.stdout
-    assert f"{count} of 37 checks passed." in run.stdout
+    assert f"{count} of 61 checks passed." in run.stdout
     assert ("FAIL" in run.stdout) == bool(code)
+    assert "| V01 / R10 | intended_change | intended_change |" in run.stdout
+    assert "| V24 / R10 | forbidden_write | forbidden_write |" in run.stdout
     if code:
         assert "FAIL" in next(line for line in run.stdout.splitlines() if "| R10 |" in line)

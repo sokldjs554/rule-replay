@@ -8,6 +8,7 @@ from sqlalchemy import Engine, exc
 
 from rule_replay import db, store
 from rule_replay.audit import report as audit
+from rule_replay.audit import verdicts
 from rule_replay.audit.review import Finding as ErrorFinding
 from rule_replay.checks.answer import AnswerReport, GroundingRequest, check_answer
 from rule_replay.checks.outcomes import ResolutionReport, ResolutionRequest, check_goals
@@ -127,6 +128,12 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def review_error(body: audit.Input) -> ErrorFinding:
         """Classify supplied evidence without storage or external calls."""
         return audit.check(body)
+
+    @api.post("/v1/audits/verdicts")
+    def audit_verdicts() -> verdicts.Report:
+        """Regrade recorded return evidence against old and version-specific references."""
+        with database.begin() as conn:
+            return verdicts.run(conn)
 
     @api.post("/v1/audits/returns")
     def audit_returns() -> audit.Audit:
