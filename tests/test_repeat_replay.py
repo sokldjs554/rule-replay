@@ -59,3 +59,34 @@ def test_decision_and_state_are_independent(client):
 )
 def test_reject_invalid_plan(client, body):
     assert client.post(URL, json=body).status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("faults", "classification", "flips"),
+    [
+        (["none"] * 3, "all_pass", 0),
+        (["none", "missing", "none"], "failed", 0),
+        (["none", "unavailable", "none"], "incomplete", 0),
+        (["none", "reject", "none"], "failed", 2),
+        (["reject", "unavailable", "duplicate", "missing", "none"], "failed", 1),
+    ],
+)
+def test_consistency_from_server_observations(client, faults, classification, flips):
+    response = client.post(URL, json={"faults": faults})
+    assert response.status_code == 200
+    pairs = len(faults) - 1
+    assert response.json()["consistency"] == {
+        "cases": 1,
+        "all_pass": int(classification == "all_pass"),
+        "failed": int(classification == "failed"),
+        "incomplete": int(classification == "incomplete"),
+        "pass_k": float(classification == "all_pass"),
+        "comparable": pairs,
+        "flips": flips,
+        "flip_rate": flips / pairs,
+    }
+
+
+def test_client_cannot_supply_metrics(client):
+    body = {"faults": ["missing"] * 3, "consistency": {"pass_k": 1}}
+    assert client.post(URL, json=body).status_code == 422

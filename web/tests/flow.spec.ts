@@ -784,12 +784,18 @@ test("repeat a synthetic order without changing release evidence", async ({
   const panel = page.locator(".repeat-preview");
   const rows = panel.getByRole("listitem");
   const run = panel.getByRole("button", { name: "반복 실행" });
+  const summary = panel.getByRole("region", { name: "반복 일관성" });
+  const metrics = summary.locator("dd");
   await run.click();
   await expect(rows.locator("strong")).toHaveText(["통과", "실패", "통과"]);
+  await expect(metrics).toHaveText(["0%", "0%"]);
+  await expect(summary).toContainText("0/1개 사례가 3회 모두 통과");
+  await expect(summary).toContainText("2회차 검증 실패");
   await expect(rows.nth(1)).toContainText("호출 1회 · 접수 0건");
   await expect(rows.nth(1)).toContainText("반품 신청이 접수됐습니다.");
   await panel.getByRole("button", { name: "5회" }).click();
   await expect(rows.locator("strong")).toHaveCount(0);
+  await expect(summary).toHaveCount(0);
   await panel.getByLabel("4회 조건").selectOption("unavailable");
   await run.click();
   await expect(rows.locator("strong")).toHaveText([
@@ -800,6 +806,8 @@ test("repeat a synthetic order without changing release evidence", async ({
     "통과",
   ]);
   await expect(rows.nth(3)).toContainText("접수 미확인");
+  await expect(summary).toContainText("4회차 저장 증거 미확인");
+  await expect(summary).toContainText("연속 4쌍 중 0쌍");
   await expect(page.getByRole("region", { name: "배포 판정" })).toContainText(
     "검증 대기",
   );
@@ -808,10 +816,24 @@ test("repeat a synthetic order without changing release evidence", async ({
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBeTruthy();
+  await panel.getByLabel("2회 조건").selectOption("reject");
+  await expect(summary).toHaveCount(0);
+  await run.click();
+  await expect(metrics).toHaveText(["0%", "50%"]);
+  await expect(summary).toContainText("연속 4쌍 중 2쌍");
   if (process.env.RR_CAPTURE)
     await panel.screenshot({
       path: process.env.RR_CAPTURE + "/repeat-" + info.project.name + ".png",
     });
   await panel.getByRole("button", { name: "3회" }).click();
   await expect(rows).toHaveCount(3);
+  await panel.getByLabel("2회 조건").selectOption("unavailable");
+  await run.click();
+  await expect(summary).toContainText("2회차 저장 증거 미확인");
+  await expect(summary).not.toContainText("검증 실패");
+  await expect(metrics).toHaveText(["0%", "0%"]);
+  await panel.getByLabel("2회 조건").selectOption("none");
+  await run.click();
+  await expect(metrics).toHaveText(["100%", "0%"]);
+  await expect(summary).toContainText("1/1개 사례가 3회 모두 통과");
 });
