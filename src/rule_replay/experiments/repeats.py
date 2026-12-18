@@ -7,6 +7,7 @@ from sqlalchemy import Engine
 
 from rule_replay.compare import replay
 from rule_replay.compare.sandbox import SimulationRequest
+from rule_replay.experiments.consistency import Consistency, Trial, analyze_consistency
 from rule_replay.models import Contract, Outcome
 from rule_replay.release.evidence import inspect
 from rule_replay.release.gate import Reason
@@ -42,6 +43,7 @@ class Report(Contract):
     mode: Literal["sandbox-repeats-v1"] = "sandbox-repeats-v1"
     release_evidence: Literal[False] = False
     runs: tuple[Attempt, ...]
+    consistency: Consistency
 
 
 def run(engine: Engine, plan: Schedule) -> Report:
@@ -71,4 +73,8 @@ def run(engine: Engine, plan: Schedule) -> Report:
                     else "pass",
                 )
             )
-    return Report(runs=tuple(attempts))
+    trials = tuple(Trial("R10", row.repeat, row.decision, row.status) for row in attempts)
+    return Report(
+        runs=tuple(attempts),
+        consistency=analyze_consistency(("R10",), trials, len(plan.faults)),
+    )

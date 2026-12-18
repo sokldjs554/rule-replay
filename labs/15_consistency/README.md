@@ -2,23 +2,19 @@
 
 반품 접수를 세 번 시도했다. 에이전트는 세 번 모두 승인이라고 답했다. 실제 접수 기록은 1건, 0건, 1건이었다. 판정이 바뀐 횟수는 0번이지만 이 사례는 전체 통과에 실패한다. 이번 과제에서는 같은 사례의 **반복 검증 통과율**과 **정책 판정 전환율**을 구분한다.
 
-## 환경 준비
+## 통합 결과
 
-저장소 루트에서 작업한다. 작업 중인 파일은 먼저 저장한다. 새 브랜치는 처음 한 번만 만든다.
+[제출한 함수](https://github.com/sokldjs554/rule-replay/commit/6f0371f2edc2e7dfc9d973b412049c017eb30faa)를 [분석 모듈](../../src/rule_replay/experiments/consistency.py)로 옮겼다. 실습과 [배포 관제의 반복 검증](../../README.md#반복-검증)이 같은 구현을 사용한다. 저장소 루트에서 다음 명령으로 재현한다.
 
 ```sh
-git fetch origin main
-git switch --no-track -c practice/consistency-15 origin/main
 uv sync --frozen
-uv run --frozen pytest -q labs/15_consistency/test_consistency_setup.py
 uv run --frozen python labs/15_consistency/consistency_demo.py
+uv run --frozen pytest -q labs/15_consistency tests/test_consistency.py tests/test_repeat_replay.py
 ```
 
-준비 검사 3개가 통과하고 공개 합성 기록과 ‘미구현’이 표시된다. DB와 API 키는 필요 없다. 실제 동작은 [배포 관제의 반복 검증](../../README.md#반복-검증)에서 확인할 수 있다.
+## 함수 계약
 
-## 직접 작성할 함수
-
-[consistency.py](consistency.py)의 `analyze_consistency(case_ids, trials, k)` 본문을 작성한다. 입력은 같은 정책과 같은 평가 조건에서 실행할 예정이던 사례 ID 튜플, 실제 `Trial` 기록 튜플, 예정 반복 횟수다. 입력 순서는 임의다. 입력과 데이터 클래스는 변경하지 않는다.
+`analyze_consistency(case_ids, trials, k)`는 같은 정책과 평가 조건에서 실행할 예정이던 사례 ID 튜플, 실제 `Trial` 기록 튜플, 예정 반복 횟수를 받는다. 기록 순서는 결과에 영향을 주지 않는다.
 
 | 입력 | 유효한 값 |
 |---|---|
@@ -57,7 +53,7 @@ uv run --frozen python labs/15_consistency/consistency_demo.py
 ## 입출력 예시
 
 ```python
-from consistency import Trial, analyze_consistency
+from rule_replay.experiments.consistency import Trial, analyze_consistency
 
 rows = (
     Trial("R10", 3, "승인", "pass"),
@@ -71,22 +67,8 @@ print(analyze_consistency(("R10",), rows, 3))
 
 [데모](consistency_demo.py)의 A는 전체 통과, B는 실패, C와 D는 불완전이다. 4건 중 1건이 전체 통과하고, 비교 가능한 5쌍 중 C의 첫 두 회차에서만 판정이 바뀐다. 따라서 `pass_k=0.25`, `flip_rate=0.2`다.
 
-## 직접 작성할 테스트 두 개
+## 검증 범위
 
-[test_consistency_custom.py](test_consistency_custom.py)에서 필요한 이름을 import하고 두 테스트 본문을 완성한다.
+CI에서 실습 테스트 54개를 실행한다. [직접 작성한 두 테스트](test_consistency_custom.py)는 사례를 섞고 순서를 바꿔도 전환 횟수가 유지되는지, 승인 답변을 유지한 채 접수만 누락시키면 전체 회차 통과율만 내려가는지 확인한다.
 
-1. 서로 다른 고정 판정을 가진 두 사례를 섞고 순서를 바꿔도 결과 전체가 같고 전환이 0회인지 확인한다.
-2. 한 사례에서 다섯 번 모두 승인하고 정상 접수한 뒤, 한 회차의 접수만 누락된 경우와 비교한다. 전체 통과율이 내려가고 전환율은 유지돼야 한다.
-
-## 검증과 제출
-
-```sh
-uv run --frozen ruff format labs/15_consistency/consistency.py labs/15_consistency/test_consistency_custom.py
-uv run --frozen ruff check labs/15_consistency
-uv run --frozen pytest -q labs/15_consistency
-git add labs/15_consistency/consistency.py labs/15_consistency/test_consistency_custom.py
-git commit -m "Implement repeat consistency metrics and custom tests"
-git push -u origin HEAD:practice/consistency-15
-```
-
-기본 구성은 준비 3개, 공개 검사 49개, 직접 작성할 검사 2개다. 제출 전 기본 CI에는 준비 검사만 포함된다. 과제 검증 시 위 명령으로 폴더 전체를 실행한다. 코드 리뷰 후 반복 검증 API와 화면에 집계를 연결한다.
+[조합 검사](../../tests/test_consistency.py)는 한 사례의 회차별 상태 11가지(판정과 검증 결과의 조합 9가지, 판정 미확인, 기록 누락)를 3회와 5회에 걸쳐 조합한다. 총 162,382가지의 기록을 역순으로 입력하고 원래 순서에서 계산한 기대값과 비교한다.
