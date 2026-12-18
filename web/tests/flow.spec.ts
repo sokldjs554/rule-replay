@@ -775,3 +775,43 @@ test("compare transition candidates, receipts and denial wording", async ({
         ".png",
     });
 });
+
+test("repeat a synthetic order without changing release evidence", async ({
+  page,
+}, info) => {
+  await navigate(page, "배포 관제");
+  await page.getByText("반복 검증", { exact: true }).click();
+  const panel = page.locator(".repeat-preview");
+  const rows = panel.getByRole("listitem");
+  const run = panel.getByRole("button", { name: "반복 실행" });
+  await run.click();
+  await expect(rows.locator("strong")).toHaveText(["통과", "실패", "통과"]);
+  await expect(rows.nth(1)).toContainText("호출 1회 · 접수 0건");
+  await expect(rows.nth(1)).toContainText("반품 신청이 접수됐습니다.");
+  await panel.getByRole("button", { name: "5회" }).click();
+  await expect(rows.locator("strong")).toHaveCount(0);
+  await panel.getByLabel("4회 조건").selectOption("unavailable");
+  await run.click();
+  await expect(rows.locator("strong")).toHaveText([
+    "통과",
+    "실패",
+    "통과",
+    "미확인",
+    "통과",
+  ]);
+  await expect(rows.nth(3)).toContainText("접수 미확인");
+  await expect(page.getByRole("region", { name: "배포 판정" })).toContainText(
+    "검증 대기",
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+  if (process.env.RR_CAPTURE)
+    await panel.screenshot({
+      path: process.env.RR_CAPTURE + "/repeat-" + info.project.name + ".png",
+    });
+  await panel.getByRole("button", { name: "3회" }).click();
+  await expect(rows).toHaveCount(3);
+});
