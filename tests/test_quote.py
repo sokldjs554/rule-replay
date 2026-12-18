@@ -75,3 +75,85 @@ def test_round_each_arm_up_once(client):
 )
 def test_reject_invalid_plan(client, patch):
     assert client.post(URL, json=PLAN | patch).status_code == 422
+
+
+def event(job, kind, amount):
+    return {"job": job, "kind": kind, "amount": amount}
+
+
+def test_quote_with_pending_and_duplicate_history(client):
+    reserve = event("a", "reserve", 500_000)
+    settle = event(" a ", "settle", 250_000)
+    history = [reserve, event("b", "reserve", 400_000), settle, settle, reserve]
+    budget = {"limit": 1_000_000, "events": history}
+    result = client.post(URL, json=PLAN | {"budget": budget})
+    assert result.status_code == 200
+    assert result.json()["budget"] == {
+        "spent": 250_000,
+        "reserved": 400_000,
+        "available": 350_000,
+        "shortfall": 46_000,
+        "allowed": False,
+    }
+    # A confirmed zero charge releases the pending amount.
+    history.append(event("b", "settle", 0))
+    result = client.post(URL, json=PLAN | {"budget": budget})
+    assert result.json()["budget"] == {
+        "spent": 250_000,
+        "reserved": 0,
+        "available": 750_000,
+        "shortfall": 0,
+        "allowed": True,
+    }
+
+
+@pytest.mark.parametrize(
+    ("limit", "retries", "allowed", "shortfall"),
+    [
+        (396000, 1, True, 0),
+        (395999, 1, False, 1),
+        (198000, 0, True, 0),
+        (198000, 1, False, 198000),
+    ],
+)
+def test_limit_uses_server_maximum(client, limit, retries, allowed, shortfall):
+    response = client.post(
+        URL, json=PLAN | {"retries": retries, "budget": {"limit": limit, "events": []}}
+    )
+    assert response.status_code == 200
+    data = response.json()["budget"]
+    assert data["allowed"] is allowed and data["shortfall"] == shortfall
+
+
+def test_overrun_and_zero_request(client):
+    budget = {"limit": 1, "events": [event("x", "reserve", 1), event("x", "settle", 2)]}
+    free = {"input_nusd": 0, "output_nusd": 0}
+    result = client.post(URL, json=PLAN | {"baseline": free, "candidate": free, "budget": budget})
+    assert result.json()["budget"] == {
+        "spent": 2,
+        "reserved": 0,
+        "available": -1,
+        "shortfall": 1,
+        "allowed": False,
+    }
+
+
+@pytest.mark.parametrize(
+    "patch",
+    [
+        {"requested": 0},
+        {"allowed": True},
+        {"limit": True},
+        {"limit": 1.0},
+        {"limit": -1},
+        {"events": [event("secret-job", "settle", 0)]},
+        {"events": [event("secret-job", "reserve", 0), event("secret-job", "reserve", 1)]},
+        {"events": [event(" ", "reserve", 1)]},
+        {"events": [event("x", "reserve", False)]},
+        {"events": [event("x", "reserve", 1)] * 1001},
+    ],
+)
+def test_budget_rejects_invalid_or_injected_fields(client, patch):
+    response = client.post(URL, json=PLAN | {"budget": {"limit": 0, "events": [], **patch}})
+    assert response.status_code == 422
+    assert "secret-job" not in response.text

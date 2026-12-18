@@ -2,8 +2,16 @@ import { useState, type FormEvent } from "react";
 import { Calculator, ChevronDown } from "lucide-react";
 import { request } from "./api";
 import "./quote.css";
+import {
+  BudgetInputs,
+  BudgetResult,
+  readBudget,
+  usd,
+  type Budget,
+} from "./budget";
 
 type Quote = {
+  budget: Budget;
   cases: number;
   base_calls: number;
   max_calls: number;
@@ -12,13 +20,6 @@ type Quote = {
   baseline_microusd: number;
   candidate_microusd: number;
 };
-const usd = (micro: number) =>
-  "$" +
-  (micro / 1e6).toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 6,
-  });
-
 function Prices({
   name,
   label,
@@ -74,6 +75,7 @@ export function QuotePreview({ cases }: { cases: number }) {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            budget: readBudget(data),
             repeats: value("repeats"),
             calls_per_run: value("calls"),
             retries: value("retries"),
@@ -160,6 +162,7 @@ export function QuotePreview({ cases }: { cases: number }) {
             <Prices name="baseline" label="기준" factor={1} />
             <Prices name="candidate" label="후보" factor={2} />
           </div>
+          <BudgetInputs onEdit={clear} />
           <div className="quote-submit">
             <small>
               토큰 상한은 호출 1회 기준입니다. 단가는 100만 토큰당 달러로
@@ -170,22 +173,25 @@ export function QuotePreview({ cases }: { cases: number }) {
         </fieldset>
         {error && <p role="alert">{error}</p>}
         {quote && (
-          <div role="status" className="quote-summary">
-            <div>
-              재시도 없이 · {quote.base_calls}회
-              <strong>{usd(quote.base_microusd)}</strong>
+          <div role="status">
+            <div className="quote-summary">
+              <div>
+                재시도 없이 · {quote.base_calls}회
+                <strong>{usd(quote.base_microusd)}</strong>
+              </div>
+              <div>
+                재시도 포함 · 최대 {quote.max_calls}회
+                <strong>{usd(quote.max_microusd)}</strong>
+              </div>
+              <div>
+                모델별 상한
+                <span>
+                  기준 {usd(quote.baseline_microusd)} · 후보{" "}
+                  {usd(quote.candidate_microusd)}
+                </span>
+              </div>
             </div>
-            <div>
-              재시도 포함 · 최대 {quote.max_calls}회
-              <strong>{usd(quote.max_microusd)}</strong>
-            </div>
-            <div>
-              모델별 상한
-              <span>
-                기준 {usd(quote.baseline_microusd)} · 후보{" "}
-                {usd(quote.candidate_microusd)}
-              </span>
-            </div>
+            <BudgetResult budget={quote.budget} />
           </div>
         )}
       </form>

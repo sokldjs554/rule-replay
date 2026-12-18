@@ -872,3 +872,44 @@ test("preview a two-model token budget with retries and clear stale quotes", asy
   await page.getByRole("button", { name: "정책", exact: true }).click();
   await expect(form).toHaveCount(0);
 });
+
+test("distinguish pending charges, exact budget and a confirmed zero", async ({
+  page,
+}) => {
+  await navigate(page, "모델 비교");
+  await page.getByText("실험 비용 미리 계산").click();
+  const form = page.getByRole("form", { name: "실험 비용 견적" });
+  const run = form.getByRole("button", { name: "비용 계산" });
+  const summary = form.getByRole("region", { name: "예산 판단" });
+  const charge = form.getByLabel("작업 2 확정 청구액");
+  await run.click();
+  await expect(summary).toContainText("$0.046 부족");
+  await expect(summary.locator("dd")).toHaveText(["$0.25", "$0.40", "$0.35"]);
+  await charge.fill("0.354");
+  await expect(summary).toHaveCount(0);
+  await run.click();
+  await expect(summary).toContainText("예산 내 실행 가능");
+  await expect(summary.locator("dd")).toHaveText(["$0.604", "$0.00", "$0.396"]);
+  await charge.fill("0.354001");
+  await run.click();
+  await expect(summary).toContainText("$0.000001 부족");
+  await charge.fill("0");
+  await run.click();
+  await expect(summary.locator("dd")).toHaveText(["$0.25", "$0.00", "$0.75"]);
+  await form.getByRole("button", { name: "이전 작업 추가" }).click();
+  await expect(summary).toHaveCount(0);
+  await form.getByLabel("작업 3 예약액").fill("1.00");
+  await run.click();
+  await expect(summary).toContainText("-$0.25");
+  await expect(summary).toContainText("$0.646 부족");
+  await form.getByRole("button", { name: "작업 3 삭제" }).click();
+  await expect(summary).toHaveCount(0);
+  await charge.fill("0.0000001");
+  await run.click();
+  await expect(form.getByRole("alert")).toContainText("소수점 여섯째");
+  await expect(summary).toHaveCount(0);
+  await charge.fill("");
+  await form.getByLabel("총예산").fill("1.046");
+  await run.click();
+  await expect(summary).toContainText("예산 내 실행 가능");
+});

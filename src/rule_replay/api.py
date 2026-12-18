@@ -139,10 +139,13 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         """Recompute all four paired comparisons from measured local CPU records."""
         return recorded_report()
 
-    @api.post("/v1/experiments/quote")
+    @api.post("/v1/experiments/quote", response_model_exclude_none=True)
     def preview_cost(body: quote.Plan) -> quote.Quote:
         """Estimate the two-arm token budget without reserving funds or making calls."""
-        return quote.estimate(body)
+        try:
+            return quote.estimate(body)
+        except quote.InvalidHistory as exc:
+            raise HTTPException(422, "작업 ID와 예약·정산 순서, 중복 금액을 확인하세요.") from exc
 
     @api.post("/v1/experiments/repeats")
     def repeat_preview(body: repeats.Schedule) -> repeats.Report:
