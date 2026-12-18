@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, ExternalLink, ChevronRight } from "lucide-react";
 import { faults, verdictLabels, request, type Fault } from "./api";
+import {
+  VerdictMatrix,
+  type Method,
+  type Cell,
+  type VerdictScores,
+} from "./verdict-matrix";
 import "./verdict-audit.css";
 
 type Kind = keyof typeof verdictLabels;
@@ -27,7 +33,7 @@ type Row = {
   before: Observation;
   after: Observation;
 };
-type Report = { rows: Row[]; suite_digest: string };
+type Report = VerdictScores & { rows: Row[]; suite_digest: string };
 
 function Run({
   arm,
@@ -103,7 +109,8 @@ export function VerdictAudit() {
   const [data, setData] = useState<Report>();
   const [failed, setFailed] = useState(false);
   const [revision, retry] = useState(0);
-  const [changed, setChanged] = useState(false);
+  const [method, setMethod] = useState<Method>("previous");
+  const [filter, setFilter] = useState<"all" | "changed" | Cell>("all");
   const [id, select] = useState("");
   useEffect(() => {
     let live = true;
@@ -139,41 +146,64 @@ export function VerdictAudit() {
       </section>
     );
   const differences = data.rows.filter((r) => r.previous !== r.versioned);
-  const rows = changed ? differences : data.rows;
+  const cell = typeof filter === "object" ? filter : undefined;
+  const rows = cell
+    ? data.rows.filter(
+        (r) =>
+          r.reference.expected === cell.expected &&
+          r[method] === cell.predicted,
+      )
+    : filter === "changed"
+      ? differences
+      : data.rows;
+  const show = (value: typeof filter) => {
+    if (filter !== value) {
+      select("");
+      setFilter(value);
+    }
+  };
   const row = rows.find((r) => r.reference.id === id) ?? rows[0];
   return (
     <section aria-label="회귀 판정 비교" className="va-panel">
       <p>
-        같은 실행 기록을 두 번 채점합니다. 후보의 기대 결과에 v7을 그대로
-        적용하거나 각 판본의 정책을 적용합니다.
+        같은 합성 실행 {data.rows.length}건을 구정책과 판본별 기준으로
+        채점했습니다. 지표는 전체 사례 기준이며 배포 승인에는 사용하지 않습니다.
       </p>
+      <VerdictMatrix
+        scores={data}
+        method={method}
+        cell={cell}
+        onMethod={(next) => {
+          if (next !== method) {
+            setMethod(next);
+            if (cell) show("all");
+          }
+        }}
+        onCell={(value) => show(value ?? "all")}
+      />
+      {cell && (
+        <div className="va-selection" role="status">
+          {verdictLabels[cell.expected]} → {verdictLabels[cell.predicted]} ·{" "}
+          {rows.length}건<button onClick={() => show("all")}>선택 해제</button>
+        </div>
+      )}
       <div className="va-grid">
         <section className="va-list">
           <div className="va-filters">
-            <button
-              aria-pressed={!changed}
-              onClick={() => {
-                if (changed) {
-                  select("");
-                  setChanged(false);
-                }
-              }}
-            >
+            <button aria-pressed={filter === "all"} onClick={() => show("all")}>
               전체 {data.rows.length}
             </button>
             <button
-              aria-pressed={changed}
-              onClick={() => {
-                if (!changed) {
-                  select("");
-                  setChanged(true);
-                }
-              }}
+              aria-pressed={filter === "changed"}
+              onClick={() => show("changed")}
             >
               판정이 달라진 사례 {differences.length}
             </button>
           </div>
-          <div className="va-rows" key={String(changed)}>
+          <div
+            className="va-rows"
+            key={cell ? cell.expected + cell.predicted : String(filter)}
+          >
             {rows.map(({ reference: r, previous, versioned }) => (
               <button
                 key={r.id}

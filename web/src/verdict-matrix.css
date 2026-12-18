@@ -1,0 +1,228 @@
+.vm {
+  display: grid;
+  grid-template-columns: minmax(244px, 31%) minmax(0, 1fr);
+  gap: 20px;
+  margin-bottom: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.vm-options {
+  display: grid;
+  gap: 12px;
+}
+.vm-options button,
+.vm-chart {
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  background: #fff;
+  padding: 16px 20px;
+}
+.vm-options button {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  text-align: left;
+  gap: 8px;
+  align-content: center;
+}
+.vm-options button:hover {
+  border-color: #99a4f5;
+}
+.vm-options button[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: #f6f7ff;
+  color: var(--accent);
+}
+.vm-options strong {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+}
+.vm-options strong:before {
+  content: "";
+  height: 12px;
+  width: 12px;
+  border-radius: 50%;
+  border: 1px solid #b9c2d4;
+  background: white;
+}
+.vm-options button[aria-pressed="true"] strong:before {
+  background: var(--accent);
+  box-shadow: inset 0 0 0 3px white;
+  border-color: var(--accent);
+}
+.vm-options span,
+.vm-head span,
+.vm-key {
+  color: var(--muted);
+  font-size: 0.81rem;
+  font-weight: 500;
+}
+.vm-options b {
+  display: block;
+  color: #202e4b;
+  font-size: 1.48rem;
+  font-weight: 700;
+}
+.vm-options small {
+  display: inline;
+  font-size: 0.8rem;
+}
+.vm-head,
+.vm-key,
+.vm-key span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.vm-head {
+  justify-content: space-between;
+}
+.vm-head h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.vm-chart table {
+  border-spacing: 3px;
+  table-layout: fixed;
+  width: 100%;
+  font-size: 0.8rem;
+  text-align: center;
+  margin: 6px 0;
+}
+.vm-chart th {
+  font-weight: 600;
+  color: #465571;
+}
+.vm-chart th:first-child {
+  width: 98px;
+  text-align: left;
+}
+.vm-chart th:first-child span + span {
+  display: none;
+}
+.vm-chart th:last-child {
+  width: 44px;
+}
+.vm-chart td {
+  color: #818da5;
+  background: #f4f6fa;
+  border-radius: 4px;
+  padding: 0;
+}
+.vm-chart td:last-child {
+  font-weight: 600;
+  color: #28334a;
+  background: none;
+}
+.vm-chart td button {
+  width: 100%;
+  padding: 0;
+  height: 27px;
+  font-size: 0.84rem;
+  border: none;
+  border-radius: 4px;
+  background: #ffead4;
+  color: #994500;
+}
+.vm-chart td button[data-correct="true"] {
+  background: #e1e7ff;
+  color: #3042c4;
+}
+.vm-chart td button:is(:hover, [aria-pressed="true"]) {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.vm-key {
+  font-size: 0.78rem;
+}
+.vm-key span {
+  margin-right: 8px;
+}
+.vm-key span:before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: #aab8ff;
+}
+.vm-key span + span:before {
+  background: #ffc083;
+}
+.va-selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 14px;
+  font-size: 0.86rem;
+  color: var(--accent);
+  font-weight: 600;
+}
+.va-selection button {
+  padding: 4px 9px;
+  font-size: 0.8rem;
+}
+@media (max-width: 1180px) {
+  .vm {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .vm-options {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 660px) {
+  .vm-options {
+    gap: 8px;
+  }
+  .vm-options button {
+    display: block;
+    padding: 12px;
+  }
+  .vm-options strong {
+    font-size: 0.9rem;
+  }
+  .vm-options span {
+    display: block;
+    margin-top: 6px;
+    font-size: 0.78rem;
+  }
+  .vm-options b {
+    font-size: 1.2rem;
+  }
+  .vm-chart {
+    padding: 12px 8px;
+  }
+  .vm-head,
+  .vm-key {
+    padding: 0 4px;
+  }
+  .vm-chart table {
+    font-size: 0.73rem;
+    border-spacing: 2px;
+  }
+  .vm-chart th:first-child span:first-child {
+    display: none;
+  }
+  .vm-chart th:first-child span + span {
+    display: inline;
+  }
+  .vm-chart th:first-child {
+    width: 36px;
+  }
+  .vm-chart th:last-child {
+    width: 32px;
+  }
+  .vm-chart th {
+    padding: 0;
+    white-space: nowrap;
+  }
+  .vm-chart td button {
+    height: 30px;
+  }
+  .vm-key {
+    font-size: 0.74rem;
+  }
+}

@@ -19,7 +19,7 @@ CHANGE = {"R08", "R10", "R14"}
 PRESERVE = {"R00", "R05", "R07", "R15", "F48", "F49", "F72"}
 
 
-def checks(conn, fault="none"):
+def checks(conn, report: verdicts.Report, fault="none"):
     labels = store.workspace(conn).oracle.labels
     if {c.case_id for c in labels} != CHANGE | PRESERVE | {"T01"}:
         raise ValueError("Review the return coverage contract")
@@ -45,7 +45,7 @@ def checks(conn, fault="none"):
         audit.reference_digest[:12],
         counts == {"correct": 7, "abstained": 1, "unverified": 1},
     )
-    for row in verdicts.run(conn).rows:
+    for row in report.rows:
         ref = row.reference
         yield (
             f"{ref.id} / {ref.case_id}",
@@ -78,7 +78,8 @@ def main():
     db.metadata.create_all(engine)
     with engine.begin() as conn:
         store.seed(conn)
-        rows = list(checks(conn, args.fault))
+        report = verdicts.run(conn)
+        rows = list(checks(conn, report, args.fault))
     failures = [row[0] for row in rows if not row[-1]]
     lines = [
         "## Rule Replay · development checks",
@@ -91,6 +92,22 @@ def main():
     for case, expected, actual, ref, ok in rows:
         lines.append(f"| {case} | {expected} | {actual} | {ref} | {'pass' if ok else 'FAIL'} |")
     lines.append(f"\n{len(rows) - len(failures)} of {len(rows)} checks passed.")
+    lines.extend(
+        [
+            "",
+            "### Verdict audit · fixed synthetic trials",
+            "",
+            "| Reference | Macro F1 | False blocks on intended changes |",
+            "|---|---:|---:|",
+        ]
+    )
+    for name, metrics in (
+        ("Previous", report.metrics.previous),
+        ("Versioned", report.metrics.versioned),
+    ):
+        f1 = "N/A" if metrics.macro_f1 is None else f"{metrics.macro_f1:.4f}"
+        rate = "N/A" if metrics.false_block_rate is None else f"{metrics.false_block_rate:.1%}"
+        lines.append(f"| {name} | {f1} | {metrics.false_blocks}/{metrics.intended} ({rate}) |")
     summary = "\n".join(lines) + "\n"
     print(summary, end="")
     if path := os.getenv("GITHUB_STEP_SUMMARY"):
