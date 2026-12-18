@@ -29,5 +29,5 @@ line-length = 99
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I", "B", "UP"]
 [tool.pytest.ini_options]
-testpaths = ["tests", "labs/01_window", "labs/02_impact", "labs/02b_retrieval", "labs/03_state", "labs/04_verdict", "labs/05_grounding", "labs/06_resolution", "labs/07_ablation", "labs/08_gate", "labs/09_error_review", "labs/10_split/checks.py", "labs/10_split/my_checks.py", "labs/11_agreement", "labs/12_transition", "labs/13_paired", "labs/14_sensitivity", "labs/15_consistency", "labs/16_budget", "labs/17_latency", "labs/18_confusion", "labs/19_detection/test_detection_setup.py"]
+testpaths = ["tests", "labs/01_window", "labs/02_impact", "labs/02b_retrieval", "labs/03_state", "labs/04_verdict", "labs/05_grounding", "labs/06_resolution", "labs/07_ablation", "labs/08_gate", "labs/09_error_review", "labs/10_split/checks.py", "labs/10_split/my_checks.py", "labs/11_agreement", "labs/12_transition", "labs/13_paired", "labs/14_sensitivity", "labs/15_consistency", "labs/16_budget", "labs/17_latency", "labs/18_confusion", "labs/19_detection"]
 addopts = "-ra"

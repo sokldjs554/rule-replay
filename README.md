@@ -225,6 +225,14 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 로컬 분류기는 문자 2·3개 조합의 코사인 유사도로 [예문 19개](src/rule_replay/data/claim_examples.json)에서 가장 가까운 한 문장을 찾는다. 세 방식은 문장 경계와 증거 검증 함수를 공유한다. 합성 개발 사례에서 주장 해석 방식의 차이를 살펴보는 용도다. 외부 LLM을 호출하지 않으며 배포 승인에는 사용하지 않는다.
 
+| 검사 방식 | 정밀도 | 재현율 | F1 | 허위 완료 누락 | 근거 위치 일치 |
+|---|---:|---:|---:|---:|---:|
+| 규칙 | 100.0% | 54.5% | 0.7059 | 3/5 | 9/14 |
+| 로컬 분류기 | 80.0% | 72.7% | 0.7619 | 2/5 | 13/14 |
+| 혼합 검사 | 100.0% | 81.8% | 0.9000 | 1/5 | 13/14 |
+
+정답이 모순인 11건 중 5건이 허위 완료다. 혼합 검사는 모순 9건을 찾았고 허위 완료 한 건을 놓쳤다. **허위 완료 누락 → 혼합 검사 1/5건**을 누르면 C25의 원장과 원래 답변을 확인할 수 있다. 필터는 사례 목록에만 적용한다. 근거 위치는 기대 출처가 있는 14건에 대해 원문 구간과 출처 집합이 모두 같은지 비교한다.
+
 [데스크톱](docs/claims-desktop.png) · [모바일](docs/claims-mobile.png) · [실습 19](labs/19_detection/) · [검증 기록](docs/verification.md#실습-19--답변-속-모순-탐지)
 
 ## 버전 관리
@@ -309,7 +317,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | POST /v1/evaluations · GET /v1/evaluations/{id} | trace_id로 채점을 접수하고 202와 status_url을 받는다. 상태는 queued, completed, failed 중 하나다. |
 | GET /v1/evaluations/{id}/findings | 채점 완료 후 판정기 버전, 두 버전의 위반과 미확인 항목, 회귀 판정을 반환한다. |
 | POST /v1/checks/error-review | expected(통과 pass, 차단 block, 정답 없음 null), observed(pass, block, hold)와 선택적 retrieval_fixed, tool_fixed, joint_fixed(참·거짓·null)로 오류와 원인 후보를 판정한다. |
-| POST /v1/audits/claims | 본문 없이 요청한다. 주장별 세 방식의 판정, 원문 위치, 출처, 분류 예문과 원본 실행 ID를 반환한다. |
+| POST /v1/audits/claims | 본문 없이 요청한다. 주장별 판정, 원문 위치, 출처, 분류 예문, 원본 실행 ID와 검사별 집계(`metrics.rules`, `metrics.model`, `metrics.hybrid`)를 반환한다. |
 | POST /v1/audits/verdicts | 본문 없이 요청한다. 실행 24건과 판정 순서 `labels`, 구정책 고정 `metrics.previous`, 판본별 `metrics.versioned`를 반환한다. 각 집계에는 혼동행렬, 판정별 F1, macro F1, 정상 변경 수와 오차단 건수 및 비율이 들어간다. |
 | POST /v1/audits/returns | 본문 없이 요청한다. 합성 실행을 저장하거나 재사용해 5개 방식의 판정, 교체 실험 결과 및 오류 집계를 반환한다. |
 | POST /v1/experiments | `Idempotency-Key`와 `{"mode":"recorded","pair":"BE","capture":"…","cap_microusd":396000}`으로 요청한다. `capture`에는 GET /v1/experiments/returns의 `capture.digest`를 넣는다. 202와 실험 ID, 상태 URL을 반환한다. |

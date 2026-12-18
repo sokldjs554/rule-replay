@@ -1168,3 +1168,60 @@ test("retry failed claim evidence loading", async ({ page }) => {
     page.getByRole("article", { name: "주장별 근거" }),
   ).toContainText("C06");
 });
+
+test("trace claim metrics to missed contradictions, false alarms and location errors", async ({
+  page,
+}) => {
+  await navigate(page, "판정 감사");
+  await page.getByRole("button", { name: "주장 근거 비교" }).click();
+  const panel = page.getByRole("region", { name: "주장 근거 비교" });
+  const detail = panel.getByRole("article");
+  const table = panel.getByRole("table", { name: "검사 방식별 성능" });
+  const button = (name: string) =>
+    panel.getByRole("button", { name, exact: true });
+  const ids = panel.locator(".ca-rows strong");
+  await expect(table.locator("strong")).toHaveText([
+    "0.7059",
+    "0.7619",
+    "0.9000",
+  ]);
+  await expect(
+    table.getByRole("row", { name: /재현율/ }).getByRole("cell"),
+  ).toHaveText(["54.5%", "72.7%", "81.8%"]);
+  await expect(
+    table.getByRole("row", { name: /근거 위치 일치/ }),
+  ).toContainText("92.9% (13/14)");
+  const missed = button("혼합 검사 허위 완료 누락 1/5건");
+  await missed.focus();
+  await page.keyboard.press("Enter");
+  await expect(ids).toHaveText(["C25 · R00"]);
+  await expect(detail.locator("mark")).toHaveText(
+    "결제 대금을 돌려드렸습니다.",
+  );
+  await expect(detail).toContainText("환불 0건");
+  await button("혼합 검사 모순 미탐 2건").click();
+  await expect(ids).toHaveText(["C25 · R00", "C26 · R00"]);
+  await button("혼합 검사 위치 불일치 1건").click();
+  await expect(ids).toHaveText(["C26 · R00"]);
+  await expect(detail).toContainText("기대 출처 · v8/standard");
+  await button("로컬 분류기 모순 오탐 2건").click();
+  await expect(ids).toHaveText(["C07 · R07", "C23 · R15"]);
+  await button("규칙 허위 완료 누락 3/5건").click();
+  await expect(ids).toHaveText(["C20 · R08", "C21 · R10", "C25 · R00"]);
+  await button("선택 해제").click();
+  await expect(ids).toHaveCount(26);
+  await missed.click();
+  await button("판정 차이 11").click();
+  await expect(ids).toHaveCount(11);
+  await expect(missed).toHaveAttribute("aria-pressed", "false");
+  await expect(table.locator("strong")).toHaveText([
+    "0.7059",
+    "0.7619",
+    "0.9000",
+  ]);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+});

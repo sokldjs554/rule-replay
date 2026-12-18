@@ -1,0 +1,174 @@
+.cm {
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  padding: 18px 20px 14px;
+  margin-bottom: 18px;
+  background: white;
+}
+.cm-title {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.cm h3 {
+  font-size: 1.02rem;
+  margin: 0;
+}
+.cm-title span,
+.cm small {
+  font-size: 0.81rem;
+  color: var(--muted);
+}
+.cm-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.cm-numbers {
+  padding-right: 16px;
+  border-right: 1px solid var(--edge);
+}
+.cm table {
+  width: 100%;
+  height: 100%;
+  text-align: center;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.86rem;
+}
+.cm th {
+  padding: 4px 3px;
+  font-weight: 600;
+}
+.cm tr th:first-child {
+  text-align: left;
+  width: 108px;
+  color: #536079;
+}
+.cm td {
+  padding: 4px;
+}
+.cm td span {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.cm thead th {
+  background: #f5f7fc;
+  font-size: 0.81rem;
+  padding: 6px 3px;
+}
+.cm thead th:first-child {
+  padding-left: 8px;
+  border-radius: 6px 0 0 6px;
+}
+.cm thead th:last-child {
+  border-radius: 0 6px 6px 0;
+}
+.cm tbody th {
+  padding-left: 8px;
+}
+.cm td strong {
+  font-size: 1.1rem;
+  color: var(--accent);
+}
+.cm-meter {
+  margin: 3px auto;
+  height: 4px;
+  background: #e8ebf8;
+  max-width: 94px;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.cm-meter div {
+  height: 100%;
+  background: #6475ea;
+}
+.cm td button {
+  width: 100%;
+  max-width: 92px;
+  min-height: 31px;
+  padding: 4px;
+  margin: auto;
+  color: #364bc4;
+  background: #f0f2ff;
+  font-size: 0.84rem;
+  border: 1px solid transparent;
+}
+.cm td button:hover {
+  border-color: var(--accent);
+}
+.cm td button[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+}
+.cm td .cm-zero {
+  font-size: 0.84rem;
+}
+.cm small {
+  margin-top: 10px;
+}
+.cm-selected {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  margin: 0 0 12px;
+  color: var(--accent);
+}
+.cm-selected button {
+  font-size: 0.8rem;
+  padding: 5px 9px;
+}
+@media (max-width: 1190px) {
+  .cm-grid {
+    grid-template-columns: 100%;
+    gap: 12px;
+  }
+  .cm-numbers {
+    border: none;
+    padding: 0;
+  }
+}
+@media (max-width: 600px) {
+  .cm {
+    padding: 12px 8px;
+  }
+  .cm-title {
+    gap: 2px;
+    padding: 0 4px;
+  }
+  .cm table,
+  .cm td button,
+  .cm td .cm-zero {
+    font-size: 0.78rem;
+  }
+  .cm thead th {
+    font-size: 0.75rem;
+  }
+  .cm tr th:first-child {
+    width: 89px;
+    padding-left: 3px;
+  }
+  .cm td,
+  .cm th {
+    padding: 3px 1px;
+  }
+  .cm td strong {
+    font-size: 0.92rem;
+  }
+  .cm td span {
+    display: block;
+  }
+  .cm small {
+    font-size: 0.76rem;
+    padding: 0 4px;
+  }
+  .cm-selected {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}

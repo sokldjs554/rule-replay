@@ -1,12 +1,13 @@
 """Compare claim interpretation on fixed answers and identical sandbox evidence."""
 
-from typing import Literal
+from typing import Literal, get_args
 
 from pydantic import Field, model_validator
 from sqlalchemy import Connection
 
 from rule_replay import store
 from rule_replay.audit.claim_model import Classifier, Neighbour, fallback, features, interpret
+from rule_replay.audit.detection import Detection, Sample, score_detection
 from rule_replay.checks.answer import CheckedClaim, check_answer, reason
 from rule_replay.checks.grounding import Claim, Evidence, Label, check_claim
 from rule_replay.compare import replay
@@ -71,6 +72,26 @@ class Report(Contract):
     suite_digest: str
     model_digest: str
     rows: tuple[Row, ...]
+    metrics: dict[Method, Detection]
+
+
+def sample(row: Row, method: Method) -> Sample:
+    ref = row.reference
+    pred = row.predictions[method]
+    return Sample(
+        ref.id,
+        ref.label,
+        pred.label,
+        ref.kind == "completed",
+        (ref.start, ref.end),
+        (pred.start, pred.end),
+        ref.source_ids,
+        pred.source_ids,
+    )
+
+
+def samples(rows: tuple[Row, ...]) -> dict[Method, tuple[Sample, ...]]:
+    return {method: tuple(sample(row, method) for row in rows) for method in get_args(Method)}
 
 
 def grade(proposal: Claim, span: CheckedClaim, evidence: Evidence) -> CheckedClaim:
@@ -134,8 +155,10 @@ def run(conn: Connection) -> Report:
                     predictions=outputs,
                 )
             )
+    trials = tuple(rows)
     return Report(
         suite_digest=digest(suite.model_dump(mode="json")),
         model_digest=digest(raw),
-        rows=tuple(rows),
+        rows=trials,
+        metrics={method: score_detection(items) for method, items in samples(trials).items()},
     )

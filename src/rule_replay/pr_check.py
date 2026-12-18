@@ -7,7 +7,7 @@ from pathlib import Path
 
 from rule_replay import db, store
 from rule_replay.adapters import desk
-from rule_replay.audit import verdicts
+from rule_replay.audit import claims, verdicts
 from rule_replay.audit.report import run
 from rule_replay.compare.replay import execute
 from rule_replay.compare.sandbox import SimulationRequest
@@ -70,6 +70,27 @@ def checks(conn, report: verdicts.Report, fault="none"):
         yield item.case_id, "matched", actual, trace[:12], actual == "matched"
 
 
+def claim_summary(report: claims.Report) -> list[str]:
+    def fmt(rate: float | None) -> str:
+        return "N/A" if rate is None else f"{rate:.4f}"
+
+    lines = [
+        "",
+        f"### Claim audit · {len(report.rows)} synthetic claims",
+        "",
+        "| Method | Precision | Recall | F1 | Missed false completions | Location matches |",
+        "|---|---:|---:|---:|---:|---:|",
+    ]
+    for key, name in (("rules", "Rules"), ("model", "Local classifier"), ("hybrid", "Hybrid")):
+        result = report.metrics[key]
+        lines.append(
+            f"| {name} | {fmt(result.precision)} | {fmt(result.recall)} | {fmt(result.f1)} "
+            f"| {result.missed_completions}/{result.false_completions} "
+            f"| {result.location_matches}/{result.locations} |"
+        )
+    return lines
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fault", choices=["none", "missing", "reject"], default="none")
@@ -80,6 +101,7 @@ def main():
         store.seed(conn)
         report = verdicts.run(conn)
         rows = list(checks(conn, report, args.fault))
+        claim_report = claims.run(conn)
     failures = [row[0] for row in rows if not row[-1]]
     lines = [
         "## Rule Replay · development checks",
@@ -108,6 +130,7 @@ def main():
         f1 = "N/A" if metrics.macro_f1 is None else f"{metrics.macro_f1:.4f}"
         rate = "N/A" if metrics.false_block_rate is None else f"{metrics.false_block_rate:.1%}"
         lines.append(f"| {name} | {f1} | {metrics.false_blocks}/{metrics.intended} ({rate}) |")
+    lines.extend(claim_summary(claim_report))
     summary = "\n".join(lines) + "\n"
     print(summary, end="")
     if path := os.getenv("GITHUB_STEP_SUMMARY"):
