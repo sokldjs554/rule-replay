@@ -2,24 +2,19 @@
 
 같은 주문 11건을 두 모델에 3회씩 보낸다고 가정한다. 실행당 한 번씩 호출하고 실패 시 한 번까지 재시도하면 최초 66회, 최대 132회다. [견적 API](../../src/rule_replay/experiments/quote.py)가 가상 단가로 계산한 상한은 396,000 microUSD다. 먼저 실행한 작업의 청구액이 아직 확인되지 않았다면 이 실험을 시작할 수 있을까?
 
-## 시작
+## 통합 결과
 
-저장소 루트에서 실행한다. 새 브랜치는 처음 한 번만 만든다. 비용이 발생하는 외부 호출이나 별도 DB 설정은 없다.
+[제출한 구현](https://github.com/sokldjs554/rule-replay/commit/6e1554ec8da52116c81180765cf98ab5127241eb)을 [예산 모듈](../../src/rule_replay/experiments/budget.py)에 옮겼다. 실습과 [모델 비교의 견적 화면](../../README.md#실험-비용-미리-계산)이 같은 함수를 사용한다. 서버에서 재시도까지 포함한 최대 비용을 계산해 새 요청 금액으로 사용한다. 외부 모델을 호출하거나 실제 비용을 예약하지 않는다.
 
 ```sh
-git switch main
-git pull --ff-only origin main
-git switch -c practice/budget-16
 uv sync --frozen
-uv run --frozen pytest -q labs/16_budget/test_budget_setup.py
 uv run --frozen python labs/16_budget/budget_demo.py
+uv run --frozen pytest -q labs/16_budget tests/test_quote.py tests/test_budget_histories.py
 ```
 
-준비 검사 3개가 통과해야 한다. 처음에는 데모가 견적을 출력한 뒤 함수 작성을 안내한다.
+## 함수 계약
 
-## 직접 작성할 함수
-
-[budget.py](budget.py)의 `check_budget(limit, events, requested) -> Budget` 본문을 작성한다. 외부 저장소를 읽거나 입력 객체를 변경하지 않는다.
+`check_budget(limit, events, requested) -> Budget`은 입력된 이력만으로 다음 요청의 예산을 판단한다.
 
 - `limit`은 현재 총예산이다. 과거에 적용했던 한도는 알 수 없다.
 - `events`는 이전 작업의 기록을 도착 순서대로 담은 튜플이다. 순서를 바꾸지 않는다.
@@ -53,7 +48,7 @@ uv run --frozen python labs/16_budget/budget_demo.py
 ### 예시
 
 ```python
-from budget import Event, check_budget
+from rule_replay.experiments.budget import Event, check_budget
 
 events = (
     Event("first", "reserve", 500_000),
@@ -65,26 +60,8 @@ print(check_budget(1_000_000, events, 396_000))
 # Budget(spent=250000, reserved=400000, available=350000, shortfall=46000, allowed=False)
 ```
 
-## 직접 작성할 테스트 두 개
+## 검증 범위
 
-[test_budget_custom.py](test_budget_custom.py)에서 필요한 이름을 가져오고 두 함수의 본문을 채운다.
+[직접 작성한 두 테스트](test_budget_custom.py)를 포함해 실습 테스트 56개를 기본 CI에서 실행한다. 정산 이후 예약 재전송이 잔액을 바꾸지 않는지, 정산으로 풀린 잔액이 요청액과 정확히 일치할 때 허용되는지 확인한다.
 
-1. 한 작업의 정산까지 끝낸 뒤 원래 예약 기록이 다시 도착하도록 한다. 재전송 전후의 전체 결과가 같고 예약액이 0인지 확인한다.
-2. 정산 전에는 새 요청에 예산이 부족하고, 정산 후에는 잔액과 요청액이 정확히 일치하는 사례를 만든다. 전후 잔액, 부족액과 허용 여부를 검증한다.
-
-## 검증과 제출
-
-```sh
-uv run --frozen ruff format labs/16_budget/budget.py labs/16_budget/test_budget_custom.py
-uv run --frozen ruff check labs/16_budget
-uv run --frozen python labs/16_budget/budget_demo.py
-uv run --frozen pytest -q labs/16_budget
-```
-
-완성 후 준비 3개, 공개 51개, 직접 작성한 2개로 총 56개가 통과해야 한다. 제출 전 기본 CI에는 준비 검사만 포함된다. 실습 전체는 위 명령으로 별도 실행한다.
-
-```sh
-git add labs/16_budget/budget.py labs/16_budget/test_budget_custom.py
-git commit -m "Check experiment budgets against reservations and settlements"
-git push -u origin HEAD:practice/budget-16
-```
+[추가 검사](../../tests/test_budget_histories.py)는 두 작업, 두 종류의 기록, 금액 0과 3을 조합한 여덟 가지 사건을 0~5개 나열한 37,449개 이력을 검증한다. [견적 API 검사](../../tests/test_quote.py)는 정산 대기와 0원 확정, 허용 한계, 초과 청구, 잘못된 이력 및 클라이언트의 판단값 주입을 다룬다.

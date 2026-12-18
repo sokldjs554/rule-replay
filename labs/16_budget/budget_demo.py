@@ -26,10 +26,7 @@ def main():
     print(
         f"가상 단가 · {quote.cases}건 · 최대 {quote.max_calls}회 · {quote.max_microusd} microUSD"
     )
-    try:
-        print(check_budget(1_000_000, EVENTS, quote.max_microusd))
-    except NotImplementedError as error:
-        print(error)
+    print(check_budget(1_000_000, EVENTS, quote.max_microusd))
 
 
 if __name__ == "__main__":

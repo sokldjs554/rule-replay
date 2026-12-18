@@ -1,0 +1,125 @@
+.budget-history {
+  border-top: 1px solid var(--edge);
+  padding: 15px 0;
+}
+.budget-top,
+.budget-top label,
+.budget-top button,
+.budget-decision,
+.budget-decision strong,
+.budget-decision dl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.budget-top,
+.budget-decision,
+.budget-decision dl {
+  justify-content: space-between;
+}
+.budget-top label {
+  flex: none;
+}
+.budget-top input {
+  width: 130px;
+}
+.budget-top button {
+  font-size: 0.8rem;
+  gap: 5px;
+  color: var(--accent);
+}
+.budget-history small {
+  margin: 12px 0;
+}
+.budget-row {
+  display: grid;
+  grid-template-columns: 95px repeat(2, minmax(0, 1fr)) 34px;
+  gap: 10px;
+  align-items: center;
+  margin-top: 6px;
+  font-size: 0.82rem;
+}
+.budget-row button {
+  padding: 7px;
+}
+.budget-row svg {
+  display: block;
+  color: var(--muted);
+}
+.budget-keys {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.budget-decision {
+  background: #fff7eb;
+  border: 1px solid #f7deba;
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.budget-decision strong,
+.budget-decision svg {
+  color: #954604;
+}
+.budget-decision strong {
+  gap: 7px;
+  font-size: 0.95rem;
+}
+.budget-decision[data-allowed="true"] {
+  background: #effbf6;
+  border-color: #b9e9d6;
+}
+.budget-decision[data-allowed="true"] strong,
+.budget-decision[data-allowed="true"] svg {
+  color: #07634e;
+}
+.budget-decision dl {
+  margin: 0;
+  gap: 24px;
+  font-size: 0.82rem;
+}
+.budget-decision dt {
+  color: var(--muted);
+  font-size: 0.77rem;
+}
+.budget-decision dd {
+  margin: 4px 0 0;
+  font-weight: 630;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 850px) {
+  .budget-decision {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .budget-decision dl {
+    gap: 10px;
+  }
+}
+@media (max-width: 570px) {
+  .budget-top input {
+    width: 89px;
+  }
+  .budget-top button {
+    padding: 8px 6px;
+  }
+  .budget-top,
+  .budget-row,
+  .budget-top label {
+    gap: 6px;
+  }
+  .budget-row {
+    grid-template-columns: 54px repeat(2, minmax(0, 1fr)) 30px;
+    font-size: 0.77rem;
+  }
+  .budget-row button {
+    padding: 5px;
+  }
+  .budget-decision {
+    padding: 12px 10px;
+  }
+  .budget-top {
+    flex-wrap: wrap;
+  }
+}
