@@ -837,3 +837,38 @@ test("repeat a synthetic order without changing release evidence", async ({
   await expect(metrics).toHaveText(["100%", "0%"]);
   await expect(summary).toContainText("1/1개 사례가 3회 모두 통과");
 });
+
+test("preview a two-model token budget with retries and clear stale quotes", async ({
+  page,
+}, info) => {
+  await navigate(page, "모델 비교");
+  await page.getByText("실험 비용 미리 계산").click();
+  const form = page.getByRole("form", { name: "실험 비용 견적" });
+  const calculate = form.getByRole("button", { name: "비용 계산" });
+  const result = form.getByRole("status");
+  await calculate.click();
+  await expect(result).toContainText("최대 132회");
+  await expect(result).toContainText("$0.396");
+  await expect(result).toContainText("기준 $0.132 · 후보 $0.264");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  if (process.env.RR_CAPTURE)
+    await page.locator(".quote").screenshot({
+      path: process.env.RR_CAPTURE + "/quote-" + info.project.name + ".png",
+    });
+  await form.getByLabel("호출당 재시도").selectOption("0");
+  await expect(result).toHaveCount(0);
+  await form.getByLabel("사례당 반복").selectOption("5");
+  await form.getByLabel("후보 출력 단가").fill("4.001");
+  await calculate.click();
+  await expect(result).toContainText("최대 110회");
+  await expect(result).toContainText("$0.275014");
+  await form.getByLabel("입력 토큰 상한").fill("0");
+  await calculate.click();
+  await expect(result).toHaveCount(0);
+  await page.getByRole("button", { name: "정책", exact: true }).click();
+  await expect(form).toHaveCount(0);
+});
