@@ -23,5 +23,7 @@ def test_ci_exit_status(tmp_path, fault, code, count):
     assert ("FAIL" in run.stdout) == bool(code)
     assert "| V01 / R10 | intended_change | intended_change |" in run.stdout
     assert "| V24 / R10 | forbidden_write | forbidden_write |" in run.stdout
+    assert "| Previous | 0.5917 | 3/3 (100.0%) |" in run.stdout
+    assert "| Versioned | 1.0000 | 0/3 (0.0%) |" in run.stdout
     if code:
         assert "FAIL" in next(line for line in run.stdout.splitlines() if "| R10 |" in line)

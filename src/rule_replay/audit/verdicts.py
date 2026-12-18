@@ -1,12 +1,13 @@
 """Check eight verdict categories on fixed development challenges, using the same traces."""
 
 from collections import Counter
-from typing import Literal, get_args
+from typing import Literal
 
 from pydantic import Field
 from sqlalchemy import Connection
 
 from rule_replay import store
+from rule_replay.audit.confusion import LABELS, Metrics, Sample, score_verdicts
 from rule_replay.compare import replay
 from rule_replay.compare.sandbox import SimulationRequest
 from rule_replay.models import Contract, Key, Outcome
@@ -43,12 +44,23 @@ class Row(Contract):
     after: Arm
 
 
+class Comparison(Contract):
+    previous: Metrics
+    versioned: Metrics
+
+
 class Report(Contract):
     version: Literal["verdict-audit-v1"] = "verdict-audit-v1"
     release_evidence: Literal[False] = False
     oracle_digest: str
     suite_digest: str
     rows: tuple[Row, ...]
+    labels: tuple[Kind, ...] = LABELS
+    metrics: Comparison
+
+
+def samples(rows: tuple[Row, ...], method: Literal["previous", "versioned"]) -> tuple[Sample, ...]:
+    return tuple(Sample(r.reference.id, r.reference.expected, getattr(r, method)) for r in rows)
 
 
 def arm(item: replay.Evidence) -> Arm:
@@ -91,11 +103,16 @@ def run(conn: Connection) -> Report:
     if (
         len({r.id for r in suite.cases}) != len(suite.cases)
         or len({(r.case_id, r.baseline_fault, r.fault) for r in suite.cases}) != len(suite.cases)
-        or Counter(r.expected for r in suite.cases) != dict.fromkeys(get_args(Kind), 3)
+        or Counter(r.expected for r in suite.cases) != dict.fromkeys(LABELS, 3)
     ):
         raise ValueError("Incomplete or duplicate verdict audit references")
+    rows = tuple(score(conn, r) for r in suite.cases)
     return Report(
         oracle_digest=suite.oracle_digest,
         suite_digest=digest(suite.model_dump(mode="json")),
-        rows=tuple(score(conn, r) for r in suite.cases),
+        rows=rows,
+        metrics=Comparison(
+            previous=score_verdicts(samples(rows, "previous")),
+            versioned=score_verdicts(samples(rows, "versioned")),
+        ),
     )

@@ -85,3 +85,21 @@ def test_reference_labels_cannot_steer_the_grader(engine):
         )
     assert first.reference != changed.reference
     assert first.model_dump(exclude={"reference"}) == changed.model_dump(exclude={"reference"})
+
+
+def test_metrics_match_the_underlying_trials(client):
+    report = client.post(URL).json()
+    labels = report["labels"]
+    assert labels == list(get_args(Kind))
+    for method in ("previous", "versioned"):
+        metrics = report["metrics"][method]
+        pairs = Counter((r["reference"]["expected"], r[method]) for r in report["rows"])
+        assert metrics["matrix"] == [[pairs[a, b] for b in labels] for a in labels]
+        assert metrics["intended"] == 3
+    old, new = report["metrics"]["previous"], report["metrics"]["versioned"]
+    assert old["f1"] == pytest.approx([2 / 3, 0, 0, 2 / 3, 1, 1, 0.8, 0.6])
+    assert old["macro_f1"] == pytest.approx(71 / 120)
+    assert (old["false_blocks"], old["false_block_rate"]) == (3, 1)
+    assert new["f1"] == [1.0] * 8
+    assert new["macro_f1"] == 1.0
+    assert (new["false_blocks"], new["false_block_rate"]) == (0, 0)

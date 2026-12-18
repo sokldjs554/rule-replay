@@ -1048,3 +1048,60 @@ test("retry verdict audit after a failed request", async ({ page }) => {
     "V01",
   );
 });
+
+test("trace confusion cells to replay evidence while retaining global metrics", async ({
+  page,
+}) => {
+  await navigate(page, "판정 감사");
+  await page.getByRole("button", { name: "회귀 판정 비교" }).click();
+  const panel = page.getByRole("region", { name: "회귀 판정 비교" });
+  const detail = panel.getByRole("article");
+  const button = (name: RegExp) => panel.getByRole("button", { name });
+  const old = button(/^구정책 고정/);
+  const current = button(/^판본별 기준/);
+  await expect(old).toContainText("0.5917");
+  await expect(old).toContainText("100% (3/3건)");
+  await expect(current).toContainText("1.0000");
+  await expect(current).toContainText("0% (0/3건)");
+  const matrix = panel.getByRole("table");
+  await expect(matrix.getByRole("row")).toHaveCount(9);
+  await expect(matrix.locator("tbody tr td:last-child")).toHaveText([
+    "0.67",
+    "0.00",
+    "0.00",
+    "0.67",
+    "1.00",
+    "1.00",
+    "0.80",
+    "0.60",
+  ]);
+  await button(/필수 변경 누락 → 정상 유지 3건/).click();
+  await expect(panel.locator(".va-rows button")).toHaveCount(3);
+  await expect(detail).toContainText("V04");
+  await button(/V06/).click();
+  await expect(detail).toContainText("V06");
+  await expect(old).toContainText("0.5917");
+  await button(/검토 필요 → 신규 회귀 1건/).click();
+  await expect(detail).toContainText("V19");
+  await button(/선택 해제/).click();
+  await expect(panel.locator(".va-rows button")).toHaveCount(24);
+  await button(/의도한 변경 → 금지된 쓰기 3건/).click();
+  await current.click();
+  await expect(matrix).toHaveAccessibleName("판본별 기준 혼동행렬");
+  await expect(panel.locator(".va-rows button")).toHaveCount(24);
+  await expect(matrix.getByRole("button")).toHaveCount(8);
+  const review = button(/검토 필요 → 검토 필요 3건/);
+  await review.focus();
+  await page.keyboard.press("Enter");
+  await expect(panel.locator(".va-rows button")).toHaveCount(3);
+  await button(/V20/).click();
+  await expect(detail).toContainText("접수미확인");
+  await button(/판정이 달라진 사례 8/).click();
+  await expect(review).toHaveAttribute("aria-pressed", "false");
+  await expect(panel.locator(".va-rows button")).toHaveCount(8);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+});
