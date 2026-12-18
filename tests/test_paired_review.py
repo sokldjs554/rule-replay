@@ -170,3 +170,88 @@ def test_scoring_failure_rolls_back_both_splits(engine, tmp_path, submitted, mon
     with engine.connect() as conn:
         assert len(events(conn, splits.STREAM)) == 1
         assert not events(conn, "paired/" + submitted[0].draft)
+
+
+def test_audit_needs_completed_round(engine, submitted, tmp_path):
+    from rule_replay.holdout import reviewer_audit
+
+    with engine.begin() as conn:
+        with pytest.raises(ValueError, match="completed"):
+            reviewer_audit.audit(conn, tmp_path)
+        assert not events(conn, "paired/" + submitted[0].draft)
+
+
+def test_audit_replays_without_disputes(engine, submitted, tmp_path, monkeypatch):
+    from rule_replay.holdout import reviewer_audit
+
+    with engine.begin() as conn:
+        paired_review.review(conn, tmp_path, score=True)
+        result = reviewer_audit.audit(conn, tmp_path)
+        for split in ("calibration", "locked"):
+            group = result[split]
+            assert group["disputed"] is None
+            assert group["a"] == group["b"] == group["final"] == group["agreed"]
+        monkeypatch.setattr(transition_round, "predictor_digest", lambda: "changed")
+        with pytest.raises(ValueError, match="Predictor"):
+            reviewer_audit.audit(conn, tmp_path)
+
+
+def test_audit_uses_bound_votes_and_reports_aggregates_only(engine, submitted, tmp_path):
+    from rule_replay.holdout import reviewer_audit
+
+    a, b = submitted
+    data = packet.Packet.model_validate_json((tmp_path / "packet.json").read_bytes())
+    # Change just the cases where the two windows agree on pre-effective orders.
+    for item in data.inputs:
+        start, end = transition_round.dates(item.case)
+        if start.month == 11 and (end - start).days not in range(8, 15):
+            k = item.case.id
+            b.votes[k] = b.votes[k].model_copy(update={"new": "검토"})
+    save(tmp_path, "b", b)
+    decisions = followup.Decisions(
+        draft=a.draft,
+        seat="arbiter",
+        reviewer="fixture-third",
+        confirmed=True,
+        source=followup.assignment(a, b),
+        answers={
+            k: followup.Decision(
+                outcomes={"new": a.votes[k].new}, basis="조정용 합성 근거", neighbor="independent"
+            )
+            for k in followup.disputes(a, b)
+        },
+    )
+    save(tmp_path, "decisions", decisions)
+    with engine.begin() as conn:
+        saved = paired_review.review(conn, tmp_path, score=True)
+        before = [events(conn, name) for name in (splits.STREAM, "paired/" + a.draft)]
+        result = reviewer_audit.audit(conn, tmp_path)
+        assert result["release_evidence"] is False
+        for split, n, changed in (("calibration", 15, 8), ("locked", 25, 14)):
+            group = result[split]
+            assert group["final"] == group["a"]
+            assert group["final"]["improved"] == group["b"]["regressed"] == changed
+            assert group["agreed"]["total"] == n - changed
+            assert group["disputed"]["total"] == group["disputed"]["improved"] == changed
+        text = json.dumps(result, ensure_ascii=False)
+        assert all(
+            x not in text
+            for x in (
+                *a.votes,
+                a.reviewer,
+                b.reviewer,
+                decisions.reviewer,
+                "근거",
+                "원문",
+                a.draft,
+            )
+        )
+        assert before == [events(conn, name) for name in (splits.STREAM, "paired/" + a.draft)]
+        assert paired_review.review(conn, tmp_path, score=True) == saved
+        key = next(iter(decisions.answers))
+        decisions.answers[key] = decisions.answers[key].model_copy(
+            update={"basis": "교체한 합성 근거"}
+        )
+        save(tmp_path, "decisions", decisions)
+        with pytest.raises(ValueError, match="changed"):
+            reviewer_audit.audit(conn, tmp_path)
