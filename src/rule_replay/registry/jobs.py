@@ -10,6 +10,7 @@ from sqlalchemy.exc import OperationalError
 from rule_replay import db, store
 from rule_replay.adapters import desk
 from rule_replay.compare.state import Snapshot, compare_state
+from rule_replay.experiments import runs
 from rule_replay.models import Contract, Key, Outcome
 from rule_replay.policy.document import digest
 from rule_replay.registry import queue, splits
@@ -146,7 +147,12 @@ def lookup(conn, key):
 
 def compute(conn, key):
     splits.guard(conn)
-    job = get(conn, "job", key)
+    row = conn.execute(store.selected(db.registry_objects, id=key)).one()
+    if row.kind == "experiment":
+        return runs.compute(checked(row))
+    if row.kind != "job":
+        raise ValueError("Unsupported work item")
+    job = checked(row)
     if job["grader"] == desk.VERSION:
         return {
             "status": "completed",

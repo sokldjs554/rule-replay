@@ -15,6 +15,7 @@ import {
   type Metrics,
 } from "./api";
 import { QuotePreview } from "./quote";
+import { ExperimentRuns } from "./experiment-runs";
 import "./experiments.css";
 
 const pairs: Record<Pair, [ArmCode, ArmCode]> = {
@@ -253,6 +254,7 @@ function ExperimentTable({ report: r }: { report: ExperimentReport }) {
         </small>
       </section>
       {pair === "BE" && <QuotePreview cases={r.cases.length} />}
+      {pair === "BE" && <ExperimentRuns capture={r.capture.digest} />}
       <div className="bench-heading">
         <h2>
           사례별 결과 <small>{rows.length}건</small>

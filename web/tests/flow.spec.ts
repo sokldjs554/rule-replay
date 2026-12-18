@@ -913,3 +913,41 @@ test("distinguish pending charges, exact budget and a confirmed zero", async ({
   await run.click();
   await expect(summary).toContainText("예산 내 실행 가능");
 });
+
+test("submit a recorded experiment and recover the result on reload", async ({
+  page,
+}, info) => {
+  await navigate(page, "모델 비교");
+  const panel = page.locator(".runs");
+  await panel.locator("summary").click();
+  const call = page.waitForResponse(
+    (r) =>
+      r.url().endsWith("/v1/experiments") && r.request().method() === "POST",
+  );
+  await panel.getByRole("button", { name: "재채점 요청" }).click();
+  const response = await call;
+  expect(response.status()).toBe(202);
+  const job = await response.json();
+  const result = panel
+    .locator(".runs-entry")
+    .filter({ hasText: job.experiment_id.slice(0, 10) });
+  await expect(result).toContainText("완료", { timeout: 12000 });
+  await expect(result).toContainText("B 33/33 · E 27/33");
+  await expect(result).toContainText("청구 $0.00");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  if (process.env.RR_CAPTURE)
+    await panel.screenshot({
+      path: process.env.RR_CAPTURE + "/runs-" + info.project.name + ".png",
+    });
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "일반 상품 반품 기한 연장" }),
+  ).toBeVisible();
+  await navigate(page, "모델 비교");
+  await panel.locator("summary").click();
+  await expect(result).toContainText("완료");
+});

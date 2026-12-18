@@ -12,6 +12,7 @@ from sqlalchemy import Engine
 
 from rule_replay import store
 from rule_replay.adapters import desk
+from rule_replay.experiments import runs
 from rule_replay.models import Contract, Key
 from rule_replay.registry import catalog, jobs, splits
 from rule_replay.registry.storage import Hash, append, get
@@ -161,6 +162,30 @@ def routes(database: Engine):
                 return {"id": key, "adapter": desk.VERSION, "evidence": obj["evidence"]}
             body, _, texts = jobs.trace(conn, key)
             return {"id": key, "texts": texts, **body.model_dump(mode="json")}
+
+    @router.post("/experiments", status_code=202, dependencies=write)
+    def experiment(body: runs.Request, key: RequestKey, tasks: BackgroundTasks):
+        with database.begin() as conn:
+            job = runs.submit(conn, body, key)
+            result = runs.status(conn, job)
+        if mode == "inline" and result["status"] in ("queued", "retry", "running"):
+            tasks.add_task(jobs.perform, database, job)
+        return result
+
+    @router.get("/experiments/runs")
+    def recent_experiments():
+        with database.connect() as conn:
+            return runs.recent(conn)
+
+    @router.get("/experiments/runs/{key}")
+    def experiment_status(key: Hash):
+        with database.connect() as conn:
+            return runs.status(conn, key)
+
+    @router.post("/experiments/runs/{key}/cancel", dependencies=write)
+    def cancel_experiment(key: Hash):
+        with database.begin() as conn:
+            return runs.cancel(conn, key)
 
     @router.post("/evaluations", status_code=202, dependencies=write)
     def evaluate(body: jobs.Job, key: RequestKey, tasks: BackgroundTasks):
