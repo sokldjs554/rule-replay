@@ -190,6 +190,9 @@ def test_audit_replays_without_disputes(engine, submitted, tmp_path, monkeypatch
         for split in ("calibration", "locked"):
             group = result[split]
             assert group["disputed"] is None
+            sensitivity = group["sensitivity"]
+            assert sensitivity["min_changes"] is None
+            assert sensitivity["lower"] == sensitivity["delta"] == sensitivity["upper"]
             assert group["a"] == group["b"] == group["final"] == group["agreed"]
         monkeypatch.setattr(transition_round, "predictor_digest", lambda: "changed")
         with pytest.raises(ValueError, match="Predictor"):
@@ -229,6 +232,13 @@ def test_audit_uses_bound_votes_and_reports_aggregates_only(engine, submitted, t
         assert result["release_evidence"] is False
         for split, n, changed in (("calibration", 15, 8), ("locked", 25, 14)):
             group = result[split]
+            assert group["sensitivity"] == {
+                "total": n,
+                "delta": changed / n,
+                "lower": -changed / n,
+                "upper": changed / n,
+                "min_changes": changed // 2,
+            }
             assert group["final"] == group["a"]
             assert group["final"]["improved"] == group["b"]["regressed"] == changed
             assert group["agreed"]["total"] == n - changed
@@ -255,3 +265,45 @@ def test_audit_uses_bound_votes_and_reports_aggregates_only(engine, submitted, t
         save(tmp_path, "decisions", decisions)
         with pytest.raises(ValueError, match="changed"):
             reviewer_audit.audit(conn, tmp_path)
+
+
+def test_equal_reviewer_totals_can_mask_opposite_effects(engine, submitted, tmp_path):
+    from rule_replay.holdout import reviewer_audit
+
+    a, b = submitted
+    data = packet.Packet.model_validate_json((tmp_path / "packet.json").read_bytes())
+    answers = {}
+    for item in data.inputs:
+        start, end = transition_round.dates(item.case)
+        if item.split != "calibration" or start.month != 11 or 8 <= (end - start).days <= 14:
+            continue
+        key = item.case.id
+        answers[key] = followup.Decision(
+            outcomes={"new": a.votes[key].new}, basis="합성 조정 근거", neighbor="independent"
+        )
+        sheet = a if len(answers) % 2 else b
+        sheet.votes[key] = sheet.votes[key].model_copy(update={"new": "검토"})
+    for sheet in (a, b):
+        save(tmp_path, sheet.seat, sheet)
+    save(
+        tmp_path,
+        "decisions",
+        followup.Decisions(
+            draft=a.draft,
+            seat="arbiter",
+            reviewer="fixture-third",
+            confirmed=True,
+            source=followup.assignment(a, b),
+            answers=answers,
+        ),
+    )
+    with engine.begin() as conn:
+        paired_review.review(conn, tmp_path, score=True)
+        report = reviewer_audit.audit(conn, tmp_path)
+    group = report["calibration"]
+    assert group["a"] == group["b"]
+    assert group["a"]["improved"] == group["a"]["regressed"] == 4
+    # Reaching the lower bound requires choosing different reviewers per order.
+    assert group["sensitivity"]["lower"] == -8 / 15
+    assert group["sensitivity"]["min_changes"] == 4
+    assert report["locked"]["sensitivity"]["min_changes"] is None

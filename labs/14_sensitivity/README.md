@@ -2,23 +2,21 @@
 
 같은 주문을 같은 방식으로 처리해도 정답표에 따라 검증 통과 여부가 달라진다. 실습 13에서 계산한 통과율 차이를 출발점으로 삼아, **몇 건의 판정 기준이 바뀌면 앞선 방식의 우위가 사라지는지** 확인한다.
 
-## 준비
+## 통합 결과
 
-저장소 루트에서 시작한다. 작업 중인 변경은 먼저 저장한다. 새 브랜치를 만드는 명령은 한 번만 실행한다.
+[제출 코드](https://github.com/sokldjs554/rule-replay/commit/32b03acb84e0502113501d2fd76e25151a410f89)를 [분석 모듈](../../src/rule_replay/experiments/sensitivity.py)에 그대로 옮겼다. 실습과 [검토 기준별 재검증](../../docs/holdout.md#검토-기준별-재검증)은 이 함수를 함께 사용한다.
+
+저장소 루트에서 공개 예시와 검사를 실행한다. DB 접속 정보, 검토자 제출 파일, API 키는 필요 없다.
 
 ```sh
-git fetch origin main
-git switch --no-track -c practice/sensitivity-14 origin/main
 uv sync --frozen
-uv run --frozen pytest -q labs/14_sensitivity/test_sensitivity_setup.py
 uv run --frozen python labs/14_sensitivity/sensitivity_demo.py
+uv run --frozen pytest -q labs/14_sensitivity tests/test_sensitivity.py tests/test_paired_review.py
 ```
 
-준비 검사 3개가 통과하고 연습용 입력과 ‘미구현’이 출력된다. DB, 검토자 제출 파일, API 키는 필요 없다.
+## 함수 계약
 
-## 직접 작성할 함수
-
-[sensitivity.py](sensitivity.py)의 `analyze_sensitivity(rows)` 본문을 작성한다. 보정과 잠금은 별도로 호출한다. 입력은 한 분할에서 평가가 끝난 주문군들의 튜플이다.
+`analyze_sensitivity(rows)`는 한 분할에서 평가가 끝난 주문군들의 튜플을 받는다. 보정과 잠금은 별도로 호출한다.
 
 한 행은 `Effect(family, final, review_a, review_b)`다. 세 숫자는 각각 최종 조정 기준, 최초 A 기준, 최초 B 기준에서 **후보 통과 여부 − 기존 통과 여부**를 나타낸다. 통과는 1점, 실패는 0점이다. 예를 들어 반품을 거절하고 접수를 만들지 않는 것이 정답이면 그 동작으로 통과할 수 있다.
 
@@ -63,22 +61,8 @@ print(analyze_sensitivity(rows))
 
 최종 차이는 3/5다. B의 효과를 −1로 바꾸면 1/5이 남고, A도 0으로 바꾸면 동점이 된다. 한 건만 바꿔서는 동점에 닿지 않는다. 이 범위는 검토 기준에 대한 민감도를 나타낸다. 통계적 신뢰구간으로 해석할 수 없다.
 
-## 직접 작성할 테스트 두 개
+## 검증
 
-[test_sensitivity_custom.py](test_sensitivity_custom.py)에서 필요한 이름을 import하고 두 함수 본문을 채운다. 위 예시와 다른 데이터를 직접 만든다.
-
-1. 행 순서를 바꾼 경우와 두 검토자의 위치를 맞바꾼 경우에 결과 전체가 각각 유지되는지 검사한다.
-2. 기존 방식과 후보 방식의 위치를 바꾸면 세 효과가 모두 반대 부호가 된다. 최종 차이와 두 경계가 어떻게 바뀌는지, 최소 변경 건수는 유지되는지 확인한다. 최종 차이가 0이 아니고 우위를 없앨 수 있는 예를 사용한다.
-
-## 검증과 제출
-
-```sh
-uv run --frozen pytest -q labs/14_sensitivity
-uv run --frozen ruff format labs/14_sensitivity/sensitivity.py labs/14_sensitivity/test_sensitivity_custom.py
-uv run --frozen ruff check labs/14_sensitivity
-git add labs/14_sensitivity/sensitivity.py labs/14_sensitivity/test_sensitivity_custom.py
-git commit -m "Implement reviewer sensitivity analysis and symmetry tests"
-git push -u origin practice/sensitivity-14
-```
-
-기본 구성은 준비 3개, 공개 검사 39개, 직접 작성할 검사 2개다. 제출 전에는 기본 CI가 준비 검사만 실행하므로 위 폴더 전체 검사로 구현을 확인한다. 리뷰 후 [검토 기준별 재검증](../../docs/holdout.md#검토-기준별-재검증)에 연결한다.
+- 실습 검사 44개를 기본 CI에서 실행한다. [직접 작성한 두 검사](test_sensitivity_custom.py)는 입력 순서와 검토자 교환에 따른 불변성, 비교 방향을 반대로 했을 때의 범위와 최소 변경 건수를 확인한다.
+- [전수 검사](../../tests/test_sensitivity.py)는 주문군 1~3개의 입력 20,439개에 대해 선택지를 모두 열거해 결과를 대조한다. 실제 분석 함수는 각 주문군을 한 번씩 훑는다. 한 번의 변경으로 2점까지 줄일 수 있는 격차부터 계산한다.
+- [통합 검사](../../tests/test_paired_review.py)는 두 검토자 기준에서 각각 개선과 회귀가 4건씩인 합성 사례를 포함한다. 전체 통과율 차이는 양쪽 모두 0이지만, 주문별로 기준을 다르게 적용하면 후보가 뒤처질 수 있다.

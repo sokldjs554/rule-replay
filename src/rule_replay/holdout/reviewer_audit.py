@@ -2,6 +2,8 @@
 
 import argparse
 import json
+from collections import Counter
+from dataclasses import asdict
 from pathlib import Path
 
 from fastapi import HTTPException
@@ -10,6 +12,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from rule_replay import db, store
 from rule_replay.compare.sandbox import UnsupportedSimulation
+from rule_replay.experiments.sensitivity import Effect, analyze_sensitivity
 from rule_replay.experiments.transition_audit import score_split
 from rule_replay.holdout import followup, freeze, packet, transition_round
 from rule_replay.policy.document import digest
@@ -24,6 +27,34 @@ def _counts(group: dict) -> dict:
         "improved": group["paired"]["improved"],
         "regressed": group["paired"]["regressed"],
     }
+
+
+def _compare_labels(cases, docs, source, labels, a, b, disputed, final):
+    """Keep each order paired across references without exposing its ID or outcome."""
+    groups = {name: Counter() for name in ("final", "a", "b", "agreed", "disputed")}
+    rows = []
+    for case in cases:
+        effects = {}
+        # Reuse the registered scorer unchanged. The two policy outcomes fully
+        # specify a reference here: every vote uses the same standard clause.
+        scores = {}
+        for name, votes in (("final", labels), ("a", a.votes), ("b", b.votes)):
+            vote = votes[case.id]
+            key = (vote.old, vote.new)
+            if key not in scores:
+                scores[key] = _counts(score_split([case], docs, votes, source))
+            counts = scores[key]
+            groups[name].update(counts)
+            if name == "final":
+                groups["disputed" if case.id in disputed else "agreed"].update(counts)
+            effects[name] = counts["experiment_passed"] - counts["baseline_passed"]
+        rows.append(Effect(case.family, effects["final"], effects["a"], effects["b"]))
+
+    if dict(groups["final"]) != _counts(final):
+        raise ValueError("Per-order replay differs from the completed split")
+    summary = {name: dict(counts) if counts else None for name, counts in groups.items()}
+    summary["sensitivity"] = asdict(analyze_sensitivity(tuple(rows)))
+    return summary
 
 
 def audit(conn: Connection, directory: Path) -> dict:
@@ -82,13 +113,7 @@ def audit(conn: Connection, directory: Path) -> dict:
         final = score_split(cases, docs, labels, source)
         if final != saved[split]:
             raise ValueError("Stored evaluation not reproduced")
-        group = {"final": _counts(final)}
-        for sheet in (a, b):
-            group[sheet.seat] = _counts(score_split(cases, docs, sheet.votes, source))
-        for name, flag in (("agreed", False), ("disputed", True)):
-            subset = [case for case in cases if (case.id in disputed) == flag]
-            group[name] = _counts(score_split(subset, docs, labels, source)) if subset else None
-        result[split] = group
+        result[split] = _compare_labels(cases, docs, source, labels, a, b, disputed, final)
     return result
 
 

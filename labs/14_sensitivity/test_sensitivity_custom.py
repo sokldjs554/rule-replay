@@ -1,12 +1,26 @@
-"""sensitivity에서 필요한 이름을 가져와 두 테스트를 직접 작성하세요."""
+from sensitivity import Effect, Sensitivity, analyze_sensitivity
 
 
 def test_order_and_reviewer_symmetry():
-    # 직접 만든 입력으로 행 순서와 A·B 위치를 각각 바꿔 결과 전체를 검증하세요.
-    raise NotImplementedError("실습 14 · 순서 불변성")
+    rows = (
+        Effect("X", -1, 0, -1),
+        Effect("Y", 0, 1, -1),
+        Effect("Z", -1, -1, -1),
+    )
+    expected = Sensitivity(3, -2 / 3, -1, 0, 2)
+    swapped = tuple(Effect(r.family, r.final, r.review_b, r.review_a) for r in rows)
+    assert analyze_sensitivity(rows) == expected
+    assert analyze_sensitivity(rows[::-1]) == expected
+    assert analyze_sensitivity(swapped) == expected
 
 
 def test_reversing_systems():
-    # 최종 차이가 0이 아니며 우위를 없앨 수 있는 예를 만드세요.
-    # 모든 효과의 부호를 뒤집고 차이, 범위, 최소 변경 건수를 검증하세요.
-    raise NotImplementedError("실습 14 · 두 방식 맞교환")
+    rows = (
+        Effect("P", 1, -1, 0),
+        Effect("Q", 1, 1, 1),
+        Effect("R", 1, 0, 1),
+        Effect("S", 0, -1, 0),
+    )
+    reversed_rows = tuple(Effect(r.family, -r.final, -r.review_a, -r.review_b) for r in rows)
+    assert analyze_sensitivity(rows) == Sensitivity(4, 0.75, -0.25, 0.75, 2)
+    assert analyze_sensitivity(reversed_rows) == Sensitivity(4, -0.75, -0.75, 0.25, 2)
