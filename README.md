@@ -129,6 +129,14 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 [데스크톱](docs/quote-desktop.png) · [모바일](docs/quote-mobile.png) · [API 입력 예시](tests/test_quote.py) · [실습 16](labs/16_budget/)
 
+### 재채점 대기열
+
+**모델 비교 → 모델 → 재채점 대기열 → 재채점 요청**에서 저장된 B·E의 조항 검색 결과를 다시 채점한다. 사례 11건 × 3회로 각 모델에 33건씩 있다. 새로고침 후에도 DB에 저장된 결과를 확인할 수 있다. 진행 중인 작업을 우선하여 최대 5건을 표시한다. [데스크톱](docs/runs-desktop.png) · [모바일](docs/runs-mobile.png) · [실습 17](labs/17_latency/)
+
+이 대기열은 고정 설정으로 예산 경합을 재현한다. 위 견적 계산기의 편집값과 별개로 공용 가상 한도는 $1, 실험당 예약액은 기본 가상 단가로 계산한 $0.396이다. 동시 접수 시 서버가 한도와 예약액을 다시 확인한다. 대기·실행·재시도 중에는 예약을 유지하고 완료·취소·실패 시 해제한다. 모든 처리는 로컬 기록 재채점이므로 외부 API 비용은 $0이다. 배포 승인에는 사용하지 않는다.
+
+기본 모드에서는 응답을 보낸 뒤 서버가 작업을 처리한다. 대기와 취소를 확인하려면 API를 `RR_WORKER_MODE=external make api`로 시작한다. 같은 DB에서 다른 터미널로 `uv run --frozen python -m rule_replay.worker --once`를 실행하면 준비된 작업 중 하나를 처리한다. 일반 평가 작업과 같은 대기열이다. 재시도와 워커 중단 복구를 계속 처리하려면 `--once`를 생략한다. 인증을 설정한 서버는 조회에 읽기 권한, 실험 요청과 취소에 평가 권한이 필요하다.
+
 ## 정책 검토함
 
 **정책 검토함**에서 v7과 v8의 원문 조항, 구매·수령·시행·신청 시각을 비교한다. 첫 회차는 검토함을 열면 생성된다. 앞뒤 사례로 이동할 때는 J와 K를 사용한다. 검토 의견에는 합성 사례의 근거만 입력한다.
@@ -267,6 +275,10 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | GET /v1/evaluations/{id}/findings | 채점 완료 후 판정기 버전, 두 버전의 위반과 미확인 항목, 회귀 판정을 반환한다. |
 | POST /v1/checks/error-review | expected(통과 pass, 차단 block, 정답 없음 null), observed(pass, block, hold)와 선택적 retrieval_fixed, tool_fixed, joint_fixed(참·거짓·null)로 오류와 원인 후보를 판정한다. |
 | POST /v1/audits/returns | 본문 없이 요청한다. 합성 실행을 저장하거나 재사용해 5개 방식의 판정, 교체 실험 결과 및 오류 집계를 반환한다. |
+| POST /v1/experiments | `Idempotency-Key`와 `{"mode":"recorded","pair":"BE","capture":"…","cap_microusd":396000}`으로 요청한다. `capture`에는 GET /v1/experiments/returns의 `capture.digest`를 넣는다. 202와 실험 ID, 상태 URL을 반환한다. |
+| GET /v1/experiments/runs | 공용 한도, 예약액, 현재 잔액과 최근 작업을 반환한다. |
+| GET /v1/experiments/runs/{id} | 요청 조건, 처리 상태, 시도 횟수, 예약 및 정산 금액과 비교 결과를 조회한다. |
+| POST /v1/experiments/runs/{id}/cancel | 대기·재시도 대기만 취소한다. 이미 취소된 작업의 재요청은 같은 결과를 반환한다. |
 | POST /v1/experiments/transition | 한국 날짜 `purchased_on`, `requested_on`과 적용 가정 `transition`으로 구판·신판 판정, 후보, 사유, 접수 증거를 비교한다. |
 | GET /v1/experiments/returns | 원본 데이터와 저장 기록을 검증해 4개 비교의 통계와 사례별 예측을 반환한다. |
 | POST /v1/experiments/quote | 고정 사례에 두 모델을 적용하는 가상 견적. 3·5회 반복, 실행당 1~4회 호출, 호출당 재시도 0~3회. 단가는 토큰당 나노달러, 반환액은 마이크로달러 단위다. 선택 항목 `budget`을 보내면 가용 예산도 확인한다. |

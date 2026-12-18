@@ -1,0 +1,124 @@
+.runs {
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  color: #223052;
+  margin: 12px 0 20px;
+  font-size: 0.87rem;
+}
+.runs summary,
+.runs-bar,
+.runs button,
+.runs-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.runs summary {
+  padding: 15px 18px;
+  font-weight: 660;
+  list-style: none;
+}
+.runs summary svg {
+  color: var(--accent);
+}
+.runs summary small {
+  color: var(--muted);
+  margin-left: auto;
+  font-size: 0.76rem;
+}
+.runs-panel {
+  padding: 0 18px 12px;
+}
+.runs p {
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 0 0 12px;
+  word-break: keep-all;
+}
+.runs-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  background: #f3f6ff;
+  padding: 14px;
+  border-radius: 10px;
+  font-size: 0.8rem;
+}
+.runs-stats b {
+  display: block;
+  font-size: 1.1rem;
+  margin-top: 4px;
+  color: #283baa;
+}
+.runs button {
+  font-size: 0.8rem;
+  padding: 6px 10px;
+}
+.runs .runs-submit {
+  background: var(--accent);
+  color: white;
+  padding: 10px 14px;
+}
+.runs .runs-submit:hover {
+  background: #2236a6;
+}
+.runs-bar {
+  margin: 13px 0 8px;
+  justify-content: space-between;
+}
+.runs-bar button {
+  color: #4a5b76;
+  border: 0;
+}
+.runs-entry {
+  gap: 16px;
+  border-top: 1px solid var(--edge);
+  padding: 12px 0 6px;
+  font-size: 0.82rem;
+}
+.runs-entry b {
+  margin-left: auto;
+}
+.runs-entry code {
+  font-size: 0.8rem;
+}
+.runs-entry span {
+  color: #364ba6;
+  background: #e9eeff;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-weight: 650;
+}
+.runs-entry span[data-status="completed"] {
+  color: #09674b;
+  background: #dcf8ed;
+}
+.runs p[role="alert"],
+.runs-entry span[data-status="failed"] {
+  color: #b52439;
+}
+@media (max-width: 700px) {
+  .runs summary {
+    padding: 14px 10px;
+  }
+  .runs-panel {
+    padding: 0 10px 12px;
+  }
+  .runs-stats {
+    padding: 12px;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .runs .runs-submit {
+    grid-column: 1/-1;
+  }
+  .runs-entry {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .runs-entry div {
+    order: 2;
+    flex-basis: 100%;
+  }
+}
