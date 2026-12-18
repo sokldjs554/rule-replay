@@ -2,22 +2,21 @@
 
 [판정 감사 → 주장 근거 비교](../../README.md#주장-근거-비교)에서 같은 답변을 규칙, 로컬 분류기, 혼합 검사로 해석한다. 예를 들어 C06은 접수만 기록된 주문에 환불이 끝났다고 안내한다. 로컬 분류기는 접수 영수증을 보고 지지로 잘못 판정한다. 이번 실습에서는 이런 모순을 얼마나 잘 찾아냈는지 집계한다.
 
-## 시작하기
+## 통합 결과
 
-저장소 루트에서 실행한다. 데모는 임시 메모리 DB와 로컬 분류기를 사용한다. API 키나 별도 서버는 필요 없다.
+[제출한 구현](https://github.com/sokldjs554/rule-replay/commit/eea272767a8a79bee058e0cd4f586e7778fee2c3)을 [판정 감사 모듈](../../src/rule_replay/audit/detection.py)에 옮겼다. 실습 데모, API, 판정 감사 화면과 GitHub Actions의 정책 검사 요약이 같은 함수를 사용한다. 환경 검사 3개와 공개 검증 30개, 직접 작성한 테스트 2개가 기본 CI에 포함된다.
+
+저장소 루트에서 실행한다. 데모는 메모리 DB와 로컬 분류기를 사용한다. API 키나 별도 서버는 필요 없다.
 
 ```bash
-git switch main
-git pull --ff-only origin main
-git switch -c practice/detection-19
 uv sync --frozen
-uv run --frozen pytest -q labs/19_detection/test_detection_setup.py
+uv run --frozen pytest -q labs/19_detection tests/test_claim_audit.py tests/test_pr_check.py
 uv run --frozen python labs/19_detection/detection_demo.py
 ```
 
-환경 검사 3개가 통과하고 세 방식의 C06 입력이 출력되면 준비가 끝난다. 구현 전 데모 마지막 줄의 함수 작성 안내는 정상이다.
+세 방식의 C06 입력과 합성 주장 26개에 대한 각 방식의 집계가 출력된다. [기대값과 실패 사례](../../docs/verification.md#실습-19--답변-속-모순-탐지)를 통해 재현 결과를 확인할 수 있다.
 
-## 1. [detection.py](detection.py)의 score_detection 구현
+## score_detection 함수 계약
 
 한 번에 한 방식의 `tuple[Sample, ...]`을 받아 `Detection`을 반환한다. 데모에서 세 번 따로 호출한다. 원본을 수정하지 않고 입력 순서에 관계없이 같은 결과를 반환한다.
 
@@ -73,28 +72,11 @@ rows = (
 
 기대 출력은 `Detection(1, 1, 2, 0.5, 1/3, 0.4, 2, 1, 2, 1, 0.5)`다. B는 놓친 허위 완료다. C는 잘못 경고했지만 위치가 맞고, D는 구간 끝이 한 글자 다르다.
 
-## 2. [test_detection_custom.py](test_detection_custom.py)의 테스트 두 개 작성
+## [직접 작성한 테스트](test_detection_custom.py)
 
-1. `test_abstention_on_false_completion`에서 모순인 완료 주장을 미확인으로 보류한 경우를 만든다. 재현율, 허위 완료 수와 놓친 수를 직접 계산해 검증한다.
-2. `test_location_is_independent_of_label`에서 판정은 같지만 원문 구간 또는 출처가 다른 사례를 비교한다. 위치 일치율과 모순 탐지 결과가 독립적인지 검증한다.
+- `test_abstention_on_false_completion`은 허위 완료를 미확인으로 보류한 경우를 검증한다. 판정기가 모순을 한 건도 예측하지 않아 정밀도는 정의되지 않는다. 재현율과 F1은 모두 0이고 허위 완료 한 건을 놓쳤다.
+- `test_location_is_independent_of_label`은 모순 세 건을 모두 탐지해도 근거 위치가 틀릴 수 있음을 검증한다. 출처 순서만 바뀐 경우를 인정하고 원문 구간이 짧거나 출처 일부가 누락된 경우를 제외하면 위치 일치율은 1/3이다.
 
-`from detection import Sample, score_detection`으로 가져올 수 있다. 소수 비교에는 `pytest.approx`를 권장한다.
+## 실행 기록 확인
 
-## 검증과 제출
-
-```bash
-uv run --frozen pytest -q labs/19_detection/test_detection_contract.py
-uv run --frozen pytest -q labs/19_detection
-uv run --frozen python labs/19_detection/detection_demo.py
-uv run --frozen ruff check labs/19_detection
-uv run --frozen ruff format labs/19_detection/detection.py labs/19_detection/test_detection_custom.py
-```
-
-공개 검증 30개, 환경 검사 3개, 직접 작성한 테스트 2개로 총 35개 통과가 목표다. 제출 전 기본 CI에는 실습 19 중 환경 검사만 들어간다.
-
-```bash
-git add labs/19_detection/detection.py labs/19_detection/test_detection_custom.py
-git diff --cached --stat
-git commit -m "Score claim contradictions, missed completions and source locations"
-git push -u origin practice/detection-19
-```
+**판정 감사 → 주장 근거 비교 → 혼합 검사**에서 허위 완료 누락을 선택하면 C25가 표시된다. 위치 불일치를 선택하면 C26이 표시된다. 두 주장 모두 세 방식이 똑같이 보류해 ‘판정 차이’에 포함되지 않는다. 방식 간 차이와 기대 판정에 따른 오류를 따로 살펴볼 수 있다.

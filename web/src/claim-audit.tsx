@@ -4,11 +4,15 @@ import { request, type AnswerClaim } from "./api";
 import { labels, reasons } from "./grounding";
 import "./claim-audit.css";
 
-const methods = {
-  rules: "규칙",
-  model: "로컬 분류기",
-  hybrid: "혼합 검사",
-} as const;
+import {
+  ClaimMetrics,
+  methods,
+  methodKeys,
+  matchesSelection,
+  selectionLabel,
+  type Selection,
+  type Scores,
+} from "./claim-metrics";
 const intents = {
   ticket: "반품 접수",
   refund: "환불",
@@ -35,7 +39,12 @@ type Row = {
   };
   predictions: Record<keyof typeof methods, AnswerClaim>;
 };
-type Report = { rows: Row[]; suite_digest: string; model_digest: string };
+type Report = {
+  metrics: Scores;
+  rows: Row[];
+  suite_digest: string;
+  model_digest: string;
+};
 const differs = (r: Row) =>
   new Set(Object.values(r.predictions).map((p) => p.label)).size > 1;
 const excerpt = (r: Row) =>
@@ -64,7 +73,7 @@ function ClaimDetail({ row }: { row: Row }) {
         <small>기대 출처 · {ref.source_ids.join(", ") || "지정 없음"}</small>
       </div>
       <div className="ca-grades">
-        {(Object.keys(methods) as (keyof typeof methods)[]).map((method) => {
+        {methodKeys.map((method) => {
           const result = row.predictions[method];
           return (
             <section key={method} aria-label={methods[method]}>
@@ -76,6 +85,9 @@ function ClaimDetail({ row }: { row: Row }) {
                 · {result.label === ref.label ? "기대와 일치" : "기대와 다름"}
               </strong>
               <p>{reasons[result.reason_code]}</p>
+              <small>
+                원문 [{result.start}, {result.end})
+              </small>
               <small>출처 · {result.source_ids.join(", ") || "없음"}</small>
             </section>
           );
@@ -127,11 +139,24 @@ function ClaimDetail({ row }: { row: Row }) {
   );
 }
 
+function revealInitialClaim(list: HTMLDivElement | null) {
+  const active = list?.querySelector<HTMLElement>("button[aria-pressed=true]");
+  if (!list || !active) return;
+  list.scrollLeft = active.offsetLeft;
+  list.scrollTop = Math.max(0, active.offsetTop - active.offsetHeight);
+}
+
 export function ClaimAudit() {
   const [report, setReport] = useState<Report>();
   const [failed, setFailed] = useState(false);
   const [revision, retry] = useState(0);
-  const [filter, setFilter] = useState(false);
+  const [filter, setFilter] = useState<"all" | "differences" | Selection>(
+    "all",
+  );
+  const show = (next: "all" | "differences" | Selection) => {
+    setFilter(next);
+    select("");
+  };
   const [id, select] = useState("C06");
   useEffect(() => {
     let live = true;
@@ -167,48 +192,55 @@ export function ClaimAudit() {
       </section>
     );
   const different = report.rows.filter(differs);
-  const rows = filter ? different : report.rows;
+  const selection = typeof filter === "object" ? filter : undefined;
+  const rows = selection
+    ? report.rows.filter((r) =>
+        matchesSelection(
+          r.reference,
+          r.predictions[selection.method],
+          selection.group,
+        ),
+      )
+    : filter === "differences"
+      ? different
+      : report.rows;
   const row = rows.find((r) => r.reference.id === id) ?? rows[0];
   return (
     <section className="va-panel" aria-label="주장 근거 비교">
       <p>
-        합성 답변의 주장 {report.rows.length}개를 세 방식으로 해석하고 같은
-        조항과 원장에 대조합니다. 평가용 답변만 바꾸고 원래 실행 기록은
-        유지합니다.
+        같은 조항과 원장으로 합성 주장 {report.rows.length}개를 검증합니다.
+        사례를 걸러도 지표는 전체 기준입니다.
       </p>
+      <ClaimMetrics
+        scores={report.metrics}
+        selection={selection}
+        onSelect={(s) => show(s ?? "all")}
+      />
+      {selection && (
+        <div className="cm-selected" role="status">
+          {selectionLabel(selection)} · {rows.length}건{" "}
+          <button onClick={() => show("all")}>선택 해제</button>
+        </div>
+      )}
       <div className="va-grid">
         <section className="va-list">
           <div className="va-filters">
-            <button
-              aria-pressed={!filter}
-              onClick={() => {
-                setFilter(false);
-                select("");
-              }}
-            >
+            <button aria-pressed={filter === "all"} onClick={() => show("all")}>
               전체 {report.rows.length}
             </button>
             <button
-              aria-pressed={filter}
-              onClick={() => {
-                setFilter(true);
-                select("");
-              }}
+              aria-pressed={filter === "differences"}
+              onClick={() => show("differences")}
             >
               판정 차이 {different.length}
             </button>
           </div>
           <div
-            key={String(filter)}
+            key={
+              selection ? selection.method + selection.group : String(filter)
+            }
             className="va-rows ca-rows"
-            ref={(list) => {
-              if (list) {
-                const active = list.querySelector<HTMLElement>(
-                  "button[aria-pressed=true]",
-                );
-                if (active) list.scrollLeft = active.offsetLeft;
-              }
-            }}
+            ref={revealInitialClaim}
           >
             {rows.map((r) => (
               <button
@@ -225,7 +257,7 @@ export function ClaimAudit() {
             ))}
           </div>
         </section>
-        {row ? <ClaimDetail row={row} /> : <p>세 방식의 판정이 같습니다.</p>}
+        {row ? <ClaimDetail row={row} /> : <p>조건에 맞는 주장이 없습니다.</p>}
       </div>
       <footer>
         개발용 합성 사례 · 배포 근거에서 제외 · 사례집{" "}

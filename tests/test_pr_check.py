@@ -25,5 +25,8 @@ def test_ci_exit_status(tmp_path, fault, code, count):
     assert "| V24 / R10 | forbidden_write | forbidden_write |" in run.stdout
     assert "| Previous | 0.5917 | 3/3 (100.0%) |" in run.stdout
     assert "| Versioned | 1.0000 | 0/3 (0.0%) |" in run.stdout
+    assert "| Rules | 1.0000 | 0.5455 | 0.7059 | 3/5 | 9/14 |" in run.stdout
+    assert "| Local classifier | 0.8000 | 0.7273 | 0.7619 | 2/5 | 13/14 |" in run.stdout
+    assert "| Hybrid | 1.0000 | 0.8182 | 0.9000 | 1/5 | 13/14 |" in run.stdout
     if code:
         assert "FAIL" in next(line for line in run.stdout.splitlines() if "| R10 |" in line)

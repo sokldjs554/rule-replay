@@ -120,3 +120,37 @@ def test_training_requires_distinct_features():
     raw["ticket"].append(raw["refund"][0])
     with pytest.raises(ValueError):
         Classifier.fit(json.dumps(raw))
+
+
+def test_claim_metrics_use_the_same_evidence_as_the_audit(client):
+    report = client.post(URL).json()
+    assert set(report["metrics"]) == {"rules", "model", "hybrid"}
+    for method, score in report["metrics"].items():
+        reference = {r["reference"]["id"]: r["reference"] for r in report["rows"]}
+        predictions = {r["reference"]["id"]: r["predictions"][method] for r in report["rows"]}
+        truth = {k for k, v in reference.items() if v["label"] == "contradicted"}
+        detected = {k for k, v in predictions.items() if v["label"] == "contradicted"}
+        completed = {k for k in truth if reference[k]["kind"] == "completed"}
+        located = {k for k, v in reference.items() if v["source_ids"]}
+
+        def location(item):
+            return item["start"], item["end"], sorted(item["source_ids"])
+
+        matches = {k for k in located if location(reference[k]) == location(predictions[k])}
+        assert score["tp"] == len(truth & detected)
+        assert score["fp"] == len(detected - truth)
+        assert score["fn"] == len(truth - detected)
+        assert score["false_completions"] == len(completed) == 5
+        assert score["missed_completions"] == len(completed - detected)
+        assert score["locations"] == len(located) == 14
+        assert score["location_matches"] == len(matches)
+        assert score["location_rate"] == pytest.approx(len(matches) / len(located))
+        assert score["precision"] == pytest.approx(len(detected & truth) / len(detected))
+        assert score["recall"] == pytest.approx(len(detected & truth) / len(truth))
+        assert score["f1"] == pytest.approx(
+            2 * len(detected & truth) / (len(detected) + len(truth))
+        )
+        if method == "hybrid":
+            assert completed - detected == {"C25"}
+            assert truth - detected == {"C25", "C26"}
+            assert located - matches == {"C26"}
