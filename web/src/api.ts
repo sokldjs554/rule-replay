@@ -280,7 +280,19 @@ export type Metrics = {
   per_success_microusd: number | null;
   p95_ms: number;
 };
+export type PairedLatency = {
+  planned: number;
+  paired: number;
+  incomplete: number;
+  faster: number;
+  tied: number;
+  slower: number;
+  p50_delta_us: number | null;
+  p95_delta_us: number | null;
+  p99_delta_us: number | null;
+};
 export type ExperimentReport = {
+  paired_latency: { BE: PairedLatency };
   capture: {
     digest: string;
     runtime: string;

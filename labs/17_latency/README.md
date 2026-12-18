@@ -2,24 +2,21 @@
 
 모델 B와 E가 같은 질문에 답할 때 E가 보통 몇 마이크로초 더 걸렸을까? 특히 오래 걸린 경우에는 어떨까? [재채점 대기열](../../README.md#재채점-대기열)에서 쓰는 원본 기록의 검색 시간을 비교한다. 대기열의 처리 시간이나 새 모델 호출 시간은 측정하지 않는다.
 
-## 시작
+## 통합 결과
 
-저장소 루트에서 아래 명령을 실행한다. 새 브랜치는 처음 한 번만 만든다. API 키, 별도 DB, 모델 다운로드는 필요 없다.
+[제출한 구현](https://github.com/sokldjs554/rule-replay/commit/0f0034f013d3cda06632b0e944c14c8d53214e59)을 [검색 시간 비교 모듈](../../src/rule_replay/experiments/latency.py)에 옮겼다. [모델 비교](../../README.md#검색-시간-차이), 새 재채점 작업과 실습 데모가 같은 함수를 사용한다.
+
+저장소 루트에서 다음 명령을 실행한다. API 키와 모델 다운로드는 필요 없다.
 
 ```sh
-git switch main
-git pull --ff-only origin main
-git switch -c practice/latency-17
 uv sync --frozen
-uv run --frozen pytest -q labs/17_latency/test_latency_setup.py
 uv run --frozen python labs/17_latency/latency_demo.py
+uv run --frozen pytest -q labs/17_latency tests/test_latency.py tests/test_experiments.py tests/test_experiment_queue.py
 ```
 
-준비 검사 3개가 통과한다. 데모는 고정한 CPU 검색 기록 66행과 첫 행을 확인하고, 아직 구현하지 않은 함수를 안내한다.
+## 함수 계약
 
-## 직접 작성할 함수
-
-[latency.py](latency.py)의 `compare_latency(case_ids, rows, repeats)` 본문을 작성한다. 입력 객체와 데이터 클래스의 구조를 유지하고 외부 파일이나 API에 접근하지 않는다.
+`compare_latency(case_ids, rows, repeats)`는 입력 순서와 관계없이 원본 마이크로초 값으로 차이를 계산한다.
 
 | 입력 | 기준 |
 |---|---|
@@ -49,7 +46,7 @@ uv run --frozen python labs/17_latency/latency_demo.py
 ## 입출력 예시
 
 ```python
-from latency import Timing, compare_latency
+from rule_replay.experiments.latency import Timing, compare_latency
 
 rows = (
     Timing("R10", 1, "E", 135),
@@ -65,26 +62,8 @@ print(compare_latency(("R10",), rows, 3))
 
 0회차 차이는 −20, 1회차는 +35다. 2회차는 E 기록이 없어 불완전하다. 위 값은 계산 방법을 설명하기 위한 예시다.
 
-## 직접 작성할 테스트 두 개
+## 검증 범위
 
-[test_latency_custom.py](test_latency_custom.py)에서 필요한 이름을 가져오고 두 테스트 본문을 작성한다.
+CI에 실습 테스트 59개를 포함했다. [직접 작성한 두 테스트](test_latency_custom.py)는 모델별 분포가 같아도 짝별 차이의 p95가 양수일 수 있음을 확인하고, 서로 다른 주문의 누락된 기록이 잘못 연결되는 것을 막는다.
 
-1. B와 E의 측정값을 각각 정렬하면 같아지지만 회차별 차이의 p95는 양수인 사례를 만든다. 더 빨라진 횟수와 느려진 횟수도 확인한다.
-2. 같은 회차에서 한 사례는 B만, 다른 사례는 E만 남긴다. 두 사례가 잘못 짝지어지지 않는지 확인한다. 행 순서를 뒤집어도 전체 반환값이 같아야 한다.
-
-## 검증과 제출
-
-```sh
-uv run --frozen ruff format labs/17_latency/latency.py labs/17_latency/test_latency_custom.py
-uv run --frozen ruff check labs/17_latency
-uv run --frozen python labs/17_latency/latency_demo.py
-uv run --frozen pytest -q labs/17_latency
-```
-
-완성 후 준비 3개, 공개 검사 54개, 직접 작성한 검사 2개로 총 59개가 통과해야 한다. 제출 전에는 기본 CI에 준비 검사만 포함된다.
-
-```sh
-git add labs/17_latency/latency.py labs/17_latency/test_latency_custom.py
-git commit -m "Compare paired retrieval latency across models"
-git push -u origin HEAD:practice/latency-17
-```
+[추가 검사](../../tests/test_latency.py)는 한 사례의 3회 × 2개 모델 각 칸에 기록 누락, 미측정, 0, 7을 넣은 4,096가지 조합과 1~200쌍에서의 백분위수를 검증한다. 정수 밀리초로 반올림하면 사라지는 1마이크로초 차이도 확인한다.

@@ -39,6 +39,19 @@ def test_same_capture_reproduces_paired_results(client):
         "BD": "retrieval",
         "BE": "model",
     }
+    assert data["paired_latency"] == {
+        "BE": {
+            "planned": 33,
+            "paired": 33,
+            "incomplete": 0,
+            "faster": 21,
+            "tied": 0,
+            "slower": 12,
+            "p50_delta_us": -275,
+            "p95_delta_us": 1251,
+            "p99_delta_us": 2437,
+        }
+    }
     assert data["comparisons"]["BE"]["pairs"] == 33
     assert data["comparisons"]["BE"]["families"] == 11
     assert data["paired_families"]["BE"] == {

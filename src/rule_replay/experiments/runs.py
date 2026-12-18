@@ -97,8 +97,12 @@ def compute(snapshot: dict):
     request = Request.model_validate(snapshot["request"])
     if report.capture.digest != request.capture or report.capture.source != snapshot["source"]:
         raise ValueError("Recorded experiment changed after submission")
-    data = report.model_dump(mode="json", include={"comparisons"})
-    return {"status": "completed", "comparison": data["comparisons"][request.pair]}
+    data = report.model_dump(mode="json", include={"comparisons", "paired_latency"})
+    return {
+        "status": "completed",
+        "comparison": data["comparisons"][request.pair],
+        "paired_latency": data["paired_latency"][request.pair],
+    }
 
 
 def status(conn: Connection, job_id: str):
@@ -118,6 +122,8 @@ def status(conn: Connection, job_id: str):
         "held_microusd": snapshot["reserved_microusd"] if active else 0,
         "charged_microusd": None if active else 0,
         "comparison": result.get("comparison"),
+        # Legacy runs lack latency evidence. Do not backfill them from a newer capture.
+        "paired_latency": result.get("paired_latency"),
         "error": result.get("error"),
     }
 
