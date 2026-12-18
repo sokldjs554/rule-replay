@@ -153,6 +153,14 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 5% 전환 후 **카나리 관측 → 중대 위반 · 접수 누락 → 접수 누락 주입**을 선택한다. 자동 복구 후 demo-5가 v7 답변을 제공하는지 확인한다. 25%와 100% 확대에는 독립 검토를 거쳐 동결한 구매일 사례 묶음과 단계별 연속 관측이 필요하다. 미검수 입력은 확대에 사용할 수 없다.
 
+### 반복 검증
+
+**배포 관제 → 반복 검증 → 반복 실행**에서 구매 후 10일째인 R10을 독립된 모의 원장으로 3회 또는 5회 재생한다. 기본 조건에서는 두 번째 회차에 접수 누락을 주입한다. 응답은 세 번 모두 승인이고 접수 건수는 차례로 1, 0, 1이다. 회차별로 거절, 중복 접수, 저장 증거 미확인도 선택할 수 있다. 조회 실패는 미확인으로 남긴다.
+
+각 실행은 v7과 v8을 기존 상태 재생기로 검증한다. 화면은 v8의 판정, 응답, 도구 호출 수와 접수 건수를 표시한다. 실행 기록은 요청이 끝날 때 롤백하며 배포 승인과 트래픽은 바꾸지 않는다. 직접 지정한 장애 조건으로 관찰한 결과로 실제 모델의 실패 확률을 추정할 수 없다.
+
+[데스크톱](docs/repeat-desktop.png) · [모바일](docs/repeat-mobile.png) · [실습 15](labs/15_consistency/)
+
 ## 판정 감사
 
 **판정 감사**에서 같은 합성 사례 9건에 대해 채점 방식을 바꿔 본다. R10의 정상 변경이 잘못 차단된 이유와 R05의 저장 누락이 통과한 이유를 확인할 수 있다. 오른쪽 패널은 원본 답변, 호출 수, 실제 저장 건수와 조건별 재채점 결과를 보여 준다. 검토 전 정답표를 사용하며 배포 이력은 바꾸지 않는다.
@@ -255,6 +263,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | POST /v1/releases/{id}/canary | bundle과 최신 revision을 보내면 승인·만료·검증 조건을 재검사해 합성 대화의 5% 구간을 전환한다. |
 | POST /v1/releases/{id}/probe | conversation과 case_id로 한 버전의 저장된 합성 답변을 읽는다. 새 주문 처리는 수행하지 않는다. |
 | POST /v1/releases/{id}/rollback | bundle, revision, restore 값 v7과 reason(manual, incident, telemetry_gap)으로 이전 경로를 복원한다. |
+| POST /v1/experiments/repeats | R10 모의 실행. `{"faults":["none","missing","none"]}`처럼 3개 또는 5개 조건을 전달한다. `none`, `missing`, `duplicate`, `reject`, `unavailable`을 허용한다. |
 | GET /healthz | DB와 시드 일관성 검사. 실패 시 503 |
 | GET /v1/workspace | 기본 정책, 사례 및 독립 정답표, 변경 근거와 후보 관계 |
 | POST /v1/policy-diffs | before, after 두 정책을 받아 전체 연결, 빠른 검증 대상과 검색 경로별 근거를 계산한다. 저장이나 정답표 조회 없이 응답한다. 잘못된 입력 형식은 422 |

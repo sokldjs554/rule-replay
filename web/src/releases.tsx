@@ -21,6 +21,7 @@ import {
   type ReleaseAction,
   type Replay,
 } from "./api";
+import { RepeatPreview } from "./repeats";
 import "./releases.css";
 
 const reasons: Record<string, string> = {
@@ -592,6 +593,7 @@ export function Releases({ review }: { review: () => void }) {
           <Traffic release={r} />
         </div>
       )}
+      <RepeatPreview />
       <dialog ref={dialog} aria-label="작업 확인" className="rel-dialog">
         <div className="inner">
           <header>

@@ -13,7 +13,7 @@ from rule_replay.checks.answer import AnswerReport, GroundingRequest, check_answ
 from rule_replay.checks.outcomes import ResolutionReport, ResolutionRequest, check_goals
 from rule_replay.compare import replay
 from rule_replay.compare.sandbox import SimulationRequest, UnsupportedSimulation
-from rule_replay.experiments import ablation, transition
+from rule_replay.experiments import ablation, repeats, transition
 from rule_replay.experiments.report import ComparisonRequest, Report, recorded_report
 from rule_replay.models import AnalyzeRequest, Comparison, Workspace
 from rule_replay.policy.analysis import compare
@@ -138,6 +138,11 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def benchmark() -> Report:
         """Recompute all four paired comparisons from measured local CPU records."""
         return recorded_report()
+
+    @api.post("/v1/experiments/repeats")
+    def repeat_preview(body: repeats.Schedule) -> repeats.Report:
+        """Replay three or five isolated R10 trials with server-observed effects."""
+        return repeats.run(database, body)
 
     @api.post("/v1/experiments/transition")
     def preview_transition(body: transition.Order) -> transition.Report:
