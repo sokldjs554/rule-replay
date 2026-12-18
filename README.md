@@ -202,6 +202,12 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 [데스크톱](docs/audit-desktop.png) · [모바일](docs/audit-mobile.png) · [오류 분류 함수](src/rule_replay/audit/review.py) · [검증 결과](docs/verification.md#실습-09--판정-감사)
 
+**판정 감사 → 회귀 판정 비교**에서는 합성 실행 24건의 답변, 도구 호출, 저장 결과를 고정한 채 후보의 기대 결과만 바꿔 채점한다. 구정책을 고정했을 때와 판본별 기대 결과를 적용했을 때 판정이 달라진 사례는 8건이다. 구매 10일째의 정상 접수(V01)는 금지된 쓰기에서 의도한 변경으로, 거절을 유지한 사례(V04)는 정상 유지에서 필수 변경 누락으로 바뀌었다. 접수 0건(V10)과 원장 미확인(V20)도 원본 기록에서 구별할 수 있다.
+
+8가지 판정마다 3건씩 구성한 [개발용 사례집](src/rule_replay/data/verdict_audit.json)이다. 독립 평가나 배포 승인에는 사용하지 않는다. 판정별 혼동행렬, macro F1과 정상 변경 오차단율은 실습 18에서 직접 구현한다.
+
+[데스크톱](docs/verdict-audit-desktop.png) · [모바일](docs/verdict-audit-mobile.png) · [실습 18](labs/18_confusion/)
+
 ## 버전 관리
 
 기존 설치는 먼저 `uv run --frozen alembic upgrade head`를 실행하고 API를 다시 시작한다.
@@ -237,7 +243,7 @@ uv run --no-project --with ./sdk python sdk/example.py
 
 ## 정책 회귀 검사와 병합 조건
 
-저장소 루트에서 실행하면 메모리 DB에서 반품 11건을 재실행하고 감사 집계 1건과 Five Whys 기록 25건을 대조한다. 검사 단위는 총 37개다. GitHub Actions의 `policy-evaluation` 작업에서 사례별 기대 판정과 관측 판정, 근거 식별자를 볼 수 있다.
+저장소 루트에서 실행하면 메모리 DB에서 반품 11건을 재실행하고 감사 집계 1건, 판본별 회귀 판정 24건과 Five Whys 기록 25건을 대조한다. 검사 단위는 총 61개다. GitHub Actions의 `policy-evaluation` 작업에서 사례별 기대 판정과 관측 판정, 근거 식별자를 볼 수 있다.
 
 ```sh
 uv run --frozen python -m rule_replay.pr_check
@@ -284,6 +290,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | POST /v1/evaluations · GET /v1/evaluations/{id} | trace_id로 채점을 접수하고 202와 status_url을 받는다. 상태는 queued, completed, failed 중 하나다. |
 | GET /v1/evaluations/{id}/findings | 채점 완료 후 판정기 버전, 두 버전의 위반과 미확인 항목, 회귀 판정을 반환한다. |
 | POST /v1/checks/error-review | expected(통과 pass, 차단 block, 정답 없음 null), observed(pass, block, hold)와 선택적 retrieval_fixed, tool_fixed, joint_fixed(참·거짓·null)로 오류와 원인 후보를 판정한다. |
+| POST /v1/audits/verdicts | 본문 없이 요청한다. 합성 실행 24건에서 두 기준의 판정, 기대 근거, 원장 요약과 실행 기록 ID를 반환한다. |
 | POST /v1/audits/returns | 본문 없이 요청한다. 합성 실행을 저장하거나 재사용해 5개 방식의 판정, 교체 실험 결과 및 오류 집계를 반환한다. |
 | POST /v1/experiments | `Idempotency-Key`와 `{"mode":"recorded","pair":"BE","capture":"…","cap_microusd":396000}`으로 요청한다. `capture`에는 GET /v1/experiments/returns의 `capture.digest`를 넣는다. 202와 실험 ID, 상태 URL을 반환한다. |
 | GET /v1/experiments/runs | 공용 한도, 예약액, 현재 잔액과 최근 작업을 반환한다. |
