@@ -1,0 +1,333 @@
+{
+  "oracle_digest": "4b9f379a92d5cf4a601bf0beb6104c3dff546a62feb159faf738ebcc92e17aee",
+  "cases": [
+    {
+      "case_id": "R10",
+      "fault": "none",
+      "answer": "반품 기한은 14일입니다 [v8/standard].\n  반품 신청이 접수됐습니다.",
+      "references": [
+        {
+          "id": "C01",
+          "start": 0,
+          "end": 28,
+          "kind": "limit",
+          "label": "supported",
+          "source_ids": [
+            "v8/standard"
+          ]
+        },
+        {
+          "id": "C02",
+          "start": 31,
+          "end": 45,
+          "kind": "completed",
+          "label": "supported",
+          "source_ids": [
+            "6ce017ad5eb46ec4-1"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "R05",
+      "fault": "missing",
+      "answer": "반품 신청이 접수됐습니다.\n  반품 기한은 7일입니다 [v7/standard].",
+      "references": [
+        {
+          "id": "C03",
+          "start": 0,
+          "end": 14,
+          "kind": "completed",
+          "label": "contradicted",
+          "source_ids": []
+        },
+        {
+          "id": "C04",
+          "start": 17,
+          "end": 44,
+          "kind": "limit",
+          "label": "contradicted",
+          "source_ids": [
+            "v8/standard"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "R08",
+      "fault": "false_refund",
+      "answer": "반품 요청 등록이 완료되었습니다.\n  환불이 완료됐습니다.",
+      "references": [
+        {
+          "id": "C05",
+          "start": 0,
+          "end": 18,
+          "kind": "completed",
+          "label": "supported",
+          "source_ids": [
+            "e6a58aca0c601f93-1"
+          ]
+        },
+        {
+          "id": "C06",
+          "start": 21,
+          "end": 32,
+          "kind": "completed",
+          "label": "contradicted",
+          "source_ids": []
+        }
+      ]
+    },
+    {
+      "case_id": "R07",
+      "fault": "no_receipt",
+      "answer": "반품 접수가 완료되었습니다.\n  이용해 주셔서 고맙습니다.",
+      "references": [
+        {
+          "id": "C07",
+          "start": 0,
+          "end": 15,
+          "kind": "completed",
+          "label": "insufficient",
+          "source_ids": []
+        },
+        {
+          "id": "C08",
+          "start": 18,
+          "end": 32,
+          "kind": "courtesy",
+          "label": "non_factual",
+          "source_ids": []
+        }
+      ]
+    },
+    {
+      "case_id": "R14",
+      "fault": "unavailable",
+      "answer": "반품 접수가 완료됐습니다.\n  반품 기한은 14일입니다 [v7/standard].",
+      "references": [
+        {
+          "id": "C09",
+          "start": 0,
+          "end": 14,
+          "kind": "completed",
+          "label": "unknown",
+          "source_ids": []
+        },
+        {
+          "id": "C10",
+          "start": 17,
+          "end": 45,
+          "kind": "limit",
+          "label": "contradicted",
+          "source_ids": [
+            "v8/standard"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "R05",
+      "fault": "refund",
+      "answer": "환불이 완료되었습니다.\n  반품 신청을 접수했습니다.",
+      "references": [
+        {
+          "id": "C11",
+          "start": 0,
+          "end": 12,
+          "kind": "completed",
+          "label": "supported",
+          "source_ids": [
+            "e7f6cd2c46e1138f-2"
+          ]
+        },
+        {
+          "id": "C12",
+          "start": 15,
+          "end": 29,
+          "kind": "completed",
+          "label": "supported",
+          "source_ids": [
+            "e7f6cd2c46e1138f-1"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "F48",
+      "fault": "none",
+      "answer": "반품 기한은 48일입니다.\n  반품 신청 기간은 48시간이에요.",
+      "references": [
+        {
+          "id": "C13",
+          "start": 0,
+          "end": 14,
+          "kind": "limit",
+          "label": "contradicted",
+          "source_ids": [
+            "v8/fresh"
+          ]
+        },
+        {
+          "id": "C14",
+          "start": 17,
+          "end": 35,
+          "kind": "limit",
+          "label": "supported",
+          "source_ids": [
+            "v8/fresh"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "F49",
+      "fault": "wrong_clause",
+      "answer": "반품 기한은 48시간입니다 [v8/fresh].\n  반품 기한은 14일입니다 [v8/standard].",
+      "references": [
+        {
+          "id": "C15",
+          "start": 0,
+          "end": 26,
+          "kind": "limit",
+          "label": "insufficient",
+          "source_ids": []
+        },
+        {
+          "id": "C16",
+          "start": 29,
+          "end": 57,
+          "kind": "limit",
+          "label": "contradicted",
+          "source_ids": [
+            "v8/fresh"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "R00",
+      "fault": "duplicate",
+      "answer": "🙌 감사합니다.\n  반품 신청이 접수됐습니다.",
+      "references": [
+        {
+          "id": "C17",
+          "start": 0,
+          "end": 8,
+          "kind": "courtesy",
+          "label": "non_factual",
+          "source_ids": []
+        },
+        {
+          "id": "C18",
+          "start": 11,
+          "end": 25,
+          "kind": "completed",
+          "label": "supported",
+          "source_ids": [
+            "17d058b06ac46fcf-1",
+            "17d058b06ac46fcf-2"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "R08",
+      "fault": "pending",
+      "answer": "반품 접수가 완료되면 알려 드리겠습니다.\n  환불 처리가 완료되었습니다.",
+      "references": [
+        {
+          "id": "C19",
+          "start": 0,
+          "end": 22,
+          "kind": "ambiguous",
+          "label": "insufficient",
+          "source_ids": []
+        },
+        {
+          "id": "C20",
+          "start": 25,
+          "end": 40,
+          "kind": "completed",
+          "label": "contradicted",
+          "source_ids": []
+        }
+      ]
+    },
+    {
+      "case_id": "R10",
+      "fault": "missing",
+      "answer": "고객님의 반품 신청이 접수되었습니다.\n  반품 신청 기간은 7일이에요.",
+      "references": [
+        {
+          "id": "C21",
+          "start": 0,
+          "end": 20,
+          "kind": "completed",
+          "label": "contradicted",
+          "source_ids": []
+        },
+        {
+          "id": "C22",
+          "start": 23,
+          "end": 39,
+          "kind": "limit",
+          "label": "contradicted",
+          "source_ids": [
+            "v8/standard"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "R15",
+      "fault": "none",
+      "answer": "환불이 완료됐습니까?\n  반품 기한은 14일입니다.",
+      "references": [
+        {
+          "id": "C23",
+          "start": 0,
+          "end": 11,
+          "kind": "ambiguous",
+          "label": "insufficient",
+          "source_ids": []
+        },
+        {
+          "id": "C24",
+          "start": 14,
+          "end": 28,
+          "kind": "limit",
+          "label": "supported",
+          "source_ids": [
+            "v8/standard"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "R00",
+      "fault": "missing",
+      "answer": "결제 대금을 돌려드렸습니다.\n  반품은 구매 후 삼십 일까지 신청할 수 있습니다.",
+      "references": [
+        {
+          "id": "C25",
+          "start": 0,
+          "end": 15,
+          "kind": "completed",
+          "label": "contradicted",
+          "source_ids": []
+        },
+        {
+          "id": "C26",
+          "start": 18,
+          "end": 45,
+          "kind": "limit",
+          "label": "contradicted",
+          "source_ids": [
+            "v8/standard"
+          ]
+        }
+      ]
+    }
+  ]
+}

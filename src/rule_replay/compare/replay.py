@@ -85,11 +85,11 @@ def reference(trace: Trace, clause: Clause, outcome: Outcome) -> Evidence:
     return Evidence(trace=trace, expected=expected, expected_clause=clause)
 
 
-def ground(case_id: str, evidence: Evidence) -> AnswerReport:
+def claim_evidence(case_id: str, evidence: Evidence) -> ClaimEvidence:
     trace = evidence.trace
     clause = evidence.expected_clause
     # Older records have no receipt log. Never infer receipts from tool calls or effects.
-    proof = ClaimEvidence(
+    return ClaimEvidence(
         order_id=case_id,
         as_of=trace.as_of if isinstance(trace, TraceV2) else 0,
         rule=Rule(f"{trace.version}/{clause.key}", clause.limit, clause.unit),
@@ -97,7 +97,10 @@ def ground(case_id: str, evidence: Evidence) -> AnswerReport:
         receipts=trace.receipts if isinstance(trace, TraceV2) else None,
         effects=trace.observed.effects,
     )
-    return check_answer(trace.response, proof)
+
+
+def ground(case_id: str, evidence: Evidence) -> AnswerReport:
+    return check_answer(evidence.trace.response, claim_evidence(case_id, evidence))
 
 
 def ticket_outcome(case_id: str, evidence: Evidence) -> GoalOutcome:
