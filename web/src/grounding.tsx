@@ -3,14 +3,14 @@ import { BookOpenCheck } from "lucide-react";
 import type { AnswerClaim, Replay } from "./api";
 import "./grounding.css";
 
-const labels = {
+export const labels = {
   supported: ["근거 일치", "ok"],
   contradicted: ["모순", "bad"],
   insufficient: ["근거 부족", "unknown"],
   unknown: ["미확인", "unknown"],
   non_factual: ["사실 주장 없음", "neutral"],
 };
-const reasons: Record<string, string> = {
+export const reasons: Record<string, string> = {
   rule_retrieved: "실행 당시 조회한 적용 조항과 일치합니다.",
   rule_conflict: "기한, 단위 또는 인용한 판본이 적용 조항과 다릅니다.",
   rule_not_retrieved: "적용 조항이 검색 결과에 없습니다.",

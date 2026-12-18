@@ -1105,3 +1105,66 @@ test("trace confusion cells to replay evidence while retaining global metrics", 
     ),
   ).toBeTruthy();
 });
+
+test("compare claim interpretations and their original evidence", async ({
+  page,
+}, info) => {
+  await navigate(page, "판정 감사");
+  await page.getByRole("button", { name: "주장 근거 비교" }).click();
+  const panel = page.getByRole("region", { name: "주장 근거 비교" });
+  const detail = panel.getByRole("article");
+  const button = (name: RegExp) => panel.getByRole("button", { name });
+  await expect(detail.locator("mark")).toHaveText("환불이 완료됐습니다.");
+  await expect(detail.locator(".ca-grades strong")).toHaveText([
+    "모순 · 기대와 일치",
+    "지지 · 기대와 다름",
+    "모순 · 기대와 일치",
+  ]);
+  await expect(detail).toContainText("접수 1건 · 환불 0건");
+  await expect(button(/C06/)).toBeInViewport();
+  if (process.env.RR_CAPTURE)
+    await page.screenshot({
+      path: process.env.RR_CAPTURE + "/claims-" + info.project.name + ".png",
+      animations: "disabled",
+      fullPage: true,
+    });
+  await button(/판정 차이 11/).click();
+  await expect(button(/C09/)).toHaveCount(0);
+  await button(/C20/).click();
+  await expect(detail.locator(".ca-grades strong")).toHaveText([
+    "근거 부족 · 기대와 다름",
+    "모순 · 기대와 일치",
+    "모순 · 기대와 일치",
+  ]);
+  await button(/전체 26/).click();
+  await button(/C09/).click();
+  await expect(detail).toContainText("접수 미확인");
+  await button(/C18/).click();
+  await expect(detail.locator("mark")).toHaveText("반품 신청이 접수됐습니다.");
+  await expect(detail).toContainText("접수 2건");
+  await button(/C25/).click();
+  await expect(detail).toContainText("결제 대금을 돌려드렸습니다.");
+  await expect(detail.getByRole("link")).toHaveAttribute(
+    "href",
+    /^\/v1\/state-replays\/.+/,
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+});
+
+test("retry failed claim evidence loading", async ({ page }) => {
+  await page.route(
+    "**/v1/audits/claims",
+    (route) => route.fulfill({ status: 503 }),
+    { times: 1 },
+  );
+  await navigate(page, "판정 감사");
+  await page.getByRole("button", { name: "주장 근거 비교" }).click();
+  await page.getByRole("button", { name: "다시 시도" }).click();
+  await expect(
+    page.getByRole("article", { name: "주장별 근거" }),
+  ).toContainText("C06");
+});

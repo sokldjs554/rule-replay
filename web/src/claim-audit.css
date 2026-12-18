@@ -1,0 +1,120 @@
+.ca-answer {
+  white-space: pre-line;
+  border-radius: 10px;
+  background: #f6f7fc;
+  line-height: 1.75;
+  padding: 12px 16px;
+}
+.ca-answer mark {
+  background: #dce2ff;
+  color: #2739ae;
+  font-weight: 650;
+  padding: 2px 0;
+}
+.ca-answer small {
+  overflow-wrap: anywhere;
+}
+.ca-answer small:first-child {
+  margin-bottom: 6px;
+}
+.ca-answer small:last-child {
+  margin-top: 6px;
+}
+.ca-grades {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.ca-grades section {
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+.ca-grades strong {
+  display: block;
+  margin: 6px 0;
+  color: #ad422d;
+}
+.ca-grades strong[data-match="true"] {
+  color: #117358;
+}
+.ca-grades p,
+.ca-detail dl,
+.ca-near {
+  font-size: 0.85rem;
+}
+.ca-grades small {
+  margin-top: 8px;
+}
+.ca-near {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.ca-near b {
+  color: var(--accent);
+}
+.ca-detail dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 18px;
+}
+.ca-detail dt {
+  color: var(--muted);
+}
+.ca-detail dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ca-rows {
+  position: relative;
+  max-height: 690px;
+}
+.ca-rows button small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 1150px) {
+  .ca-grades {
+    grid-template-columns: 1fr;
+  }
+  .ca-grades section {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 5px 10px;
+    padding: 12px;
+  }
+  .ca-grades strong {
+    margin: 0;
+    text-align: right;
+  }
+  .ca-grades p,
+  .ca-grades small {
+    grid-column: 1/-1;
+    margin: 0;
+  }
+  .ca-rows button {
+    min-width: 0;
+  }
+}
+@media (max-width: 600px) {
+  .audit-switch {
+    gap: 1px;
+  }
+  .audit-switch button {
+    padding: 10px 3px;
+    flex: 1;
+    font-size: 0.82rem;
+  }
+  .ca-answer {
+    padding: 10px;
+  }
+  .ca-detail dl {
+    gap: 6px 10px;
+  }
+}

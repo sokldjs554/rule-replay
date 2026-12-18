@@ -215,6 +215,18 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 [데스크톱](docs/verdict-audit-desktop.png) · [모바일](docs/verdict-audit-mobile.png) · [실습 18](labs/18_confusion/)
 
+### 주장 근거 비교
+
+**판정 감사 → 주장 근거 비교**에서 샌드박스 실행 13건의 저장 결과와 영수증을 고정하고 합성 답변의 주장 26개를 검증한다. 기존 규칙, 로컬 분류기, 혼합 검사가 판정을 달리한 문장은 11개다. 문장을 선택하면 원문 구간, 기대 출처, 예문, 실행 당시 근거와 원래 답변을 볼 수 있다.
+
+- C06에서 로컬 분류기는 환불을 접수로 오인해 접수 영수증으로 환불 완료를 지지한다. 혼합 검사는 명시적인 환불 규칙을 우선해 모순을 찾는다.
+- C20의 환불 완료 표현은 규칙만으로 해석하지 못한다. 혼합 검사는 분류기의 제안과 확정형 문장을 확인한 뒤 환불 0건을 근거로 모순을 찾는다.
+- C25와 C26은 세 방식 모두 놓쳤다. 결제 대금을 돌려줬다는 표현과 한글로 적은 기한은 현재 검사 범위의 한계다.
+
+로컬 분류기는 문자 2·3개 조합의 코사인 유사도로 [예문 19개](src/rule_replay/data/claim_examples.json)에서 가장 가까운 한 문장을 찾는다. 세 방식은 문장 경계와 증거 검증 함수를 공유한다. 합성 개발 사례에서 주장 해석 방식의 차이를 살펴보는 용도다. 외부 LLM을 호출하지 않으며 배포 승인에는 사용하지 않는다.
+
+[데스크톱](docs/claims-desktop.png) · [모바일](docs/claims-mobile.png) · [실습 19](labs/19_detection/) · [검증 기록](docs/verification.md#실습-19--답변-속-모순-탐지)
+
 ## 버전 관리
 
 기존 설치는 먼저 `uv run --frozen alembic upgrade head`를 실행하고 API를 다시 시작한다.
@@ -297,6 +309,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | POST /v1/evaluations · GET /v1/evaluations/{id} | trace_id로 채점을 접수하고 202와 status_url을 받는다. 상태는 queued, completed, failed 중 하나다. |
 | GET /v1/evaluations/{id}/findings | 채점 완료 후 판정기 버전, 두 버전의 위반과 미확인 항목, 회귀 판정을 반환한다. |
 | POST /v1/checks/error-review | expected(통과 pass, 차단 block, 정답 없음 null), observed(pass, block, hold)와 선택적 retrieval_fixed, tool_fixed, joint_fixed(참·거짓·null)로 오류와 원인 후보를 판정한다. |
+| POST /v1/audits/claims | 본문 없이 요청한다. 주장별 세 방식의 판정, 원문 위치, 출처, 분류 예문과 원본 실행 ID를 반환한다. |
 | POST /v1/audits/verdicts | 본문 없이 요청한다. 실행 24건과 판정 순서 `labels`, 구정책 고정 `metrics.previous`, 판본별 `metrics.versioned`를 반환한다. 각 집계에는 혼동행렬, 판정별 F1, macro F1, 정상 변경 수와 오차단 건수 및 비율이 들어간다. |
 | POST /v1/audits/returns | 본문 없이 요청한다. 합성 실행을 저장하거나 재사용해 5개 방식의 판정, 교체 실험 결과 및 오류 집계를 반환한다. |
 | POST /v1/experiments | `Idempotency-Key`와 `{"mode":"recorded","pair":"BE","capture":"…","cap_microusd":396000}`으로 요청한다. `capture`에는 GET /v1/experiments/returns의 `capture.digest`를 넣는다. 202와 실험 ID, 상태 URL을 반환한다. |

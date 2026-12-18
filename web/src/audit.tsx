@@ -1,3 +1,4 @@
+import { ClaimAudit } from "./claim-audit";
 import { VerdictAudit } from "./verdict-audit";
 import { useEffect, useState } from "react";
 import { ArrowRight, ChevronRight, RefreshCw, ListChecks } from "lucide-react";
@@ -49,18 +50,27 @@ const trials = {
 };
 
 export function AuditPanel() {
-  const [compare, setCompare] = useState(false);
+  const [tab, setTab] = useState("채점 방식 비교");
   return (
     <>
       <div role="group" aria-label="감사 대상" className="audit-switch">
-        <button aria-pressed={!compare} onClick={() => setCompare(false)}>
-          채점 방식 비교
-        </button>
-        <button aria-pressed={compare} onClick={() => setCompare(true)}>
-          회귀 판정 비교
-        </button>
+        {["채점 방식 비교", "회귀 판정 비교", "주장 근거 비교"].map((name) => (
+          <button
+            key={name}
+            aria-pressed={tab === name}
+            onClick={() => setTab(name)}
+          >
+            {name}
+          </button>
+        ))}
       </div>
-      {compare ? <VerdictAudit /> : <GraderAudit />}
+      {tab === "주장 근거 비교" ? (
+        <ClaimAudit />
+      ) : tab === "회귀 판정 비교" ? (
+        <VerdictAudit />
+      ) : (
+        <GraderAudit />
+      )}
     </>
   );
 }
