@@ -1,0 +1,178 @@
+.quote {
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  margin: 14px 0 20px;
+  font-size: 0.875rem;
+  color: #223052;
+}
+.quote summary,
+.quote-submit,
+.quote-rates {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.quote summary {
+  cursor: pointer;
+  font-weight: 660;
+  padding: 15px 18px;
+  list-style: none;
+}
+.quote summary span {
+  font-size: 0.74rem;
+  color: #4856a6;
+  background: #eef1ff;
+  border-radius: 6px;
+  padding: 3px 7px;
+}
+.quote svg {
+  color: var(--accent);
+  width: 18px;
+  height: 18px;
+}
+.quote summary svg:last-child {
+  margin-left: auto;
+}
+.quote[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.quote form {
+  padding: 0 18px 16px;
+}
+.quote p,
+.quote small {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.quote fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.quote-plan,
+.quote-pair,
+.quote-summary {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.quote label {
+  margin: 0;
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 560;
+  flex: 1;
+}
+.quote input,
+.quote select {
+  margin: 0;
+  border: 1px solid #ced6e8;
+  border-radius: 7px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 9px;
+  font: inherit;
+  color: inherit;
+  background: white;
+}
+.quote-pair {
+  grid-template-columns: 1fr 1fr;
+  margin: 14px 0;
+}
+.quote-rates {
+  border: 1px solid var(--edge);
+  padding: 12px;
+  background: #f8f9fe;
+  border-radius: 10px;
+  min-width: 0;
+}
+.quote-submit {
+  justify-content: space-between;
+}
+.quote small {
+  margin: 0;
+}
+.quote-submit button:hover {
+  background: #2633b0;
+}
+.quote-submit button {
+  background: var(--accent);
+  color: white;
+  padding: 9px 15px;
+  white-space: nowrap;
+}
+.quote-summary {
+  margin-top: 16px;
+  grid-template-columns: 1fr 1fr 1.4fr;
+  padding: 16px;
+  border-radius: 10px;
+  background: #f1f4ff;
+  color: #44517c;
+  font-size: 0.81rem;
+  font-variant-numeric: tabular-nums;
+}
+.quote-summary strong,
+.quote-summary span {
+  display: block;
+  color: #20305d;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+.quote-summary strong {
+  font-size: 1.2rem;
+}
+.quote-summary div:nth-child(2) strong {
+  color: var(--accent);
+}
+.quote p[role="alert"] {
+  color: #ae1734;
+  margin: 12px 0 0;
+}
+@media (max-width: 850px) {
+  .quote-plan {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .quote-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .quote-summary {
+    grid-template-columns: 1fr 1fr;
+  }
+  .quote-summary div:last-child {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 570px) {
+  .quote summary {
+    padding: 13px 10px;
+    gap: 6px;
+  }
+  .quote form {
+    padding: 0 10px 10px;
+  }
+  .quote-plan {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .quote-plan label:nth-child(3) {
+    grid-column: 1/-1;
+  }
+  .quote-submit {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .quote-summary {
+    padding: 10px;
+    font-size: 0.75rem;
+    gap: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .quote-summary strong {
+    font-size: 1rem;
+  }
+}

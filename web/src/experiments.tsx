@@ -14,6 +14,7 @@ import {
   type ExperimentReport,
   type Metrics,
 } from "./api";
+import { QuotePreview } from "./quote";
 import "./experiments.css";
 
 const pairs: Record<Pair, [ArmCode, ArmCode]> = {
@@ -251,6 +252,7 @@ function ExperimentTable({ report: r }: { report: ExperimentReport }) {
           각 비교의 p값은 다중 비교 보정 전입니다.
         </small>
       </section>
+      {pair === "BE" && <QuotePreview cases={r.cases.length} />}
       <div className="bench-heading">
         <h2>
           사례별 결과 <small>{rows.length}건</small>
