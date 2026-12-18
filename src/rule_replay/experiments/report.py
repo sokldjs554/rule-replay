@@ -7,6 +7,7 @@ from pydantic import Field, StrictBool, StrictInt
 
 from rule_replay.experiments.ablation import Arm, Comparison, Run, compare
 from rule_replay.experiments.benchmark import CONFIGS, DATA, MODELS, PAIRS, REPEATS, inputs
+from rule_replay.experiments.latency import Latency, Timing, compare_latency
 from rule_replay.experiments.paired import Pair, PairedResult, compare_pairs
 from rule_replay.models import Contract, Key
 from rule_replay.policy.document import digest
@@ -62,6 +63,15 @@ class Capture(Contract):
     digest: str
 
 
+def model_timings(capture: Capture) -> tuple[Timing, ...]:
+    """Preserve original microseconds for the B/E comparison, before rounding to ms."""
+    return tuple(
+        Timing(obs.case_id, obs.repeat, obs.arm, obs.latency_us)
+        for obs in capture.observations
+        if obs.arm in ("B", "E")
+    )
+
+
 class Case(Contract):
     id: Key
     family: Key
@@ -77,6 +87,7 @@ class Report(Contract):
     cases: tuple[Case, ...]
     comparisons: dict[str, Comparison]
     paired_families: dict[str, PairedResult]
+    paired_latency: dict[Literal["BE"], Latency]
     repeats: int
     draws: int
     seed: int
@@ -139,6 +150,7 @@ def score_capture(raw: dict) -> Report:
         cases=tuple(cases.values()),
         comparisons=results,
         paired_families=paired,
+        paired_latency={"BE": compare_latency(tuple(cases), model_timings(capture), REPEATS)},
         repeats=REPEATS,
         draws=draws,
         seed=seed,

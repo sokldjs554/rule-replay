@@ -39,6 +39,10 @@ def test_inline_replays_pinned_capture_once(client):
     assert result["status"] == "completed" and result["attempt"] == 1
     assert result["held_microusd"] == result["charged_microusd"] == 0
     assert result["capture"] == BODY["capture"]
+    assert item["paired_latency"] is None
+    latency = client.get(URL + "/returns").json()["paired_latency"]["BE"]
+    assert result["paired_latency"] == latency
+    assert client.get(URL + "/runs").json()["items"][0]["paired_latency"] == latency
     assert result["comparison"]["pairs"] == 33
     assert result["comparison"]["candidate"]["successes"] == 27
     assert post(client).json() == result
@@ -179,3 +183,18 @@ def test_no_partial_reservation_when_scheduling_fails(engine, monkeypatch):
         runs.submit(conn, runs.Request.model_validate(BODY), "rollback")
     with engine.connect() as conn:
         assert not conn.execute(store.selected(db.registry_objects, kind="experiment")).first()
+
+
+def test_legacy_run_does_not_acquire_new_latency_metrics(external, engine):
+    item = post(external).json()
+    report = recorded_report().model_dump(mode="json")
+    old_result = {"status": "completed", "comparison": report["comparisons"]["BE"]}
+    with engine.begin() as conn:
+        ticket = queue.claim(conn, item["experiment_id"])
+        assert queue.finish(conn, ticket, old_result)
+    for row in (
+        external.get(item["status_url"]).json(),
+        external.get(URL + "/runs").json()["items"][0],
+    ):
+        assert row["comparison"] == old_result["comparison"]
+        assert row["paired_latency"] is None

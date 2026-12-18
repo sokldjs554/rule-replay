@@ -14,6 +14,7 @@ import {
   type ExperimentReport,
   type Metrics,
 } from "./api";
+import { ModelLatency } from "./latency";
 import { QuotePreview } from "./quote";
 import { ExperimentRuns } from "./experiment-runs";
 import "./experiments.css";
@@ -253,6 +254,7 @@ function ExperimentTable({ report: r }: { report: ExperimentReport }) {
           각 비교의 p값은 다중 비교 보정 전입니다.
         </small>
       </section>
+      {pair === "BE" && <ModelLatency report={r} />}
       {pair === "BE" && <QuotePreview cases={r.cases.length} />}
       {pair === "BE" && <ExperimentRuns capture={r.capture.digest} />}
       <div className="bench-heading">

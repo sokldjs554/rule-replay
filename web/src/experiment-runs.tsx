@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ListChecks, Play, RefreshCw } from "lucide-react";
-import { request, type Metrics } from "./api";
+import { request, type Metrics, type PairedLatency } from "./api";
+import { ms } from "./latency";
 import { usd } from "./budget";
 import "./experiment-runs.css";
 
@@ -18,6 +19,7 @@ type Run = {
   status: keyof typeof labels;
   held_microusd: number;
   charged_microusd: number | null;
+  paired_latency: PairedLatency | null;
   comparison: null | { pairs: number; baseline: Metrics; candidate: Metrics };
 };
 type Ledger = {
@@ -145,6 +147,14 @@ function Queue({ capture }: { capture: string }) {
                       {run.comparison.pairs} · E{" "}
                       {run.comparison.candidate.successes}/
                       {run.comparison.pairs}
+                      {run.paired_latency && (
+                        <small>
+                          검색 시간 차이 E − B · p50{" "}
+                          {ms(run.paired_latency.p50_delta_us)} · p95{" "}
+                          {ms(run.paired_latency.p95_delta_us)} · p99{" "}
+                          {ms(run.paired_latency.p99_delta_us)}
+                        </small>
+                      )}
                     </>
                   ) : run.status === "failed" ? (
                     "기록 또는 워커 확인 필요"

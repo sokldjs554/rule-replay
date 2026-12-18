@@ -934,6 +934,9 @@ test("submit a recorded experiment and recover the result on reload", async ({
   await expect(result).toContainText("완료", { timeout: 12000 });
   await expect(result).toContainText("B 33/33 · E 27/33");
   await expect(result).toContainText("청구 $0.00");
+  await expect(result).toContainText(
+    "p50 -0.275 ms · p95 +1.251 ms · p99 +2.437 ms",
+  );
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -950,4 +953,37 @@ test("submit a recorded experiment and recover the result on reload", async ({
   await navigate(page, "모델 비교");
   await panel.locator("summary").click();
   await expect(result).toContainText("완료");
+});
+
+test("trace paired latency percentiles to recorded B and E samples", async ({
+  page,
+}, info) => {
+  await navigate(page, "모델 비교");
+  const panel = page.getByRole("region", { name: "검색 시간 차이" });
+  await expect(panel).toContainText("비교 33/33쌍 · 누락 0쌍");
+  await expect(panel).toContainText("빠름 21쌍");
+  await expect(panel).toContainText("느림 12쌍");
+  await expect(panel).toContainText("R05 · 1회차");
+  await panel.getByRole("button", { name: /p95/ }).click();
+  await expect(panel).toContainText("R07 · 1회차");
+  await expect(panel).toContainText("B 4.032 ms · E 5.283 ms");
+  if (process.env.RR_CAPTURE)
+    await panel.screenshot({
+      path: process.env.RR_CAPTURE + "/latency-" + info.project.name + ".png",
+    });
+  await panel.getByRole("button", { name: /p99/ }).click();
+  await expect(panel).toContainText("R00 · 1회차");
+  await expect(panel).toContainText("B 4.061 ms · E 6.498 ms");
+  await panel
+    .getByRole("slider", { name: "검색 시간 차이 순위" })
+    .press("Home");
+  await expect(panel).toContainText("R10 · 3회차");
+  await expect(panel).toContainText("-27.383 ms");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  await page.getByRole("button", { name: "정책", exact: true }).click();
+  await expect(panel).toHaveCount(0);
 });
