@@ -103,14 +103,6 @@
   }
 }
 @media (max-width: 600px) {
-  .audit-switch {
-    gap: 1px;
-  }
-  .audit-switch button {
-    padding: 10px 3px;
-    flex: 1;
-    font-size: 0.82rem;
-  }
   .ca-answer {
     padding: 10px;
   }

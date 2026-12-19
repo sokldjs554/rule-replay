@@ -7,7 +7,7 @@ from pathlib import Path
 
 from rule_replay import db, store
 from rule_replay.adapters import desk
-from rule_replay.audit import claims, verdicts
+from rule_replay.audit import claims, resolutions, verdicts
 from rule_replay.audit.report import run
 from rule_replay.compare.replay import execute
 from rule_replay.compare.sandbox import SimulationRequest
@@ -53,6 +53,16 @@ def checks(conn, report: verdicts.Report, fault="none"):
             row.versioned,
             row.replay_id[:12],
             row.versioned == ref.expected,
+        )
+    for trial in resolutions.run(conn).rows:
+        expected = trial.reference.expected
+        observed = trial.predictions["verified"]
+        yield (
+            f"{trial.reference.id} / {trial.reference.case_id}",
+            expected,
+            observed,
+            trial.replay_id[:12],
+            expected == observed,
         )
     raw = json.loads(store.data_file("whys_evidence"))
     records = [desk.Evidence.model_validate(r) for r in raw["records"]]

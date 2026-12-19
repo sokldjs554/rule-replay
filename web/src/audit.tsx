@@ -1,3 +1,4 @@
+import { ResolutionAudit } from "./resolution-audit";
 import { ClaimAudit } from "./claim-audit";
 import { VerdictAudit } from "./verdict-audit";
 import { useEffect, useState } from "react";
@@ -49,12 +50,19 @@ const trials = {
   joint: "둘 다 적용",
 };
 
+const tabs = {
+  "채점 방식 비교": GraderAudit,
+  "회귀 판정 비교": VerdictAudit,
+  "주장 근거 비교": ClaimAudit,
+  "해결 판단 비교": ResolutionAudit,
+};
 export function AuditPanel() {
-  const [tab, setTab] = useState("채점 방식 비교");
+  const [tab, setTab] = useState<keyof typeof tabs>("채점 방식 비교");
+  const Panel = tabs[tab];
   return (
     <>
       <div role="group" aria-label="감사 대상" className="audit-switch">
-        {["채점 방식 비교", "회귀 판정 비교", "주장 근거 비교"].map((name) => (
+        {(Object.keys(tabs) as (keyof typeof tabs)[]).map((name) => (
           <button
             key={name}
             aria-pressed={tab === name}
@@ -64,13 +72,7 @@ export function AuditPanel() {
           </button>
         ))}
       </div>
-      {tab === "주장 근거 비교" ? (
-        <ClaimAudit />
-      ) : tab === "회귀 판정 비교" ? (
-        <VerdictAudit />
-      ) : (
-        <GraderAudit />
-      )}
+      <Panel />
     </>
   );
 }
