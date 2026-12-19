@@ -1,0 +1,42 @@
+{
+  "protocol": "load-loopback-v1",
+  "seconds": 300,
+  "stages": [
+    {
+      "clients": 1,
+      "db_peak": 1,
+      "verified": 9348
+    },
+    {
+      "clients": 5,
+      "db_peak": 5,
+      "verified": 11598
+    },
+    {
+      "clients": 20,
+      "db_peak": 15,
+      "verified": 11396
+    },
+    {
+      "clients": 50,
+      "db_peak": 15,
+      "verified": 11190
+    },
+    {
+      "clients": 100,
+      "db_peak": 15,
+      "verified": 11555
+    }
+  ],
+  "rpm": 200000,
+  "delay_ms": 10,
+  "workers": 1,
+  "os": "Linux",
+  "machine": "x86_64",
+  "python": "3.12.14",
+  "sqlite": "3.53.1",
+  "fastapi": "0.168.1",
+  "uvicorn": "0.57.0",
+  "sqlalchemy": "2.0.59",
+  "digest": "2d7db67c22e6e00b185832fb9ec351cfffd63639da6ac9de3f5d80fbda590ae3"
+}

@@ -11,6 +11,7 @@ import {
 import { request } from "./api";
 import { SplitCheck } from "./split-check";
 import { ApiTiming } from "./api-timing";
+import { LoadPanel } from "./load-panel";
 import "./registry.css";
 
 type Prompt = {
@@ -550,6 +551,7 @@ export function Registry({ cases }: { cases: string[] }) {
         </section>
       </div>
       <ApiTiming />
+      <LoadPanel />
     </div>
   );
 }
