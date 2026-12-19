@@ -1,0 +1,472 @@
+{
+  "version": "clause-scores-v1",
+  "source": "00d48c5c0f9069f3d3d6dd062958c4fc7fb6c70ddd55c15a5b6d5de6d85373fe",
+  "runtime": "ONNX Runtime 1.22.1 · CPU x86_64 · 1 thread",
+  "numpy": "2.2.6",
+  "tokenizers": "0.21.4",
+  "observations": [
+    {
+      "arm": "E",
+      "case_id": "R00",
+      "repeat": 0,
+      "standard": 398214,
+      "fresh": 427584
+    },
+    {
+      "arm": "B",
+      "case_id": "R07",
+      "repeat": 0,
+      "standard": 868498,
+      "fresh": 861193
+    },
+    {
+      "arm": "B",
+      "case_id": "F72",
+      "repeat": 0,
+      "standard": 861819,
+      "fresh": 869273
+    },
+    {
+      "arm": "E",
+      "case_id": "T01",
+      "repeat": 0,
+      "standard": 491256,
+      "fresh": 359176
+    },
+    {
+      "arm": "B",
+      "case_id": "F49",
+      "repeat": 0,
+      "standard": 883552,
+      "fresh": 889290
+    },
+    {
+      "arm": "E",
+      "case_id": "R15",
+      "repeat": 0,
+      "standard": 593251,
+      "fresh": 553113
+    },
+    {
+      "arm": "E",
+      "case_id": "R07",
+      "repeat": 0,
+      "standard": 529816,
+      "fresh": 486086
+    },
+    {
+      "arm": "E",
+      "case_id": "F48",
+      "repeat": 0,
+      "standard": 260396,
+      "fresh": 480859
+    },
+    {
+      "arm": "B",
+      "case_id": "R08",
+      "repeat": 0,
+      "standard": 874748,
+      "fresh": 866670
+    },
+    {
+      "arm": "E",
+      "case_id": "F72",
+      "repeat": 0,
+      "standard": 418966,
+      "fresh": 479712
+    },
+    {
+      "arm": "E",
+      "case_id": "R14",
+      "repeat": 0,
+      "standard": 613761,
+      "fresh": 602389
+    },
+    {
+      "arm": "E",
+      "case_id": "R05",
+      "repeat": 0,
+      "standard": 470224,
+      "fresh": 491500
+    },
+    {
+      "arm": "B",
+      "case_id": "R00",
+      "repeat": 0,
+      "standard": 863967,
+      "fresh": 848239
+    },
+    {
+      "arm": "B",
+      "case_id": "R15",
+      "repeat": 0,
+      "standard": 890904,
+      "fresh": 870463
+    },
+    {
+      "arm": "E",
+      "case_id": "R10",
+      "repeat": 0,
+      "standard": 595219,
+      "fresh": 523902
+    },
+    {
+      "arm": "B",
+      "case_id": "T01",
+      "repeat": 0,
+      "standard": 819133,
+      "fresh": 805514
+    },
+    {
+      "arm": "E",
+      "case_id": "R08",
+      "repeat": 0,
+      "standard": 591781,
+      "fresh": 502976
+    },
+    {
+      "arm": "B",
+      "case_id": "R14",
+      "repeat": 0,
+      "standard": 896669,
+      "fresh": 870527
+    },
+    {
+      "arm": "B",
+      "case_id": "F48",
+      "repeat": 0,
+      "standard": 838185,
+      "fresh": 856467
+    },
+    {
+      "arm": "B",
+      "case_id": "R10",
+      "repeat": 0,
+      "standard": 873464,
+      "fresh": 866323
+    },
+    {
+      "arm": "B",
+      "case_id": "R05",
+      "repeat": 0,
+      "standard": 877776,
+      "fresh": 871792
+    },
+    {
+      "arm": "E",
+      "case_id": "F49",
+      "repeat": 0,
+      "standard": 523550,
+      "fresh": 566993
+    },
+    {
+      "arm": "B",
+      "case_id": "F49",
+      "repeat": 1,
+      "standard": 883552,
+      "fresh": 889290
+    },
+    {
+      "arm": "B",
+      "case_id": "R05",
+      "repeat": 1,
+      "standard": 877776,
+      "fresh": 871792
+    },
+    {
+      "arm": "B",
+      "case_id": "R00",
+      "repeat": 1,
+      "standard": 863967,
+      "fresh": 848239
+    },
+    {
+      "arm": "E",
+      "case_id": "T01",
+      "repeat": 1,
+      "standard": 491256,
+      "fresh": 359176
+    },
+    {
+      "arm": "E",
+      "case_id": "R07",
+      "repeat": 1,
+      "standard": 529816,
+      "fresh": 486086
+    },
+    {
+      "arm": "E",
+      "case_id": "F48",
+      "repeat": 1,
+      "standard": 260396,
+      "fresh": 480859
+    },
+    {
+      "arm": "B",
+      "case_id": "R15",
+      "repeat": 1,
+      "standard": 890904,
+      "fresh": 870463
+    },
+    {
+      "arm": "E",
+      "case_id": "R10",
+      "repeat": 1,
+      "standard": 595219,
+      "fresh": 523902
+    },
+    {
+      "arm": "B",
+      "case_id": "T01",
+      "repeat": 1,
+      "standard": 819133,
+      "fresh": 805514
+    },
+    {
+      "arm": "B",
+      "case_id": "R07",
+      "repeat": 1,
+      "standard": 868498,
+      "fresh": 861193
+    },
+    {
+      "arm": "E",
+      "case_id": "F49",
+      "repeat": 1,
+      "standard": 523550,
+      "fresh": 566993
+    },
+    {
+      "arm": "B",
+      "case_id": "F72",
+      "repeat": 1,
+      "standard": 861819,
+      "fresh": 869273
+    },
+    {
+      "arm": "B",
+      "case_id": "R10",
+      "repeat": 1,
+      "standard": 873464,
+      "fresh": 866323
+    },
+    {
+      "arm": "E",
+      "case_id": "R14",
+      "repeat": 1,
+      "standard": 613761,
+      "fresh": 602389
+    },
+    {
+      "arm": "E",
+      "case_id": "R15",
+      "repeat": 1,
+      "standard": 593251,
+      "fresh": 553113
+    },
+    {
+      "arm": "B",
+      "case_id": "F48",
+      "repeat": 1,
+      "standard": 838185,
+      "fresh": 856467
+    },
+    {
+      "arm": "E",
+      "case_id": "R05",
+      "repeat": 1,
+      "standard": 470224,
+      "fresh": 491500
+    },
+    {
+      "arm": "B",
+      "case_id": "R14",
+      "repeat": 1,
+      "standard": 896669,
+      "fresh": 870527
+    },
+    {
+      "arm": "E",
+      "case_id": "F72",
+      "repeat": 1,
+      "standard": 418966,
+      "fresh": 479712
+    },
+    {
+      "arm": "E",
+      "case_id": "R00",
+      "repeat": 1,
+      "standard": 398214,
+      "fresh": 427584
+    },
+    {
+      "arm": "B",
+      "case_id": "R08",
+      "repeat": 1,
+      "standard": 874748,
+      "fresh": 866670
+    },
+    {
+      "arm": "E",
+      "case_id": "R08",
+      "repeat": 1,
+      "standard": 591781,
+      "fresh": 502976
+    },
+    {
+      "arm": "B",
+      "case_id": "F72",
+      "repeat": 2,
+      "standard": 861819,
+      "fresh": 869273
+    },
+    {
+      "arm": "B",
+      "case_id": "R00",
+      "repeat": 2,
+      "standard": 863967,
+      "fresh": 848239
+    },
+    {
+      "arm": "B",
+      "case_id": "R14",
+      "repeat": 2,
+      "standard": 896669,
+      "fresh": 870527
+    },
+    {
+      "arm": "E",
+      "case_id": "R15",
+      "repeat": 2,
+      "standard": 593251,
+      "fresh": 553113
+    },
+    {
+      "arm": "E",
+      "case_id": "F72",
+      "repeat": 2,
+      "standard": 418966,
+      "fresh": 479712
+    },
+    {
+      "arm": "B",
+      "case_id": "R10",
+      "repeat": 2,
+      "standard": 873464,
+      "fresh": 866323
+    },
+    {
+      "arm": "E",
+      "case_id": "F49",
+      "repeat": 2,
+      "standard": 523550,
+      "fresh": 566993
+    },
+    {
+      "arm": "E",
+      "case_id": "T01",
+      "repeat": 2,
+      "standard": 491256,
+      "fresh": 359176
+    },
+    {
+      "arm": "B",
+      "case_id": "R07",
+      "repeat": 2,
+      "standard": 868498,
+      "fresh": 861193
+    },
+    {
+      "arm": "B",
+      "case_id": "F49",
+      "repeat": 2,
+      "standard": 883552,
+      "fresh": 889290
+    },
+    {
+      "arm": "B",
+      "case_id": "T01",
+      "repeat": 2,
+      "standard": 819133,
+      "fresh": 805514
+    },
+    {
+      "arm": "E",
+      "case_id": "R14",
+      "repeat": 2,
+      "standard": 613761,
+      "fresh": 602389
+    },
+    {
+      "arm": "E",
+      "case_id": "R08",
+      "repeat": 2,
+      "standard": 591781,
+      "fresh": 502976
+    },
+    {
+      "arm": "B",
+      "case_id": "R08",
+      "repeat": 2,
+      "standard": 874748,
+      "fresh": 866670
+    },
+    {
+      "arm": "E",
+      "case_id": "R07",
+      "repeat": 2,
+      "standard": 529816,
+      "fresh": 486086
+    },
+    {
+      "arm": "B",
+      "case_id": "R05",
+      "repeat": 2,
+      "standard": 877776,
+      "fresh": 871792
+    },
+    {
+      "arm": "E",
+      "case_id": "R05",
+      "repeat": 2,
+      "standard": 470224,
+      "fresh": 491500
+    },
+    {
+      "arm": "B",
+      "case_id": "R15",
+      "repeat": 2,
+      "standard": 890904,
+      "fresh": 870463
+    },
+    {
+      "arm": "B",
+      "case_id": "F48",
+      "repeat": 2,
+      "standard": 838185,
+      "fresh": 856467
+    },
+    {
+      "arm": "E",
+      "case_id": "F48",
+      "repeat": 2,
+      "standard": 260396,
+      "fresh": 480859
+    },
+    {
+      "arm": "E",
+      "case_id": "R00",
+      "repeat": 2,
+      "standard": 398214,
+      "fresh": 427584
+    },
+    {
+      "arm": "E",
+      "case_id": "R10",
+      "repeat": 2,
+      "standard": 595219,
+      "fresh": 523902
+    }
+  ],
+  "digest": "f68f16002516ed1c113ddfeb9d9e44dd604999c89a134e1010dc151b3fa3dd92"
+}

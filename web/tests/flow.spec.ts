@@ -1444,3 +1444,81 @@ test("inspect diagnosis metrics, candidate evidence and abstentions", async ({
     ),
   ).toBeTruthy();
 });
+
+test("inspect measured clause margins and defer below the exact threshold", async ({
+  page,
+}, info) => {
+  await navigate(page, "모델 비교");
+  await page.getByText("검색 보류 기준 실험").click();
+  const panel = page.getByRole("region", { name: "검색 보류 실험" });
+  const button = (name: string) =>
+    panel.getByRole("button", { name, exact: true });
+  const values = panel.locator("dd");
+  const slider = panel.getByRole("slider", { name: "보류 기준" });
+  const cases = panel
+    .getByRole("group", { name: "점수 차이가 작은 순서" })
+    .getByRole("button");
+  await expect(cases).toHaveCount(11);
+  await expect(values).toHaveText(["0.470224", "0.491500", "0.021276", "보류"]);
+  await expect(panel).toContainText(
+    "1위 신선식품 · 정답 일반 상품 · 보류 전 오답",
+  );
+  await expect(cases.first()).toContainText("R14");
+  if (process.env.RR_CAPTURE)
+    await page.locator(".mg").screenshot({
+      path: process.env.RR_CAPTURE + "/margins-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  await button("점수 차이와 같게").click();
+  await expect(slider).toHaveValue("21276");
+  await expect(values.last()).toHaveText("오답");
+  await slider.press("ArrowRight");
+  await expect(slider).toHaveValue("21277");
+  await expect(values.last()).toHaveText("보류");
+  await cases.first().click();
+  await expect(panel).toContainText("보류 전 정답");
+  await button("모두 판정").click();
+  await expect(values.last()).toHaveText("정답");
+  await expect(cases.filter({ hasText: "보류" })).toHaveCount(0);
+  await button("모두 보류").click();
+  await expect(cases.filter({ hasText: "보류" })).toHaveCount(11);
+  await button("B · E5 Small").click();
+  await panel
+    .getByRole("combobox", { name: "점수 측정 회차" })
+    .selectOption("2");
+  await button("R05 보류").click();
+  await button("점수 차이와 같게").click();
+  await expect(values).toHaveText(["0.877776", "0.871792", "0.005984", "정답"]);
+  await button("점수 차이보다 0.000001 높게").click();
+  await expect(values.last()).toHaveText("보류");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+  const download = page.waitForEvent("download");
+  await panel.getByRole("link", { name: "점수 다운로드" }).click();
+  expect((await download).suggestedFilename()).toBe("rule-replay-scores.json");
+  await page.getByRole("button", { name: "정책", exact: true }).click();
+  await expect(panel).toHaveCount(0);
+});
+
+test("retry a failed score load without losing model comparisons", async ({
+  page,
+}) => {
+  await page.route(
+    "**/v1/experiments/margins",
+    (route) => route.fulfill({ status: 503 }),
+    { times: 1 },
+  );
+  await navigate(page, "모델 비교");
+  await page.getByText("검색 보류 기준 실험").click();
+  await expect(page.locator(".mg")).toContainText(
+    "조항 점수를 불러올 수 없습니다.",
+  );
+  await expect(page.locator(".bench-score")).toHaveCount(2);
+  await page.locator(".mg").getByRole("button", { name: "다시 시도" }).click();
+  await expect(page.getByRole("slider", { name: "보류 기준" })).toHaveValue(
+    "25000",
+  );
+});
