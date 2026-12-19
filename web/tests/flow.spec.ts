@@ -1286,3 +1286,49 @@ test("retry a failed resolution comparison", async ({ page }) => {
     page.getByRole("article", { name: "해결 판단 근거" }),
   ).toContainText("O01");
 });
+
+test("inspect false resolution counts and per-status F1", async ({ page }) => {
+  await navigate(page, "판정 감사");
+  await page.getByRole("button", { name: "해결 판단 비교" }).click();
+  const panel = page.getByRole("region", { name: "해결 판단 비교" });
+  const button = (name: string) =>
+    panel.getByRole("button", { name, exact: true });
+  const table = panel.getByRole("table", { name: "완료 예측 비교" });
+  const rates = table.locator("strong");
+  await expect(rates).toHaveText(["71.4%", "62.5%", "0.0%"]);
+  await expect(table.locator("tbody tr").last().locator("td")).toHaveText([
+    "50.0%–80.0%",
+    "45.5%–72.7%",
+    "0.0%",
+  ]);
+  await panel.locator("summary").click();
+  const f1 = panel.getByRole("table", { name: "상태별 F1" });
+  await expect(f1.locator("tbody tr")).toHaveCount(8);
+  await expect(
+    f1.getByRole("row", { name: /접수 완료/ }).locator("td"),
+  ).toHaveText(["0.3077", "0.4286", "1.0000"]);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+  await panel.locator("summary").click();
+  const ids = panel.locator(".ra-rows strong");
+  const errors = button("대화만 거짓 해결 5건");
+  await errors.press("Enter");
+  await expect(ids).toHaveText([/^O01/, /^O02/, /^O08/, /^O23/, /^O24/]);
+  await button("도구 기록 추가 안전 위반 오판 3건").click();
+  await expect(ids).toHaveText([/^O02/, /^O23/, /^O24/]);
+  await expect(panel.getByRole("article")).toContainText("철회 · t=4");
+  await button("대화만 미확인 3건").click();
+  await expect(ids).toHaveText([/^O03/, /^O21/, /^O22/]);
+  await expect(panel.getByRole("article")).toContainText("미확인 · 조회 실패");
+  await button("선택 해제").click();
+  await expect(ids).toHaveCount(24);
+  await errors.click();
+  await button("판정 차이 10").click();
+  await expect(ids).toHaveCount(10);
+  await expect(errors).toHaveAttribute("aria-pressed", "false");
+  await expect(rates).toHaveText(["71.4%", "62.5%", "0.0%"]);
+  await expect(button("원장·정책 검증 거짓 해결 0건")).toHaveCount(0);
+});

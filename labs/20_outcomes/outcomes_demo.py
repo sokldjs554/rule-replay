@@ -1,37 +1,29 @@
 """Replay the same 24 trials used in the resolution audit."""
 
-from typing import get_args
-
-from outcomes import Sample, score_outcomes
+from outcomes import Sample
 
 from rule_replay import db, store
-from rule_replay.audit.resolutions import Method, run
+from rule_replay.audit.resolutions import Method, Report, run, samples
 
 
-def observations() -> dict[Method, tuple[Sample, ...]]:
+def demo() -> Report:
     engine = db.make_engine("sqlite://")
     try:
         db.metadata.create_all(engine)
         with engine.begin() as conn:
             store.seed(conn)
-            rows = run(conn).rows
-        return {
-            method: tuple(
-                Sample(row.reference.id, row.reference.expected, row.predictions[method])
-                for row in rows
-            )
-            for method in get_args(Method)
-        }
+            return run(conn)
     finally:
         engine.dispose()
 
 
+def observations() -> dict[Method, tuple[Sample, ...]]:
+    return samples(demo().rows)
+
+
 if __name__ == "__main__":
-    inputs = observations()
-    for method, rows in inputs.items():
+    report = demo()
+    for method, rows in samples(report.rows).items():
         print(method, len(rows), rows[0])
-    try:
-        for method, rows in inputs.items():
-            print(method, score_outcomes(rows))
-    except NotImplementedError as exc:
-        print(exc)
+    for method, scores in report.metrics.items():
+        print(method, scores)

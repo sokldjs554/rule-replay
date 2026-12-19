@@ -7,6 +7,7 @@ from pydantic import Field, model_validator
 from sqlalchemy import Connection
 
 from rule_replay import store
+from rule_replay.audit.outcomes import STATUSES, Sample, Scores, score_outcomes
 from rule_replay.checks.grounding import Label
 from rule_replay.checks.outcomes import Confirmation, Consent, Operation, Write
 from rule_replay.checks.resolution import Resolution, Tool
@@ -65,6 +66,18 @@ class Report(Contract):
     release_evidence: Literal[False] = False
     suite_digest: str
     rows: tuple[Row, ...]
+    statuses: tuple[Resolution, ...] = STATUSES
+    metrics: dict[Method, Scores]
+
+
+def samples(rows: tuple[Row, ...]) -> dict[Method, tuple[Sample, ...]]:
+    return {
+        method: tuple(
+            Sample(row.reference.id, row.reference.expected, row.predictions[method])
+            for row in rows
+        )
+        for method in get_args(Method)
+    }
 
 
 # The user's goal is fixed to ticket creation. These weak baselines trust the agent's
@@ -137,7 +150,9 @@ def run(conn: Connection) -> Report:
     questions = {c.id: c.question for c in workspace.cases if c.intent == "return"}
     if any(ref.case_id not in questions for ref in suite.cases):
         raise ValueError("Unknown return case")
+    rows = tuple(trial(conn, ref, questions[ref.case_id]) for ref in suite.cases)
     return Report(
         suite_digest=digest(suite.model_dump(mode="json")),
-        rows=tuple(trial(conn, ref, questions[ref.case_id]) for ref in suite.cases),
+        rows=rows,
+        metrics={method: score_outcomes(items) for method, items in samples(rows).items()},
     )

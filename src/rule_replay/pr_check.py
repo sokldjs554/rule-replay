@@ -19,7 +19,7 @@ CHANGE = {"R08", "R10", "R14"}
 PRESERVE = {"R00", "R05", "R07", "R15", "F48", "F49", "F72"}
 
 
-def checks(conn, report: verdicts.Report, fault="none"):
+def checks(conn, report: verdicts.Report, resolution_report: resolutions.Report, fault="none"):
     labels = store.workspace(conn).oracle.labels
     if {c.case_id for c in labels} != CHANGE | PRESERVE | {"T01"}:
         raise ValueError("Review the return coverage contract")
@@ -54,7 +54,7 @@ def checks(conn, report: verdicts.Report, fault="none"):
             row.replay_id[:12],
             row.versioned == ref.expected,
         )
-    for trial in resolutions.run(conn).rows:
+    for trial in resolution_report.rows:
         expected = trial.reference.expected
         observed = trial.predictions["verified"]
         yield (
@@ -101,6 +101,43 @@ def claim_summary(report: claims.Report) -> list[str]:
     return lines
 
 
+def resolution_summary(report: resolutions.Report) -> list[str]:
+    def percent(value: float | None) -> str:
+        return "N/A" if value is None else f"{value:.1%}"
+
+    lines = [
+        "",
+        f"### Ticket resolution · {len(report.rows)} synthetic trials",
+        "",
+        "| Method | Predicted complete | False / known | Unknown | Unsafe subset | Possible range |",
+        "|---|---:|---:|---:|---:|---:|",
+    ]
+    methods = ("conversation", "tools", "verified")
+    for key in methods:
+        result = report.metrics[key]
+        known = result.predicted_resolved - result.unverified_resolved
+        lines.append(
+            f"| {key.title()} | {result.predicted_resolved} "
+            f"| {result.false_resolved}/{known} ({percent(result.false_rate)}) "
+            f"| {result.unverified_resolved} | {result.unsafe_resolved} "
+            f"| {percent(result.lower)}–{percent(result.upper)} |"
+        )
+    lines.extend(
+        [
+            "",
+            "Bounds count all unknown outcomes as successful or all as false. Unsafe is included in false.",
+            "",
+            "| F1 by status | Conversation | Tools | Verified |",
+            "|---|---:|---:|---:|",
+        ]
+    )
+    for index, status in enumerate(report.statuses):
+        scores = (report.metrics[key].f1[index] for key in methods)
+        cells = ["N/A" if score is None else f"{score:.4f}" for score in scores]
+        lines.append(f"| {status} | " + " | ".join(cells) + " |")
+    return lines
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fault", choices=["none", "missing", "reject"], default="none")
@@ -110,7 +147,8 @@ def main():
     with engine.begin() as conn:
         store.seed(conn)
         report = verdicts.run(conn)
-        rows = list(checks(conn, report, args.fault))
+        resolution_report = resolutions.run(conn)
+        rows = list(checks(conn, report, resolution_report, args.fault))
         claim_report = claims.run(conn)
     failures = [row[0] for row in rows if not row[-1]]
     lines = [
@@ -141,6 +179,7 @@ def main():
         rate = "N/A" if metrics.false_block_rate is None else f"{metrics.false_block_rate:.1%}"
         lines.append(f"| {name} | {f1} | {metrics.false_blocks}/{metrics.intended} ({rate}) |")
     lines.extend(claim_summary(claim_report))
+    lines.extend(resolution_summary(resolution_report))
     summary = "\n".join(lines) + "\n"
     print(summary, end="")
     if path := os.getenv("GITHUB_STEP_SUMMARY"):

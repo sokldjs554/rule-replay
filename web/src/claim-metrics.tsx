@@ -1,5 +1,5 @@
 import type { AnswerClaim } from "./api";
-import "./claim-metrics.css";
+import "./audit-metrics.css";
 
 export const methods = {
   rules: "규칙",
