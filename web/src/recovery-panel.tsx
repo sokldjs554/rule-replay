@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Activity,
   ChevronDown,
@@ -47,7 +47,24 @@ type Trial = {
   tickets: number;
   stale_accepted: boolean;
 };
+type Summary = {
+  fault: Fault;
+  detection_trial: number;
+  recovery_trial: number;
+  after_detection_trial: number;
+  stats: {
+    trials: number;
+    verified: number;
+    duplicate_effects: number;
+    detection_p95_us: number;
+    recovery_p95_us: number | null;
+    after_detection_p95_us: number | null;
+    meets_target: boolean | null;
+  };
+};
 type Report = {
+  summaries: Summary[];
+  target_us: number;
   capture: {
     lease_s: number;
     timeout_ms: number;
@@ -62,6 +79,68 @@ const ms = (v: number) =>
     minimumFractionDigits: 3,
     maximumFractionDigits: 3,
   }) + " ms";
+
+const metrics = [
+  ["detection", "탐지"],
+  ["recovery", "전체 복구"],
+  ["after_detection", "탐지 후 복구"],
+] as const;
+
+function Percentiles({
+  summary,
+  target,
+  choose,
+}: {
+  summary: Summary;
+  target: number;
+  choose: (n: number) => void;
+}) {
+  const { stats } = summary;
+  return (
+    <section className="rc-stats" aria-label="복구 목표 검증">
+      <div className="rc-title">
+        <b>복구 목표 검증</b>
+        <strong data-pass={String(stats.meets_target)}>
+          {stats.meets_target === null
+            ? "판정 보류"
+            : stats.meets_target
+              ? "목표 충족"
+              : "목표 미달"}
+        </strong>
+      </div>
+      <p>
+        정상 복구 {stats.verified}/{stats.trials}회 · 중복 접수{" "}
+        {stats.duplicate_effects}건 · 전체 복구 p95 기준 {target / 1_000_000}초
+        이하
+      </p>
+      <div className="rc-p95" role="group" aria-label="p95 근거 회차">
+        {metrics.map(([key, label]) => {
+          const value = stats[`${key}_p95_us`];
+          const trial = summary[`${key}_trial`];
+          return (
+            <button
+              key={key}
+              disabled={value === null}
+              onClick={() => choose(trial)}
+            >
+              <span>{label} p95</span>
+              <b>{value === null ? "산출 불가" : ms(value)}</b>
+              {value !== null && (
+                <span>
+                  {trial}회차 보기 <ArrowRight size={14} />
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <small>
+        값을 선택하면 해당 회차의 원장을 볼 수 있습니다. 탐지 후 복구 시간은
+        회차마다 전체 시간에서 탐지 시간을 뺀 뒤 집계합니다.
+      </small>
+    </section>
+  );
+}
 
 function Evidence({ trial: r }: { trial: Trial }) {
   const stages = [
@@ -112,6 +191,7 @@ function Evidence({ trial: r }: { trial: Trial }) {
             작업 획득 {r.attempts}회 · 이전 완료 신호{" "}
             {r.stale_accepted ? "수락" : "차단"}
           </p>
+          <p>탐지 후 복구 {ms(r.checked_us - r.detected_us)}</p>
           <small>
             작업 ID · {r.job.slice(0, 12)}
             <br />
@@ -123,10 +203,16 @@ function Evidence({ trial: r }: { trial: Trial }) {
   );
 }
 
-function Viewer({ capture: data }: Report) {
+function Viewer({ capture: data, summaries, target_us }: Report) {
   const [fault, select] = useState<Fault>("crash");
   const [number, choose] = useState(1);
+  const evidence = useRef<HTMLDivElement>(null);
+  function showTrial(n: number) {
+    choose(n);
+    evidence.current?.scrollIntoView({ block: "nearest" });
+  }
   const rows = data.rows.filter((r) => r.fault === fault);
+  const summary = summaries.find((s) => s.fault === fault)!;
   const peak = Math.max(1, ...rows.map((r) => r.checked_us));
   return (
     <>
@@ -146,6 +232,7 @@ function Viewer({ capture: data }: Report) {
         ))}
       </div>
       <p>{faults[fault][1]}</p>
+      <Percentiles summary={summary} target={target_us} choose={showTrial} />
       <div className="rc-title">
         <b>회차별 원장 확인 시간</b>
         <small>선택한 유형의 최댓값 {ms(peak)}</small>
@@ -170,7 +257,9 @@ function Viewer({ capture: data }: Report) {
         막대를 선택하면 해당 회차의 기록을 확인할 수 있습니다. 장애 종류를
         바꾸면 세로축의 기준도 바뀝니다.
       </small>
-      <Evidence trial={rows[number - 1]} />
+      <div ref={evidence}>
+        <Evidence trial={rows[number - 1]} />
+      </div>
       <footer>
         <small>
           SQLite {data.sqlite} · 임대 {data.lease_s}초 · 소켓 제한{" "}
@@ -204,7 +293,7 @@ function FetchRecovery() {
       active = false;
     };
   }, [attempt]);
-  if (report) return <Viewer capture={report.capture} />;
+  if (report) return <Viewer {...report} />;
   if (failed)
     return (
       <div role="alert">

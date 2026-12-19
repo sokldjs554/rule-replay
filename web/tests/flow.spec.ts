@@ -1958,7 +1958,7 @@ test("inspect recorded recovery evidence without starting an experiment", async 
   expect(calls).toEqual([]);
   const pending = page.waitForResponse((r) => r.url().endsWith(path));
   await toggle.click();
-  const { capture } = await (await pending).json();
+  const { capture, summaries } = await (await pending).json();
   const panel = page.getByRole("region", { name: "장애 복구 분석" });
   const faults = panel
     .getByRole("group", { name: "장애 종류" })
@@ -1984,6 +1984,35 @@ test("inspect recorded recovery evidence without starting an experiment", async 
   for (const i of [1, 2, 3, 0]) {
     await faults.nth(i).click();
     await expect(faults.nth(i)).toHaveAttribute("aria-pressed", "true");
+    const summary = summaries[i];
+    const region = panel.getByRole("region", { name: "복구 목표 검증" });
+    await expect(region).toContainText("정상 복구 30/30회");
+    await expect(region).toContainText("중복 접수 0건");
+    await expect(region).toContainText("목표 충족");
+    await expect(region).toContainText("120초 이하");
+    const percentiles = region.getByRole("button");
+    await expect(percentiles).toHaveCount(3);
+    for (const [n, key] of [
+      "detection",
+      "recovery",
+      "after_detection",
+    ].entries()) {
+      const value = summary.stats[key + "_p95_us"];
+      const trial = summary[key + "_trial"];
+      await expect(percentiles.nth(n)).toContainText(fmt(value));
+      await percentiles.nth(n).press("Enter");
+      await expect(panel.locator(".rc-evidence")).toBeInViewport();
+      await expect(bars.nth(trial - 1)).toHaveAttribute("aria-pressed", "true");
+      const record = capture.rows[(trial - 1) * 4 + i];
+      await expect(panel.locator(".rc-ledger")).toContainText(
+        record.job.slice(0, 12),
+      );
+      if (key === "after_detection") {
+        await expect(panel.locator(".rc-ledger")).toContainText(
+          "탐지 후 복구 " + fmt(value),
+        );
+      }
+    }
     await bars.nth(29).press("Enter");
     await expect(bars.nth(29)).toHaveAttribute("aria-pressed", "true");
     const row = capture.rows[116 + i];
@@ -2034,4 +2063,34 @@ test("retry recovery evidence after an unavailable capture", async ({
   await page.unroute(path);
   await panel.getByRole("button", { name: "다시 시도" }).click();
   await expect(panel.getByRole("button", { name: "워커 종료" })).toBeVisible();
+});
+
+test("recovery evidence displays a missed target for a slow tail", async ({
+  page,
+}) => {
+  await navigate(page, "버전 관리");
+  await page.route("**/v1/experiments/recovery", async (route) => {
+    const data = await (await route.fetch()).json();
+    // Exercise the rendered decision without changing the stored fixture.
+    const summary = data.summaries[0];
+    const slow = data.target_us + 1;
+    for (const number of [29, 30]) {
+      const item = data.capture.rows[4 * (number - 1)];
+      item.checked_us = slow;
+      if (number === 30) item.checked_us += 1_000_000;
+    }
+    summary.recovery_trial = 29;
+    summary.after_detection_trial = 29;
+    summary.stats.recovery_p95_us = slow;
+    summary.stats.after_detection_p95_us =
+      slow - data.capture.rows[112].detected_us;
+    summary.stats.meets_target = false;
+    await route.fulfill({ json: data });
+  });
+  await page.locator(".rc-panel summary").click();
+  const stats = page.getByRole("region", { name: "복구 목표 검증" });
+  await expect(stats).toContainText("목표 미달");
+  await expect(stats).toContainText("120,000.001 ms");
+  await page.getByRole("button", { name: "DB 연결 단절" }).click();
+  await expect(stats).toContainText("목표 충족");
 });

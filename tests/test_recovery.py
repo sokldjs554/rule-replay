@@ -131,3 +131,30 @@ def test_real_isolated_smoke_does_not_replace_capture(tmp_path):
         assert not row["stale_accepted"]
     with pytest.raises(ValueError):
         Capture.model_validate(raw)
+
+
+@pytest.mark.parametrize("fault", FAULTS)
+def test_summary_and_source_trials_match_download(client, fault):
+    url = "/v1/experiments/recovery"
+    body = client.get(url).raise_for_status().json()
+    assert [s["fault"] for s in body["summaries"]] == list(FAULTS)
+    summary = next(s for s in body["summaries"] if s["fault"] == fault)
+    rows = [
+        r
+        for r in client.get(url + ".json").raise_for_status().json()["rows"]
+        if r["fault"] == fault
+    ]
+    stats = summary["stats"]
+    assert len(rows) == stats["verified"] == stats["trials"] == 30
+    assert all((r["state"], r["tickets"], r["results"]) == ("completed", 1, 1) for r in rows)
+    assert stats["duplicate_effects"] == 0
+    # In a group of 30, two observations above the threshold put rank 29 over it.
+    assert stats["meets_target"] == (sum(r["checked_us"] > body["target_us"] for r in rows) <= 1)
+    for key, values in {
+        "detection": [r["detected_us"] for r in rows],
+        "recovery": [r["checked_us"] for r in rows],
+        "after_detection": [r["checked_us"] - r["detected_us"] for r in rows],
+    }.items():
+        value = stats[key + "_p95_us"]
+        assert sum(x < value for x in values) < 29 <= sum(x <= value for x in values)
+        assert summary[key + "_trial"] == rows[values.index(value)]["number"]
