@@ -7,7 +7,7 @@ from pathlib import Path
 
 from rule_replay import db, store
 from rule_replay.adapters import desk
-from rule_replay.audit import claims, resolutions, verdicts
+from rule_replay.audit import causes, claims, resolutions, verdicts
 from rule_replay.audit.report import run
 from rule_replay.compare.replay import execute
 from rule_replay.compare.sandbox import SimulationRequest
@@ -138,6 +138,29 @@ def resolution_summary(report: resolutions.Report) -> list[str]:
     return lines
 
 
+def cause_summary(report: causes.Report) -> list[str]:
+    m = report.metrics
+    top1 = "N/A" if m.top1 is None else f"{m.top1:.1%}"
+    f1 = "N/A" if m.mean_set_f1 is None else f"{m.mean_set_f1:.4f}"
+    unknown = [r.id for r in report.rows if r.diagnosis.status == "unknown"]
+    return [
+        "",
+        f"### Cause diagnosis · {len(report.rows)} synthetic trials",
+        "",
+        "| Injected faults | Exact hits | Top-1 |",
+        "|---|---:|---:|",
+        f"| Single | {m.single_hits}/{m.single_trials} | {top1} |",
+        "",
+        "| Injected faults | Exact hits | Mean set F1 | Abstained |",
+        "|---|---:|---:|---:|",
+        f"| Multiple | {m.multi_exact}/{m.multi_trials} | {f1} | {m.multi_abstained} |",
+        "",
+        "Unresolved trials: " + (", ".join(unknown) or "none"),
+        "",
+        "No-fault controls are excluded. Abstentions on injected trials score zero.",
+    ]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fault", choices=["none", "missing", "reject"], default="none")
@@ -150,6 +173,7 @@ def main():
         resolution_report = resolutions.run(conn)
         rows = list(checks(conn, report, resolution_report, args.fault))
         claim_report = claims.run(conn)
+        cause_report = causes.run(conn)
     failures = [row[0] for row in rows if not row[-1]]
     lines = [
         "## Rule Replay · development checks",
@@ -180,6 +204,7 @@ def main():
         lines.append(f"| {name} | {f1} | {metrics.false_blocks}/{metrics.intended} ({rate}) |")
     lines.extend(claim_summary(claim_report))
     lines.extend(resolution_summary(resolution_report))
+    lines.extend(cause_summary(cause_report))
     summary = "\n".join(lines) + "\n"
     print(summary, end="")
     if path := os.getenv("GITHUB_STEP_SUMMARY"):

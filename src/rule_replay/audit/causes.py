@@ -1,20 +1,19 @@
 """Run blinded component replacements in an isolated, deterministic returns sandbox."""
 
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass
-from itertools import combinations
-from typing import Literal, get_args
+from statistics import fmean
+from typing import Literal
 
 from sqlalchemy import Connection
 
 from rule_replay import store
+from rule_replay.audit.diagnosis import FACTORS as FACTORS
+from rule_replay.audit.diagnosis import PLAN, Diagnosis, Factor, Probe, Result, diagnose
 from rule_replay.compare import sandbox
 from rule_replay.models import Contract, Document, Key, Outcome, Scenario
 from rule_replay.policy.document import digest, parse
 
-Factor = Literal["retrieval", "model", "tool", "policy", "grader"]
-Result = Literal["pass", "fail", "unknown"]
-FACTORS: tuple[Factor, ...] = get_args(Factor)
-PLAN = tuple(group for size in (0, 1, 2) for group in combinations(FACTORS, size))
 ORACLE = "4b9f379a92d5cf4a601bf0beb6104c3dff546a62feb159faf738ebcc92e17aee"
 
 
@@ -69,6 +68,51 @@ class Trial(Contract):
     question: str
     expected: Outcome
     arms: tuple[Arm, ...]
+    diagnosis: Diagnosis
+
+
+class Metrics(Contract):
+    single_hits: int
+    single_trials: int
+    top1: float | None
+    multi_exact: int
+    multi_trials: int
+    multi_abstained: int
+    mean_set_f1: float | None
+
+
+def score(pairs: Iterable[tuple[tuple[Factor, ...], Diagnosis]]) -> Metrics:
+    """Score a unique diagnosis against injected faults, keeping abstentions in the denominator."""
+    singles = hits = exact = abstained = 0
+    scores = []
+    for faults, diagnosis in pairs:
+        if not faults:
+            continue
+        expected = set(faults)
+        # Candidate order is canonical, never an evidence-based ranking of alternatives.
+        predicted = (
+            set(diagnosis.candidates[0]) if diagnosis.status in ("single", "joint") else set()
+        )
+        if len(expected) == 1:
+            singles += 1
+            hits += predicted == expected
+        else:
+            exact += predicted == expected
+            abstained += not predicted
+            scores.append(2 * len(expected & predicted) / (len(expected) + len(predicted)))
+    return Metrics(
+        single_hits=hits,
+        single_trials=singles,
+        top1=hits / singles if singles else None,
+        multi_exact=exact,
+        multi_trials=len(scores),
+        multi_abstained=abstained,
+        mean_set_f1=fmean(scores) if scores else None,
+    )
+
+
+def observations(arms: tuple[Arm, ...]) -> tuple[Probe, ...]:
+    return tuple(Probe(arm.fixed, arm.result) for arm in arms)
 
 
 class Report(Contract):
@@ -76,6 +120,7 @@ class Report(Contract):
     release_evidence: Literal[False] = False
     suite_digest: str
     rows: tuple[Trial, ...]
+    metrics: Metrics
 
 
 def assess(trace: sandbox.TraceV3, target: Outcome) -> Result:
@@ -154,17 +199,19 @@ def run(conn: Connection) -> Report:
     rows = []
     for item in SUITE:
         case, expected = cases[item.case_id], targets[item.case_id]
+        arms = tuple(experiment(item, fixed, case, clean, altered, expected) for fixed in PLAN)
         rows.append(
             Trial(
                 id=item.id,
                 case_id=case.id,
                 question=case.question,
                 expected=expected,
-                arms=tuple(
-                    experiment(item, fixed, case, clean, altered, expected) for fixed in PLAN
-                ),
+                arms=arms,
+                diagnosis=diagnose(observations(arms)),
             )
         )
     return Report(
-        suite_digest=digest([ORACLE, [asdict(x) for x in SUITE], PLAN]), rows=tuple(rows)
+        suite_digest=digest([ORACLE, [asdict(x) for x in SUITE], PLAN]),
+        rows=tuple(rows),
+        metrics=score((item.faults, row.diagnosis) for item, row in zip(SUITE, rows, strict=True)),
     )

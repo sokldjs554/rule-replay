@@ -27,14 +27,64 @@ type Arm = {
   grade: Result;
   result: Result;
 };
+const statuses = {
+  single: "단일",
+  joint: "복합",
+  ambiguous: "여러 대안",
+  healthy: "정상",
+  unknown: "미확인",
+  inconsistent: "결과 모순",
+};
+type Status = keyof typeof statuses;
 type Trial = {
+  diagnosis: { status: Status; candidates: Arm["fixed"][] };
   id: string;
   case_id: string;
   question: string;
   expected: string;
   arms: Arm[];
 };
-type Report = { suite_digest: string; rows: Trial[] };
+type Metrics = {
+  single_hits: number;
+  single_trials: number;
+  top1: number | null;
+  multi_exact: number;
+  multi_trials: number;
+  mean_set_f1: number | null;
+  multi_abstained: number;
+};
+type Report = { suite_digest: string; rows: Trial[]; metrics: Metrics };
+
+function Scoreboard({ metrics: m }: { metrics: Metrics }) {
+  return (
+    <section className="cause-summary" aria-label="주입 원인별 진단 성능">
+      <div>
+        단일 원인 적중률
+        <strong>
+          {m.top1 === null ? "—" : (m.top1 * 100).toFixed(1) + "%"}
+        </strong>
+        <small>
+          {m.single_hits} / {m.single_trials}건 적중
+        </small>
+      </div>
+      <div>
+        복합 원인 일치
+        <strong>
+          {m.multi_exact} / {m.multi_trials}
+        </strong>
+        <small>원인 집합 완전 일치</small>
+      </div>
+      <div>
+        복합 원인 F1<strong>{m.mean_set_f1?.toFixed(4) ?? "—"}</strong>
+        <small>사례별 평균 · 기권 {m.multi_abstained}건</small>
+      </div>
+      <small>
+        오류를 주입한 실험만 채점합니다. 원인 조합을 하나로 좁히지 못한 경우
+        0점으로 계산합니다.
+      </small>
+    </section>
+  );
+}
 
 const title = (arm: Arm) => arm.fixed.map((key) => factors[key]).join(" + ");
 function ledger(arm: Arm) {
@@ -64,6 +114,56 @@ const evidence: [string, (a: Arm) => string][] = [
   ["채점기 판정", (a) => results[a.grade][0]],
 ];
 
+function Finding({
+  row,
+  arm,
+  choose,
+}: {
+  row: Trial;
+  arm: Arm;
+  choose: (next: Arm) => void;
+}) {
+  const { status, candidates } = row.diagnosis;
+  const missing = row.arms.some((a) => a.result === "unknown");
+  return (
+    <section
+      aria-label="진단 근거"
+      className="cause-finding"
+      data-status={status}
+    >
+      <strong>
+        {statuses[status]}
+        {candidates.length === 1 ? " 원인 후보" : ""}
+      </strong>
+      {candidates.map((fixed) => {
+        const match = row.arms.find(
+          (a) =>
+            a.fixed.length === fixed.length &&
+            fixed.every((key) => a.fixed.includes(key)),
+        )!;
+        return (
+          <button
+            key={title(match)}
+            aria-label={title(match) + " 교체 근거 보기"}
+            aria-pressed={match === arm}
+            onClick={() => choose(match)}
+          >
+            {title(match)} <ChevronRight aria-hidden />
+          </button>
+        );
+      })}
+      {status === "unknown" &&
+        (missing
+          ? "미확인 기록이 있어 원인을 판정할 수 없습니다."
+          : "두 요소까지 교체해도 통과한 조건이 없습니다.")}
+      {status === "healthy" && "교체 전부터 기준 실행이 통과했습니다."}
+      {status === "inconsistent" &&
+        "통과한 조건에서 요소를 더 교체하자 실패했습니다."}
+      {status === "ambiguous" && "각 대안이 따로 성공했습니다."}
+    </section>
+  );
+}
+
 function Experiment({ row }: { row: Trial }) {
   const [arm, choose] = useState(row.arms[1]);
   const base = row.arms[0];
@@ -78,6 +178,7 @@ function Experiment({ row }: { row: Trial }) {
         </span>
       </h2>
       <p>{row.question}</p>
+      <Finding row={row} arm={arm} choose={choose} />
       <div className="cause-mode" role="group" aria-label="교체 범위">
         {[1, 2].map((n) => (
           <button
@@ -148,6 +249,7 @@ export function CauseAudit() {
   const [failed, setFailed] = useState(false);
   const [attempt, retry] = useState(0);
   const [index, select] = useState(0);
+  const [filter, setFilter] = useState<Status | "all">("all");
   useEffect(() => {
     let live = true;
     request<Report>("/v1/audits/causes", { method: "POST" })
@@ -181,20 +283,48 @@ export function CauseAudit() {
         )}
       </section>
     );
-  const row = data.rows[index];
+  const options = [
+    "all",
+    ...new Set(data.rows.map((r) => r.diagnosis.status)),
+  ] as const;
+  const rows =
+    filter === "all"
+      ? data.rows
+      : data.rows.filter((r) => r.diagnosis.status === filter);
+  const row = rows[index];
   return (
     <section className="va-panel" aria-label="원인 분석">
       <p>
         같은 주문에서 한 번에 한두 요소만 정상 버전으로 교체합니다. 조건을
         선택해 원장과 판정이 어떻게 바뀌는지 확인하세요.
       </p>
+      <Scoreboard metrics={data.metrics} />
+      <div role="group" className="cause-tabs" aria-label="진단별 보기">
+        {options.map((status) => (
+          <button
+            key={status}
+            aria-pressed={status === filter}
+            onClick={() => {
+              if (status !== filter) {
+                setFilter(status);
+                select(0);
+              }
+            }}
+          >
+            {status === "all" ? "전체" : statuses[status]}{" "}
+            {status === "all"
+              ? data.rows.length
+              : data.rows.filter((r) => r.diagnosis.status === status).length}
+          </button>
+        ))}
+      </div>
       <div className="va-grid">
         <section className="va-list" aria-label="기준 실행 목록">
           <h3 className="cause-heading">
-            기준 실행 <span>{data.rows.length}건</span>
+            기준 실행 <span>{rows.length}건</span>
           </h3>
-          <div className="va-rows cause-rows">
-            {data.rows.map((trial, i) => {
+          <div className="va-rows cause-rows" key={filter}>
+            {rows.map((trial, i) => {
               const base = trial.arms[0];
               return (
                 <button

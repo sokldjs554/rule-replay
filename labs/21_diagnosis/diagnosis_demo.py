@@ -1,33 +1,29 @@
-"""Run the synthetic intervention panel, passing only replacements and outcomes."""
+"""Run the same synthetic intervention panel and metrics as the audit API."""
 
-from diagnosis import Probe, diagnose
+from diagnosis import Probe
 
 from rule_replay import db, store
-from rule_replay.audit.causes import run
+from rule_replay.audit import causes
 
 
-def observations() -> dict[str, tuple[Probe, ...]]:
+def demo() -> causes.Report:
     engine = db.make_engine("sqlite://")
     try:
         db.metadata.create_all(engine)
         with engine.begin() as conn:
             store.seed(conn)
-            report = run(conn)
-        return {
-            row.id: tuple(Probe(arm.fixed, arm.result) for arm in row.arms) for row in report.rows
-        }
+            return causes.run(conn)
     finally:
         engine.dispose()
 
 
+def observations() -> dict[str, tuple[Probe, ...]]:
+    return {row.id: causes.observations(row.arms) for row in demo().rows}
+
+
 if __name__ == "__main__":
-    inputs = observations()
-    print(f"실험 {len(inputs)}개 · 실험당 {len(inputs['X01'])}개 조건")
-    for probe in inputs["X01"][:3]:
-        print(probe)
-    for key, probes in inputs.items():
-        try:
-            print(key, diagnose(probes))
-        except NotImplementedError as exc:
-            print(exc)
-            break
+    report = demo()
+    print(f"실험 {len(report.rows)}개 · 실험당 {len(report.rows[0].arms)}개 조건")
+    for row in report.rows:
+        print(row.id, row.diagnosis)
+    print(report.metrics)

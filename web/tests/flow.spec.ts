@@ -1400,3 +1400,47 @@ test("retry a failed cause audit", async ({ page }) => {
     page.getByRole("article", { name: "교체 전후 근거" }),
   ).toContainText("X01");
 });
+
+test("inspect diagnosis metrics, candidate evidence and abstentions", async ({
+  page,
+}) => {
+  await navigate(page, "판정 감사");
+  await page.getByRole("button", { name: "원인 분석" }).click();
+  const panel = page.getByRole("region", { name: "원인 분석" });
+  const button = (name: string) =>
+    panel.getByRole("button", { name, exact: true });
+  const scores = panel
+    .getByRole("region", { name: "주입 원인별 진단 성능" })
+    .locator("strong");
+  const finding = panel.getByRole("region", { name: "진단 근거" });
+  const ids = panel.locator(".cause-rows strong");
+  await expect(scores).toHaveText(["100.0%", "11 / 12", "0.9167"]);
+  await button("복합 11").click();
+  await expect(ids).toHaveCount(11);
+  await expect(finding).toContainText("복합 원인 후보");
+  await button("검색 + 도구 교체 근거 보기").press("Enter");
+  await expect(button("검색 + 도구 통과")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(
+    panel.getByRole("row", { name: /실제 원장/ }).locator("td"),
+  ).toHaveText(["접수 · 환불", "저장 없음"]);
+  await button("미확인 2").click();
+  await expect(ids).toHaveText(["X19 · F48", "X20 · F72"]);
+  await expect(finding).toContainText("미확인 기록");
+  await panel.getByRole("button", { name: /X20/ }).click();
+  await expect(finding).toContainText("통과한 조건이 없습니다");
+  await button("정상 1").click();
+  await expect(finding).toContainText("교체 전부터");
+  await button("단일 6").click();
+  await expect(ids).toHaveCount(6);
+  await button("전체 20").click();
+  await expect(ids).toHaveCount(20);
+  await expect(scores).toHaveText(["100.0%", "11 / 12", "0.9167"]);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+});
