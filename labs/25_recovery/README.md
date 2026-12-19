@@ -61,12 +61,33 @@ uv run --frozen python labs/25_recovery/recovery_demo.py
 from recovery_stats import Observation, summarize
 
 rows = (
-    Observation(fault="crash", number=4, detected_us=10, checked_us=40,
-                tickets=1, results=1, state="completed"),
-    Observation(fault="crash", number=2, detected_us=20, checked_us=90,
-                tickets=1, results=1, state="completed"),
-    Observation(fault="crash", number=8, detected_us=100, checked_us=120,
-                tickets=0, results=0, state="failed"),
+    Observation(
+        fault="crash",
+        number=4,
+        detected_us=10,
+        checked_us=40,
+        tickets=1,
+        results=1,
+        state="completed",
+    ),
+    Observation(
+        fault="crash",
+        number=2,
+        detected_us=20,
+        checked_us=90,
+        tickets=1,
+        results=1,
+        state="completed",
+    ),
+    Observation(
+        fault="crash",
+        number=8,
+        detected_us=100,
+        checked_us=120,
+        tickets=0,
+        results=0,
+        state="failed",
+    ),
 )
 print(summarize(rows))
 ```
