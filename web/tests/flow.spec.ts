@@ -2281,7 +2281,9 @@ test("grader reliability holds the replay fixed across all five mutations", asyn
     await tabs.evaluateAll((items) =>
       items.every(
         (b) =>
-          b.scrollWidth <= b.clientWidth && b.offsetTop === items[0].offsetTop,
+          b.scrollWidth <= b.clientWidth &&
+          b.getBoundingClientRect().top ===
+            items[0].getBoundingClientRect().top,
       ),
     ),
   ).toBeTruthy();
