@@ -4,28 +4,21 @@
 
 [모델 비교 → 검색 보류 기준 실험](../../README.md#검색-보류-기준-실험)에서 E의 R05와 R14를 살펴보자. R05는 오답인데 점수 차이가 0.021276이다. 정답인 R14의 차이는 0.011372로 더 작다. 점수 차이를 정답 확률로 해석할 수 없는 이유다.
 
-## 시작하기
+## 통합 결과
 
-저장소 루트에서 실행한다. 점수는 CPU에서 실제 측정해 저장했다. 실습에는 모델 설치, 별도 서버, API 키가 필요 없다.
+[제출한 구현](https://github.com/sokldjs554/rule-replay/commit/069ea353d970cc8e253ef95399b7d0c3ab1b5083)을 [검색 보류 집계 모듈](../../src/rule_replay/experiments/selective.py)로 옮겼다. 실습과 모델 비교 API는 같은 함수를 사용한다. 환경 검사 3개, 공개 검증 39개, 직접 작성한 테스트 2개를 기본 CI에서 실행한다.
+
+저장소 루트에서 실행한다. 저장한 CPU 측정값을 사용하므로 서버, 모델 설치, API 키가 필요 없다.
 
 ```bash
-git switch main
-git pull --ff-only origin main
-git switch -c practice/selective-22
 uv sync --frozen
-uv run --frozen pytest -q labs/22_selective/test_selective_setup.py
+uv run --frozen pytest -q labs/22_selective
 uv run --frozen python labs/22_selective/selective_demo.py
 ```
 
-환경 검사 3개가 통과한다. 구현 전 데모는 다음 내용을 출력한다.
+데모는 모델별로 12개 기준을 출력한다. E에서 기준 0과 29,371을 비교하면 판정 정확도는 27/33에서 24/24로 올라가지만 전체 요청 중 자동으로 맞힌 횟수는 3회 줄어든다. [검증 기록](../../docs/verification.md#실습-22--검색-보류-기준)에서 사례와 분모를 확인할 수 있다.
 
-```text
-B 33 Sample(case_id='F48', repeat=0, margin=18282, correct=True)
-E 33 Sample(case_id='F48', repeat=0, margin=220463, correct=True)
-labs/22_selective/selective.py의 build_curve를 작성해 주세요.
-```
-
-## 1. [selective.py](selective.py)의 build_curve 작성
+## build_curve 함수 계약
 
 함수는 **한 모델**의 관측값 `tuple[Sample, ...]`을 받아 보류 기준별 결과 `tuple[Point, ...]`을 반환한다. 데모가 두 모델을 따로 호출한다. 11건을 각 3번 실행한 자료에서 회차별 결과를 각각 한 행으로 센다. 같은 주문의 반복 측정은 서로 독립된 주문이 아니다.
 
@@ -93,29 +86,7 @@ rows = (
 
 기준 5에서 A만 자동으로 판정한다. 정확도는 100%지만 세 요청 중 두 건을 보류했다.
 
-## 2. [test_selective_custom.py](test_selective_custom.py)의 테스트 2개 작성
+## [직접 작성한 테스트](test_selective_custom.py)
 
-두 함수의 `raise NotImplementedError`를 직접 작성한 테스트로 교체한다. `from selective import Point, Sample, build_curve`로 가져올 수 있다.
-
-- `test_tied_scores_move_together`에서 같은 차이를 가진 정답과 오답, 차이가 더 큰 다른 한 건을 만든다. 첫 두 행이 함께 보류되는지, 같은 기준이 중복되지 않는지 기준 목록과 건수로 검증한다.
-- `test_higher_accuracy_can_hide_more_failures`에서 기준 0과 그보다 높은 기준을 비교한다. 오답과 정답을 모두 일부 보류한 뒤 적어도 한 건은 판정해야 한다. 정확도는 높아지고 판정 가능 비율은 낮아지며 전체 실패율은 높아지는 입력을 직접 만들고 세 변화를 모두 검증한다.
-
-## 검증 및 제출
-
-```bash
-uv run --frozen ruff format labs/22_selective/selective.py labs/22_selective/test_selective_custom.py
-uv run --frozen ruff check labs/22_selective
-uv run --frozen pytest -q labs/22_selective/test_selective_contract.py
-uv run --frozen pytest -q labs/22_selective
-uv run --frozen python labs/22_selective/selective_demo.py
-```
-
-목표는 환경 검사 3개, 공개 검증 39개, 직접 작성한 테스트 2개로 총 44개 통과다. 작성 전 기본 CI에서는 실습 폴더의 환경 검사와 별도 API·화면 검사를 실행한다.
-
-```bash
-git branch --show-current
-git add labs/22_selective/selective.py labs/22_selective/test_selective_custom.py
-git diff --cached --stat
-git commit -m "Measure selective accuracy, coverage and failure across score cutoffs"
-git push -u origin practice/selective-22
-```
+- `test_tied_scores_move_together`는 같은 차이를 가진 정답과 오답을 함께 보류하고, 더 큰 차이를 가진 한 건은 유지하는지 모든 기준과 반환 필드로 검사한다.
+- `test_higher_accuracy_can_hide_more_failures`는 기준 0과 3을 비교한다. 네 건 중 정답 한 건과 오답 한 건을 보류하면 판정 정확도가 올라가면서 판정 가능 비율은 떨어지고 전체 실패율은 높아진다.

@@ -1522,3 +1522,45 @@ test("retry a failed score load without losing model comparisons", async ({
     "25000",
   );
 });
+
+test("inspect measured clause margins across all repeats and select a change point", async ({
+  page,
+}) => {
+  await navigate(page, "모델 비교");
+  await page.getByText("검색 보류 기준 실험").click();
+  const panel = page.getByRole("region", { name: "검색 보류 실험" });
+  const curve = panel.getByRole("region", { name: "전체 회차 집계" });
+  const bars = curve.getByRole("button");
+  const stats = curve.locator("strong");
+  const slider = panel.getByRole("slider", { name: "보류 기준" });
+  await expect(bars).toHaveCount(12);
+  await expect(stats).toHaveText(["88.9%", "81.8%", "27.3%"]);
+  await expect(bars.nth(2)).toHaveAttribute("aria-pressed", "true");
+  await panel.getByRole("button", { name: "점수 차이와 같게" }).click();
+  await expect(stats).toHaveText(["80.0%", "90.9%", "27.3%"]);
+  await slider.press("ArrowRight");
+  await expect(stats).toHaveText(["88.9%", "81.8%", "27.3%"]);
+  await bars.first().click();
+  await expect(stats).toHaveText(["81.8%", "100.0%", "18.2%"]);
+  await curve.getByRole("button", { name: /기준 0.029371/ }).press("Enter");
+  await expect(slider).toHaveValue("29371");
+  await expect(stats).toHaveText(["100.0%", "72.7%", "27.3%"]);
+  await expect(curve).toContainText("정답 24 / 24");
+  await expect(curve).toContainText("오답·보류 9 / 33");
+  await panel.getByRole("combobox").selectOption("2");
+  await expect(panel.getByRole("button", { name: "R00 보류" })).toBeVisible();
+  await expect(stats).toHaveText(["100.0%", "72.7%", "27.3%"]);
+  await panel.getByRole("button", { name: "B · E5 Small" }).click();
+  await expect(stats).toHaveText(["산출 불가", "0.0%", "100.0%"]);
+  await expect(bars.last()).toHaveAttribute("aria-pressed", "true");
+  await bars.first().click();
+  await expect(stats).toHaveText(["100.0%", "100.0%", "0.0%"]);
+  await bars.last().click();
+  await expect(slider).toHaveValue("26143");
+  await expect(curve).toContainText("판정 0회");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+});

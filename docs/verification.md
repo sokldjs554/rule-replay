@@ -346,3 +346,11 @@ DATABASE_URL이 없으면 마이그레이션된 DB를 사용하는 검사 하나
 uv run --frozen --with onnxruntime==1.22.1 --with tokenizers==0.21.4 --with numpy==2.2.6 python scripts/measure_margins.py --cache-dir .cache/rule-replay-models --output .cache/rule-replay-models/clause_scores.json
 uv run --frozen python -c "import json, pathlib; from rule_replay.experiments.margins import validate, recorded; data = validate(json.loads(pathlib.Path('.cache/rule-replay-models/clause_scores.json').read_text(encoding='utf8'))); print(len(data.rows), data.rows == recorded().rows)"
 ```
+
+### 실습 22 통합 검증
+
+- [제출 커밋](https://github.com/sokldjs554/rule-replay/commit/069ea353d970cc8e253ef95399b7d0c3ab1b5083)의 [집계 함수](../src/rule_replay/experiments/selective.py)를 수정 없이 사용한다. 점수 차이별 건수와 정답 수를 모은 뒤 서로 다른 차이만 정렬한다. 관측값이 N개이고 서로 다른 차이가 K개라면 시간은 평균 O(N + K log K), 중복 검사용 집합을 포함한 공간은 O(N + K)다.
+- 제출본에서 44개 검사가 통과했다. 별도로 길이 0~5, 점수 차이 0·1·2·2,000,000, 정답 여부 두 값의 모든 조합을 대조했다. 위치별로 고유 ID와 회차를 주고, 37,449개 입력에서 총 149,920개 기준별 결과를 매번 직접 필터링한 건수·비율과 비교했다. 입력 순서를 뒤집은 결과도 일치했다. 임시 사본에서 보류 경계를 한 단위 낮추거나 전체 실패율에서 보류를 빼면 각각 직접 작성한 테스트 두 개가 모두 실패했다.
+- API의 `curves.B`와 `curves.E`는 각각 33회 전체를 집계한다. 0부터 시작해 각 점수 차이에 1을 더한 기준을 담는다. 화면은 선택값 이하의 마지막 기준을 사용한다. [API 검사](../tests/test_margins.py)는 두 모델의 총 24개 기준에서 원본 행을 직접 세어 대조한다. 같은 주문의 한 회차에만 동점을 만든 경우에도 해당 회차만 따로 이동했다.
+- MiniLM L12에서 기준을 0에서 0.029371로 올리자 R05와 R00의 오답 6회, R14의 정답 3회를 보류했다. 판정 정확도는 27/33에서 24/24로 상승했지만 전체 실패율은 6/33에서 9/33으로 높아졌다. E5 Small은 기준 0에서 33회 모두 맞혔다. 같은 11건의 반복값이므로 이 결과로 운영 성능을 추정하거나 기준을 확정하지 않는다.
+- 데스크톱과 모바일에서 막대 선택, 키보드 조작, 보류 경계, 회차 변경, 모델 변경을 확인했다. 모두 보류하면 API 정확도는 `null`이고 화면은 ‘산출 불가’로 표시한다.

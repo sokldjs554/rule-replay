@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from pydantic import Field, StrictInt
 
 from rule_replay.experiments.benchmark import CONFIGS, DATA, REPEATS, inputs
+from rule_replay.experiments.selective import Point, Sample, build_curve
 from rule_replay.models import Contract, Key
 from rule_replay.policy.document import digest
 
@@ -47,7 +48,14 @@ class Report(Metadata):
     models: dict[Arm, str]
     repeats: int
     rows: tuple[Row, ...]
+    curves: dict[Arm, tuple[Point, ...]]
     release_evidence: Literal[False] = False
+
+
+def samples(rows: tuple[Row, ...], arm: Arm) -> tuple[Sample, ...]:
+    return tuple(
+        Sample(row.case_id, row.repeat, row.margin, row.correct) for row in rows if row.arm == arm
+    )
 
 
 def validate(raw: dict) -> Report:
@@ -59,7 +67,7 @@ def validate(raw: dict) -> Report:
     ):
         raise ValueError("Score capture does not match benchmark or digest")
     answers = {case.id: case.references[0] for case in cases}
-    arms = ("B", "E")
+    arms: tuple[Arm, ...] = ("B", "E")
     pending = set(product(arms, answers, range(REPEATS)))
     rows = []
     for obs in capture.observations:
@@ -81,11 +89,13 @@ def validate(raw: dict) -> Report:
         )
     if pending:
         raise ValueError("Incomplete score capture")
+    ordered = tuple(sorted(rows, key=lambda r: (r.arm, r.repeat, r.case_id)))
     return Report(
         **capture.model_dump(exclude={"observations"}),
         models={arm: CONFIGS[arm]["model"] for arm in arms},
         repeats=REPEATS,
-        rows=tuple(sorted(rows, key=lambda r: (r.arm, r.repeat, r.case_id))),
+        rows=ordered,
+        curves={arm: build_curve(samples(ordered, arm)) for arm in arms},
     )
 
 

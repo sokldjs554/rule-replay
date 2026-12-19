@@ -216,3 +216,118 @@
     align-items: center;
   }
 }
+.mg-curve {
+  --hit: #158268;
+  --miss: #df6749;
+  --held: #dce2ef;
+  margin: 18px 0;
+}
+.mg-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: #f6f7fc;
+  border-radius: 10px;
+  padding: 14px 0;
+  text-align: center;
+}
+.mg-totals > div + div {
+  border-left: 1px solid var(--edge);
+}
+.mg-totals strong {
+  display: block;
+  margin: 5px 0 2px;
+  font-size: 1.32rem;
+  letter-spacing: -0.03em;
+}
+.mg-legend,
+.mg-axis {
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.mg-legend {
+  margin: 16px 0 8px;
+  gap: 14px;
+}
+.mg-legend b {
+  margin-right: auto;
+  color: #203052;
+}
+.mg-legend span::before {
+  display: inline-block;
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  margin-right: 5px;
+}
+.mg-legend span:nth-of-type(1)::before,
+.mg-bars span:last-child {
+  background: var(--hit);
+}
+.mg-legend span:nth-of-type(2)::before,
+.mg-bars span:nth-child(2) {
+  background: var(--miss);
+}
+.mg-legend span:nth-of-type(3)::before,
+.mg-bars span:first-child {
+  background: var(--held);
+}
+.mg-bars {
+  display: flex;
+  gap: 4px;
+}
+.mg .mg-bars button {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  align-items: stretch;
+  min-width: 0;
+  height: 84px;
+  padding: 3px;
+  gap: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+.mg-bars button span:first-child {
+  border-radius: 3px 3px 0 0;
+}
+.mg-bars button span:last-child {
+  border-radius: 0 0 3px 3px;
+}
+.mg-bars button:hover {
+  border-color: var(--accent);
+}
+.mg-axis {
+  justify-content: space-between;
+  margin: 5px 4px 0;
+  font-size: 0.76rem;
+}
+.mg-cases {
+  padding: 16px 0 10px;
+  border-top: 1px solid var(--edge);
+}
+@media (max-width: 700px) {
+  .mg-totals,
+  .mg-legend {
+    font-size: 0.75rem;
+  }
+  .mg-totals strong {
+    font-size: 1.04rem;
+  }
+  .mg-legend {
+    gap: 8px;
+  }
+  .mg-totals small,
+  .mg-axis {
+    font-size: 0.7rem;
+  }
+  .mg-bars {
+    gap: 0;
+  }
+  .mg .mg-bars button {
+    padding: 2px;
+    height: 70px;
+  }
+}
