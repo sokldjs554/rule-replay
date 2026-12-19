@@ -1,0 +1,218 @@
+.mg {
+  margin: 14px 0;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  color: #203052;
+  font-size: 0.87rem;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+}
+.mg summary,
+.mg-controls,
+.mg-controls > div,
+.mg-slider,
+.mg-slider label,
+.mg footer,
+.mg-edges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mg summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 16px 18px;
+  font-weight: 650;
+}
+.mg summary svg {
+  color: var(--accent);
+}
+.mg summary svg:last-child {
+  margin-left: auto;
+}
+.mg[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.mg-loading,
+.mg-panel {
+  padding: 0 18px 16px;
+}
+.mg-panel p,
+.mg-panel small,
+.mg-proof > span {
+  color: var(--muted);
+  font-size: 0.81rem;
+  line-height: 1.6;
+}
+.mg-panel p {
+  margin: 0 0 16px;
+}
+.mg-controls,
+.mg footer {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.mg button,
+.mg a,
+.mg select {
+  font-size: 0.81rem;
+  padding: 8px 12px;
+}
+.mg select {
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: white;
+  color: inherit;
+}
+.bench .mg button[aria-pressed="true"] {
+  background: #f3f5ff;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.mg-slider {
+  margin: 14px 0;
+}
+.mg-slider label {
+  flex: 1;
+  font-weight: 600;
+}
+.mg-slider strong {
+  color: var(--accent);
+}
+.mg-slider input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+  margin: 0 12px;
+}
+.mg-grid {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.mg-grid button {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  justify-items: center;
+  padding: 12px 6px;
+}
+.mg-grid button span:last-child {
+  font-size: 0.78rem;
+}
+.mg-grid [data-result="보류"] {
+  background: #f8f9fb;
+  color: var(--muted);
+}
+.mg-grid [data-result="정답"] span:last-child {
+  color: #116f54;
+}
+.mg-grid [data-result="오답"] span:last-child {
+  color: #b33c31;
+}
+.mg-scale {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  background: #e5e9f6;
+  border-radius: 3px;
+}
+.mg-scale i {
+  display: block;
+  background: #6879dc;
+  height: 100%;
+  border-radius: 3px;
+}
+.mg-scale em {
+  position: absolute;
+  top: -3px;
+  height: 12px;
+  width: 2px;
+  background: #17274a;
+}
+.mg-proof {
+  background: #f6f7fc;
+  padding: 16px;
+  margin: 12px 0;
+  border-radius: 10px;
+  line-height: 1.55;
+}
+.mg-proof dl {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 14px 0;
+  gap: 8px;
+}
+.mg-proof dt {
+  color: var(--muted);
+  font-size: 0.79rem;
+}
+.mg-proof dd {
+  margin: 2px 0 0;
+  font-size: 1.04rem;
+  font-weight: 650;
+}
+.mg-proof dl div:nth-child(3) dd {
+  color: var(--accent);
+}
+.mg-edges {
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.mg footer a {
+  color: var(--accent);
+}
+@media (max-width: 1050px) {
+  .mg-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .mg-panel,
+  .mg-loading {
+    padding: 0 12px 12px;
+  }
+  .mg summary {
+    padding: 14px 12px;
+  }
+  .mg-slider {
+    flex-wrap: wrap;
+  }
+  .mg-slider label {
+    flex: 1 0 100%;
+    font-size: 0.79rem;
+  }
+  .mg-slider input {
+    margin: 0;
+    height: 36px;
+  }
+  .mg-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .mg-grid button {
+    gap: 5px;
+  }
+  .mg-proof dl {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .mg-controls > div {
+    flex-wrap: wrap;
+  }
+  .mg button,
+  .mg select,
+  .mg a {
+    font-size: 0.76rem;
+    padding: 8px;
+    min-height: 44px;
+  }
+  .mg-edges {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr;
+  }
+  .mg footer a {
+    display: inline-flex;
+    align-items: center;
+  }
+}

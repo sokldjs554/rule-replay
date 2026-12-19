@@ -15,6 +15,7 @@ import {
   type Metrics,
 } from "./api";
 import { ModelLatency } from "./latency";
+import { MarginPanel } from "./margins";
 import { QuotePreview } from "./quote";
 import { ExperimentRuns } from "./experiment-runs";
 import "./experiments.css";
@@ -255,6 +256,7 @@ function ExperimentTable({ report: r }: { report: ExperimentReport }) {
         </small>
       </section>
       {pair === "BE" && <ModelLatency report={r} />}
+      {pair === "BE" && <MarginPanel cases={r.cases} />}
       {pair === "BE" && <QuotePreview cases={r.cases.length} />}
       {pair === "BE" && <ExperimentRuns capture={r.capture.digest} />}
       <div className="bench-heading">

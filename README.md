@@ -127,6 +127,14 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 [데스크톱](docs/latency-desktop.png) · [모바일](docs/latency-mobile.png) · [실습 17](labs/17_latency/)
 
+### 검색 보류 기준 실험
+
+**모델 비교 → 모델 → 검색 보류 기준 실험**에서 E(MiniLM L12)의 R05를 고른다. 일반 상품을 신선식품으로 잘못 분류한 주문이다. **점수 차이와 같게**를 누르면 기준 0.021276에서 오답으로 남는다. **점수 차이보다 0.000001 높게**를 누르면 보류로 바뀐다.
+
+예시 기준 0.025000에서는 원래 맞혔던 R14도 보류되고, R00은 여전히 틀린다. 두 조항의 점수 차이는 정답 확률이 아니며 모델마다 분포가 다르다. 화면에서 기준을 바꿔도 기존 검색 결과와 배포 승인에는 영향을 주지 않는다.
+
+[데스크톱](docs/margins-desktop.png) · [모바일](docs/margins-mobile.png) · [실습 22](labs/22_selective/) · [측정 방법](docs/verification.md#실습-22--검색-보류-기준)
+
 ### 실험 비용 미리 계산
 
 **모델 비교 → 모델 → 실험 비용 미리 계산**에서 같은 11건을 두 생성 모델로 처리하는 가상 실험을 계산한다. 입력·출력 단가는 100만 토큰당 달러로 최대 소수점 셋째 자리까지 입력한다. 토큰 상한은 호출마다 적용하며 최초 시도와 모든 재시도에 같은 상한을 가정한다. 견적은 기존 CPU 검색 측정치와 별도로 표시한다. 실제 모델 호출, 예산 예약, 결제는 발생하지 않는다.
@@ -365,6 +373,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | POST /v1/experiments/runs/{id}/cancel | 대기·재시도 대기만 취소한다. 이미 취소된 작업의 재요청은 같은 결과를 반환한다. |
 | POST /v1/experiments/transition | 한국 날짜 `purchased_on`, `requested_on`과 적용 가정 `transition`으로 구판·신판 판정, 후보, 사유, 접수 증거를 비교한다. |
 | GET /v1/experiments/returns | 원본 데이터와 저장 기록을 검증해 4개 비교의 통계와 사례별 예측을 반환한다. |
+| GET /v1/experiments/margins | B·E의 주문별 두 조항 점수와 차이, 예상 조항과 1위 조항을 반환한다. |
 | POST /v1/experiments/quote | 고정 사례에 두 모델을 적용하는 가상 견적. 3·5회 반복, 실행당 1~4회 호출, 호출당 재시도 0~3회. 단가는 토큰당 나노달러, 반환액은 마이크로달러 단위다. 선택 항목 `budget`을 보내면 가용 예산도 확인한다. |
 | POST /v1/experiments/compare | 이미 수집한 두 설정의 실행 기록으로 비교한다. 실측(live)과 고정 재생(replay)을 섞거나, 키 집합이 다르거나, 변경 요인이 하나가 아니면 422다. |
 | POST /v1/reviews | 원문과 입력을 고정한 검토 회차를 시작하고 첫 번째 역할의 검토 목록을 반환한다. |
