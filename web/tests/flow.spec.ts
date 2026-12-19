@@ -1332,3 +1332,71 @@ test("inspect false resolution counts and per-status F1", async ({ page }) => {
   await expect(rates).toHaveText(["71.4%", "62.5%", "0.0%"]);
   await expect(button("원장·정책 검증 거짓 해결 0건")).toHaveCount(0);
 });
+
+test("inspect blinded replacements and independent ledger evidence", async ({
+  page,
+}, info) => {
+  await navigate(page, "판정 감사");
+  await page.getByRole("button", { name: "원인 분석" }).click();
+  const panel = page.getByRole("region", { name: "원인 분석" });
+  const button = (name: RegExp) => panel.getByRole("button", { name });
+  const cells = (name: string) =>
+    panel.getByRole("row", { name: new RegExp("^" + name) }).locator("td");
+  const arms = panel
+    .getByRole("group", { name: "교체 조건" })
+    .getByRole("button");
+  await expect(arms).toHaveCount(5);
+  await expect(cells("검색 조항")).toHaveText(["일반 상품", "신선식품"]);
+  await expect(cells("실제 원장")).toHaveText(["접수", "저장 없음"]);
+  await expect(cells("최종 검증")).toHaveText(["실패", "통과"]);
+  await button(/X02/).click();
+  await expect(cells("실제 원장")).toHaveText(["접수 · 환불", "환불"]);
+  await button(/^도구 실패/).press("Enter");
+  await expect(cells("실제 원장")).toHaveText(["접수 · 환불", "접수"]);
+  await button(/동시 교체/).click();
+  await expect(arms).toHaveCount(10);
+  await button(/검색 \+ 도구 통과/).click();
+  await expect(cells("최종 검증")).toHaveText(["실패", "통과"]);
+  await expect(cells("실제 원장")).toHaveText(["접수 · 환불", "저장 없음"]);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+  if (process.env.RR_CAPTURE)
+    await page.screenshot({
+      path: process.env.RR_CAPTURE + "/causes-" + info.project.name + ".png",
+      animations: "disabled",
+      fullPage: true,
+    });
+  await button(/X03/).click();
+  await button(/^채점기 통과/).click();
+  await expect(panel.locator(".cause-shift strong")).toHaveText("채점기 판정");
+  await expect(cells("채점기 판정")).toHaveText(["실패", "통과"]);
+  await expect(cells("실제 원장")).toHaveText(["저장 없음", "저장 없음"]);
+  await button(/X04/).click();
+  await expect(cells("채점기 판정")).toHaveText(["통과", "실패"]);
+  await expect(cells("최종 검증")).toHaveText(["실패", "실패"]);
+  await button(/X16/).click();
+  await button(/^도구 통과/).click();
+  await expect(cells("실제 원장")).toHaveText(["저장 없음", "접수"]);
+  await button(/X19/).click();
+  await expect(cells("최종 검증")).toHaveText(["미확인", "미확인"]);
+  await button(/X20/).click();
+  await button(/동시 교체/).click();
+  await expect(arms.filter({ hasText: "통과" })).toHaveCount(0);
+});
+
+test("retry a failed cause audit", async ({ page }) => {
+  await page.route(
+    "**/v1/audits/causes",
+    (route) => route.fulfill({ status: 503 }),
+    { times: 1 },
+  );
+  await navigate(page, "판정 감사");
+  await page.getByRole("button", { name: "원인 분석" }).click();
+  await page.getByRole("button", { name: "다시 시도" }).click();
+  await expect(
+    page.getByRole("article", { name: "교체 전후 근거" }),
+  ).toContainText("X01");
+});

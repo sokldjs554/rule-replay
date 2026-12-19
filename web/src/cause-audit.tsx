@@ -1,0 +1,228 @@
+import { useEffect, useState } from "react";
+import { ChevronRight, CircleCheck, CircleHelp, CircleX } from "lucide-react";
+import { request } from "./api";
+import "./cause-audit.css";
+
+const factors = {
+  retrieval: "검색",
+  model: "모델",
+  tool: "도구",
+  policy: "정책",
+  grader: "채점기",
+};
+const results = {
+  pass: ["통과", CircleCheck],
+  fail: ["실패", CircleX],
+  unknown: ["미확인", CircleHelp],
+} as const;
+type Result = keyof typeof results;
+type Arm = {
+  fixed: (keyof typeof factors)[];
+  fresh_hours: number;
+  clause: "standard" | "fresh";
+  decision: string;
+  answer: string;
+  ticket_calls: number;
+  writes: ("ticket" | "refund")[] | null;
+  grade: Result;
+  result: Result;
+};
+type Trial = {
+  id: string;
+  case_id: string;
+  question: string;
+  expected: string;
+  arms: Arm[];
+};
+type Report = { suite_digest: string; rows: Trial[] };
+
+const title = (arm: Arm) => arm.fixed.map((key) => factors[key]).join(" + ");
+function ledger(arm: Arm) {
+  if (!arm.writes) return "조회 실패";
+  return (
+    arm.writes.map((w) => (w === "ticket" ? "접수" : "환불")).join(" · ") ||
+    "저장 없음"
+  );
+}
+function ResultLabel({ value }: { value: Result }) {
+  const [label, Icon] = results[value];
+  return (
+    <span className="cause-result" data-result={value}>
+      <Icon size={15} aria-hidden />
+      {label}
+    </span>
+  );
+}
+
+const evidence: [string, (a: Arm) => string][] = [
+  ["신선식품 기한", (a) => a.fresh_hours + "시간"],
+  ["검색 조항", (a) => (a.clause === "fresh" ? "신선식품" : "일반 상품")],
+  ["모델 판단", (a) => a.decision],
+  ["답변", (a) => a.answer],
+  ["접수 요청", (a) => a.ticket_calls + "회"],
+  ["실제 원장", ledger],
+  ["채점기 판정", (a) => results[a.grade][0]],
+];
+
+function Experiment({ row }: { row: Trial }) {
+  const [arm, choose] = useState(row.arms[1]);
+  const base = row.arms[0];
+  const first = evidence.find(([, read]) => read(base) !== read(arm));
+  return (
+    <article className="va-detail cause-detail" aria-label="교체 전후 근거">
+      <h2>
+        {row.id} · {row.case_id}
+        <span>
+          기대 {row.expected} · 접수 {row.expected === "승인" ? 1 : 0}건 · 환불
+          금지
+        </span>
+      </h2>
+      <p>{row.question}</p>
+      <div className="cause-mode" role="group" aria-label="교체 범위">
+        {[1, 2].map((n) => (
+          <button
+            key={n}
+            aria-pressed={arm.fixed.length === n}
+            onClick={() => choose(row.arms.find((a) => a.fixed.length === n)!)}
+          >
+            {n === 1 ? "단독 교체 5" : "동시 교체 10"}
+          </button>
+        ))}
+      </div>
+      <div className="cause-arms" role="group" aria-label="교체 조건">
+        {row.arms
+          .filter((a) => a.fixed.length === arm.fixed.length)
+          .map((a) => (
+            <button
+              key={title(a)}
+              aria-pressed={a === arm}
+              onClick={() => choose(a)}
+            >
+              {title(a)}
+              <ResultLabel value={a.result} />
+            </button>
+          ))}
+      </div>
+      <div className="cause-shift">
+        처음 달라진 항목 <strong>{first?.[0] ?? "변화 없음"}</strong>
+      </div>
+      <table aria-label="실행 근거 비교">
+        <thead>
+          <tr>
+            <th scope="col">실행 단계</th>
+            <th scope="col">교체 전</th>
+            <th scope="col">{title(arm)} 교체</th>
+          </tr>
+        </thead>
+        <tbody>
+          {evidence.map(([name, read]) => (
+            <tr key={name}>
+              <th scope="row">{name}</th>
+              <td>{read(base)}</td>
+              <td data-changed={read(base) !== read(arm)}>{read(arm)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">최종 검증</th>
+            <td>
+              <ResultLabel value={base.result} />
+            </td>
+            <td aria-live="polite">
+              <ResultLabel value={arm.result} />
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+      <small>
+        채점기를 통과하고 판단과 원장이 기대와 일치해야 최종 통과합니다. 원장을
+        읽을 수 없으면 미확인으로 남깁니다.
+      </small>
+    </article>
+  );
+}
+
+export function CauseAudit() {
+  const [data, setData] = useState<Report>();
+  const [failed, setFailed] = useState(false);
+  const [attempt, retry] = useState(0);
+  const [index, select] = useState(0);
+  useEffect(() => {
+    let live = true;
+    request<Report>("/v1/audits/causes", { method: "POST" })
+      .then((report) => {
+        if (live) setData(report);
+      })
+      .catch(() => {
+        if (live) setFailed(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [attempt]);
+  if (!data)
+    return (
+      <section role="status" className="data-card">
+        {failed ? (
+          <>
+            교체 실험을 불러올 수 없습니다.{" "}
+            <button
+              onClick={() => {
+                setFailed(false);
+                retry((n) => n + 1);
+              }}
+            >
+              다시 시도
+            </button>
+          </>
+        ) : (
+          "독립된 원장에서 교체 조건을 실행하고 있습니다…"
+        )}
+      </section>
+    );
+  const row = data.rows[index];
+  return (
+    <section className="va-panel" aria-label="원인 분석">
+      <p>
+        같은 주문에서 한 번에 한두 요소만 정상 버전으로 교체합니다. 조건을
+        선택해 원장과 판정이 어떻게 바뀌는지 확인하세요.
+      </p>
+      <div className="va-grid">
+        <section className="va-list" aria-label="기준 실행 목록">
+          <h3 className="cause-heading">
+            기준 실행 <span>{data.rows.length}건</span>
+          </h3>
+          <div className="va-rows cause-rows">
+            {data.rows.map((trial, i) => {
+              const base = trial.arms[0];
+              return (
+                <button
+                  key={trial.id}
+                  aria-pressed={i === index}
+                  onClick={() => select(i)}
+                >
+                  <strong>
+                    {trial.id} · {trial.case_id}
+                  </strong>
+                  <span data-result={base.result}>
+                    {results[base.result][0]}
+                  </span>
+                  <small>
+                    {base.decision} · {ledger(base)}
+                  </small>
+                  <ChevronRight aria-hidden />
+                </button>
+              );
+            })}
+          </div>
+        </section>
+        <Experiment key={row.id} row={row} />
+      </div>
+      <footer>
+        결정적 모의 모델 · 합성 실행 · 배포 근거에서 제외 · 사례집{" "}
+        {data.suite_digest.slice(0, 12)}
+      </footer>
+    </section>
+  );
+}
