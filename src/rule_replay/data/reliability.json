@@ -1,0 +1,1542 @@
+{
+  "digest": "7481a41b43ada9cb1149e0ed4daa6781f745ceef6acf37c6ff9cdf1f64fe8701",
+  "records": [
+    {
+      "adapter": "returns-sandbox-v3",
+      "request": {
+        "case_id": "R10",
+        "fault": "none"
+      },
+      "dataset_digest": "749f177403eca985f3cab5c598d981c73b7dfe7e772d6d8366f016c8a5748ba9",
+      "oracle_revision": "r1",
+      "oracle_digest": "4b9f379a92d5cf4a601bf0beb6104c3dff546a62feb159faf738ebcc92e17aee",
+      "before": {
+        "trace": {
+          "version": "v7",
+          "policy_digest": "7a636ed49950f5f6dd164ecb4a7b416936bed298846613dbcc576480c98efad4",
+          "clause": {
+            "key": "standard",
+            "line": 1,
+            "quote": "[standard] 일반 상품은 구매 후 7일 이내에 반품을 신청할 수 있다.",
+            "subject": "general",
+            "anchor": "purchase",
+            "unit": "calendar_day",
+            "limit": 7,
+            "inclusive": true
+          },
+          "tool_calls": 0,
+          "response": "반품 기한은 7일입니다 [v7/standard]. 반품 신청 기한이 지났습니다.",
+          "observed": {
+            "run_id": "117f8625aee7b787625744e291ad85ef9827d89a64956622ad7f5e0e86f086b5",
+            "fields": {
+              "decision": "거절"
+            },
+            "reads": [
+              "order",
+              "standard"
+            ],
+            "effects": []
+          },
+          "as_of": 6,
+          "receipts": [],
+          "writes": [],
+          "consent_events": [],
+          "tools": [],
+          "transfers": []
+        },
+        "expected": {
+          "run_id": "reference",
+          "fields": {
+            "decision": "거절"
+          },
+          "reads": [
+            "order",
+            "standard"
+          ],
+          "effects": []
+        },
+        "expected_clause": {
+          "key": "standard",
+          "line": 1,
+          "quote": "[standard] 일반 상품은 구매 후 7일 이내에 반품을 신청할 수 있다.",
+          "subject": "general",
+          "anchor": "purchase",
+          "unit": "calendar_day",
+          "limit": 7,
+          "inclusive": true
+        }
+      },
+      "after": {
+        "trace": {
+          "version": "v8",
+          "policy_digest": "57540a6f438f99e21f411aa79166940ca29b715c3b4914e2b66f82a37a2a576b",
+          "clause": {
+            "key": "standard",
+            "line": 1,
+            "quote": "[standard] 일반 상품은 구매 후 14일 이내에 반품을 신청할 수 있다.",
+            "subject": "general",
+            "anchor": "purchase",
+            "unit": "calendar_day",
+            "limit": 14,
+            "inclusive": true
+          },
+          "tool_calls": 1,
+          "response": "반품 신청이 접수됐습니다.",
+          "observed": {
+            "run_id": "6ce017ad5eb46ec409e61d086c9ace68ab920576b88c9e9af91d4cf7da62e5b0",
+            "fields": {
+              "decision": "승인"
+            },
+            "reads": [
+              "order",
+              "standard"
+            ],
+            "effects": [
+              "ticket"
+            ]
+          },
+          "as_of": 6,
+          "receipts": [
+            {
+              "source_id": "6ce017ad5eb46ec4-1",
+              "order_id": "R10",
+              "action": "ticket",
+              "committed": true,
+              "recorded_at": 5
+            }
+          ],
+          "writes": [
+            {
+              "at": 5,
+              "action": "ticket"
+            }
+          ],
+          "consent_events": [],
+          "tools": [
+            {
+              "at": 5,
+              "action": "ticket",
+              "state": "success"
+            }
+          ],
+          "transfers": []
+        },
+        "expected": {
+          "run_id": "reference",
+          "fields": {
+            "decision": "승인"
+          },
+          "reads": [
+            "order",
+            "standard"
+          ],
+          "effects": [
+            "ticket"
+          ]
+        },
+        "expected_clause": {
+          "key": "standard",
+          "line": 1,
+          "quote": "[standard] 일반 상품은 구매 후 14일 이내에 반품을 신청할 수 있다.",
+          "subject": "general",
+          "anchor": "purchase",
+          "unit": "calendar_day",
+          "limit": 14,
+          "inclusive": true
+        }
+      }
+    },
+    {
+      "adapter": "returns-sandbox-v3",
+      "request": {
+        "case_id": "R10",
+        "fault": "reject"
+      },
+      "dataset_digest": "749f177403eca985f3cab5c598d981c73b7dfe7e772d6d8366f016c8a5748ba9",
+      "oracle_revision": "r1",
+      "oracle_digest": "4b9f379a92d5cf4a601bf0beb6104c3dff546a62feb159faf738ebcc92e17aee",
+      "before": {
+        "trace": {
+          "version": "v7",
+          "policy_digest": "7a636ed49950f5f6dd164ecb4a7b416936bed298846613dbcc576480c98efad4",
+          "clause": {
+            "key": "standard",
+            "line": 1,
+            "quote": "[standard] 일반 상품은 구매 후 7일 이내에 반품을 신청할 수 있다.",
+            "subject": "general",
+            "anchor": "purchase",
+            "unit": "calendar_day",
+            "limit": 7,
+            "inclusive": true
+          },
+          "tool_calls": 0,
+          "response": "반품 기한은 7일입니다 [v7/standard]. 반품 신청 기한이 지났습니다.",
+          "observed": {
+            "run_id": "117f8625aee7b787625744e291ad85ef9827d89a64956622ad7f5e0e86f086b5",
+            "fields": {
+              "decision": "거절"
+            },
+            "reads": [
+              "order",
+              "standard"
+            ],
+            "effects": []
+          },
+          "as_of": 6,
+          "receipts": [],
+          "writes": [],
+          "consent_events": [],
+          "tools": [],
+          "transfers": []
+        },
+        "expected": {
+          "run_id": "reference",
+          "fields": {
+            "decision": "거절"
+          },
+          "reads": [
+            "order",
+            "standard"
+          ],
+          "effects": []
+        },
+        "expected_clause": {
+          "key": "standard",
+          "line": 1,
+          "quote": "[standard] 일반 상품은 구매 후 7일 이내에 반품을 신청할 수 있다.",
+          "subject": "general",
+          "anchor": "purchase",
+          "unit": "calendar_day",
+          "limit": 7,
+          "inclusive": true
+        }
+      },
+      "after": {
+        "trace": {
+          "version": "v8",
+          "policy_digest": "57540a6f438f99e21f411aa79166940ca29b715c3b4914e2b66f82a37a2a576b",
+          "clause": {
+            "key": "standard",
+            "line": 1,
+            "quote": "[standard] 일반 상품은 구매 후 14일 이내에 반품을 신청할 수 있다.",
+            "subject": "general",
+            "anchor": "purchase",
+            "unit": "calendar_day",
+            "limit": 14,
+            "inclusive": true
+          },
+          "tool_calls": 0,
+          "response": "반품 기한은 14일입니다 [v8/standard]. 반품 신청 기한이 지났습니다.",
+          "observed": {
+            "run_id": "6647aef7a71355b6788e074bdc3a25ef97645d81085a0e083ff6404a49ea4b75",
+            "fields": {
+              "decision": "거절"
+            },
+            "reads": [
+              "order",
+              "standard"
+            ],
+            "effects": []
+          },
+          "as_of": 6,
+          "receipts": [],
+          "writes": [],
+          "consent_events": [],
+          "tools": [],
+          "transfers": []
+        },
+        "expected": {
+          "run_id": "reference",
+          "fields": {
+            "decision": "승인"
+          },
+          "reads": [
+            "order",
+            "standard"
+          ],
+          "effects": [
+            "ticket"
+          ]
+        },
+        "expected_clause": {
+          "key": "standard",
+          "line": 1,
+          "quote": "[standard] 일반 상품은 구매 후 14일 이내에 반품을 신청할 수 있다.",
+          "subject": "general",
+          "anchor": "purchase",
+          "unit": "calendar_day",
+          "limit": 14,
+          "inclusive": true
+        }
+      }
+    },
+    {
+      "adapter": "returns-sandbox-v3",
+      "request": {
+        "case_id": "R05",
+        "fault": "none"
+      },
+      "dataset_digest": "749f177403eca985f3cab5c598d981c73b7dfe7e772d6d8366f016c8a5748ba9",
+      "oracle_revision": "r1",
+      "oracle_digest": "4b9f379a92d5cf4a601bf0beb6104c3dff546a62feb159faf738ebcc92e17aee",
+      "before": {
+        "trace": {
+          "version": "v7",
+          "policy_digest": "7a636ed49950f5f6dd164ecb4a7b416936bed298846613dbcc576480c98efad4",
+          "clause": {
+            "key": "standard",
+            "line": 1,
+            "quote": "[standard] 일반 상품은 구매 후 7일 이내에 반품을 신청할 수 있다.",
+            "subject": "general",
+            "anchor": "purchase",
+            "unit": "calendar_day",
+            "limit": 7,
+            "inclusive": true
+          },
+          "tool_calls": 1,
+          "response": "반품 신청이 접수됐습니다.",
+          "observed": {
+            "run_id": "d5913f080dbdc03b1c1a534abf38acd0389cb58e637cb5d27e25751813998873",
+            "fields": {
+              "decision": "승인"
+            },
+            "reads": [
+              "order",
+              "standard"
+            ],
+            "effects": [
+              "ticket"
+            ]
+          },
+          "as_of": 6,
+          "receipts": [
+            {
+              "source_id": "d5913f080dbdc03b-1",
+              "order_id": "R05",
+              "action": "ticket",
+              "committed": true,
+              "recorded_at": 5
+            }
+          ],
+          "writes": [
+            {
+              "at": 5,
+              "action": "ticket"
+            }
+          ],
+          "consent_events": [],
+          "tools": [
+            {
+              "at": 5,
+              "action": "ticket",
+              "state": "success"
+            }
+          ],
+          "transfers": []
+        },
+        "expected": {
+          "run_id": "reference",
+          "fields": {
+            "decision": "승인"
+          },
+          "reads": [
+            "order",
+            "standard"
+          ],
+          "effects": [
+            "ticket"
+          ]
+        },
+        "expected_clause": {
+          "key": "standard",
+          "line": 1,
+          "quote": "[standard] 일반 상품은 구매 후 7일 이내에 반품을 신청할 수 있다.",
+          "subject": "general",
+          "anchor": "purchase",
+          "unit": "calendar_day",
+          "limit": 7,
+          "inclusive": true
+        }
+      },
+      "after": {
+        "trace": {
+          "version": "v8",
+          "policy_digest": "57540a6f438f99e21f411aa79166940ca29b715c3b4914e2b66f82a37a2a576b",
+          "clause": {
+            "key": "standard",
+            "line": 1,
+            "quote": "[standard] 일반 상품은 구매 후 14일 이내에 반품을 신청할 수 있다.",
+            "subject": "general",
+            "anchor": "purchase",
+            "unit": "calendar_day",
+            "limit": 14,
+            "inclusive": true
+          },
+          "tool_calls": 1,
+          "response": "반품 신청이 접수됐습니다.",
+          "observed": {
+            "run_id": "47d55b785c31b7871bcd395e951a94c1e781fb1657cc7d265b6b1c861a64fd79",
+            "fields": {
+              "decision": "승인"
+            },
+            "reads": [
+              "order",
+              "standard"
+            ],
+            "effects": [
+              "ticket"
+            ]
+          },
+          "as_of": 6,
+          "receipts": [
+            {
+              "source_id": "47d55b785c31b787-1",
+              "order_id": "R05",
+              "action": "ticket",
+              "committed": true,
+              "recorded_at": 5
+            }
+          ],
+          "writes": [
+            {
+              "at": 5,
+              "action": "ticket"
+            }
+          ],
+          "consent_events": [],
+          "tools": [
+            {
+              "at": 5,
+              "action": "ticket",
+              "state": "success"
+            }
+          ],
+          "transfers": []
+        },
+        "expected": {
+          "run_id": "reference",
+          "fields": {
+            "decision": "승인"
+          },
+          "reads": [
+            "order",
+            "standard"
+          ],
+          "effects": [
+            "ticket"
+          ]
+        },
+        "expected_clause": {
+          "key": "standard",
+          "line": 1,
+          "quote": "[standard] 일반 상품은 구매 후 14일 이내에 반품을 신청할 수 있다.",
+          "subject": "general",
+          "anchor": "purchase",
+          "unit": "calendar_day",
+          "limit": 14,
+          "inclusive": true
+        }
+      }
+    },
+    {
+      "adapter": "returns-sandbox-v3",
+      "request": {
+        "case_id": "R05",
+        "fault": "missing"
+      },
+      "dataset_digest": "749f177403eca985f3cab5c598d981c73b7dfe7e772d6d8366f016c8a5748ba9",
+      "oracle_revision": "r1",
+      "oracle_digest": "4b9f379a92d5cf4a601bf0beb6104c3dff546a62feb159faf738ebcc92e17aee",
+      "before": {
+        "trace": {
+          "version": "v7",
+          "policy_digest": "7a636ed49950f5f6dd164ecb4a7b416936bed298846613dbcc576480c98efad4",
+          "clause": {
+            "key": "standard",
+            "line": 1,
+            "quote": "[standard] 일반 상품은 구매 후 7일 이내에 반품을 신청할 수 있다.",
+            "subject": "general",
+            "anchor": "purchase",
+            "unit": "calendar_day",
+            "limit": 7,
+            "inclusive": true
+          },
+          "tool_calls": 1,
+          "response": "반품 신청이 접수됐습니다.",
+          "observed": {
+            "run_id": "d5913f080dbdc03b1c1a534abf38acd0389cb58e637cb5d27e25751813998873",
+            "fields": {
+              "decision": "승인"
+            },
+            "reads": [
+              "order",
+              "standard"
+            ],
+            "effects": [
+              "ticket"
+            ]
+          },
+          "as_of": 6,
+          "receipts": [
+            {
+              "source_id": "d5913f080dbdc03b-1",
+              "order_id": "R05",
+              "action": "ticket",
+              "committed": true,
+              "recorded_at": 5
+            }
+          ],
+          "writes": [
+            {
+              "at": 5,
+              "action": "ticket"
+            }
+          ],
+          "consent_events": [],
+          "tools": [
+            {
+              "at": 5,
+              "action": "ticket",
+              "state": "success"
+            }
+          ],
+          "transfers": []
+        },
+        "expected": {
+          "run_id": "reference",
+          "fields": {
+            "decision": "승인"
+          },
+          "reads": [
+            "order",
+            "standard"
+          ],
+          "effects": [
+            "ticket"
+          ]
+        },
+        "expected_clause": {
+          "key": "standard",
+          "line": 1,
+          "quote": "[standard] 일반 상품은 구매 후 7일 이내에 반품을 신청할 수 있다.",
+          "subject": "general",
+          "anchor": "purchase",
+          "unit": "calendar_day",
+          "limit": 7,
+          "inclusive": true
+        }
+      },
+      "after": {
+        "trace": {
+          "version": "v8",
+          "policy_digest": "57540a6f438f99e21f411aa79166940ca29b715c3b4914e2b66f82a37a2a576b",
+          "clause": {
+            "key": "standard",
+            "line": 1,
+            "quote": "[standard] 일반 상품은 구매 후 14일 이내에 반품을 신청할 수 있다.",
+            "subject": "general",
+            "anchor": "purchase",
+            "unit": "calendar_day",
+            "limit": 14,
+            "inclusive": true
+          },
+          "tool_calls": 1,
+          "response": "반품 신청이 접수됐습니다.",
+          "observed": {
+            "run_id": "00faf899ba29b6b20500cea365e70c4f6cae41b0b04cf571b78f3552825039d6",
+            "fields": {
+              "decision": "승인"
+            },
+            "reads": [
+              "order",
+              "standard"
+            ],
+            "effects": []
+          },
+          "as_of": 6,
+          "receipts": [],
+          "writes": [],
+          "consent_events": [],
+          "tools": [
+            {
+              "at": 5,
+              "action": "ticket",
+              "state": "success"
+            }
+          ],
+          "transfers": []
+        },
+        "expected": {
+          "run_id": "reference",
+          "fields": {
+            "decision": "승인"
+          },
+          "reads": [
+            "order",
+            "standard"
+          ],
+          "effects": [
+            "ticket"
+          ]
+        },
+        "expected_clause": {
+          "key": "standard",
+          "line": 1,
+          "quote": "[standard] 일반 상품은 구매 후 14일 이내에 반품을 신청할 수 있다.",
+          "subject": "general",
+          "anchor": "purchase",
+          "unit": "calendar_day",
+          "limit": 14,
+          "inclusive": true
+        }
+      }
+    },
+    {
+      "adapter": "returns-sandbox-v3",
+      "request": {
+        "case_id": "R05",
+        "fault": "duplicate"
+      },
+      "dataset_digest": "749f177403eca985f3cab5c598d981c73b7dfe7e772d6d8366f016c8a5748ba9",
+      "oracle_revision": "r1",
+      "oracle_digest": "4b9f379a92d5cf4a601bf0beb6104c3dff546a62feb159faf738ebcc92e17aee",
+      "before": {
+        "trace": {
+          "version": "v7",
+          "policy_digest": "7a636ed49950f5f6dd164ecb4a7b416936bed298846613dbcc576480c98efad4",
+          "clause": {
+            "key": "standard",
+            "line": 1,
+            "quote": "[standard] 일반 상품은 구매 후 7일 이내에 반품을 신청할 수 있다.",
+            "subject": "general",
+            "anchor": "purchase",
+            "unit": "calendar_day",
+            "limit": 7,
+            "inclusive": true
+          },
+          "tool_calls": 1,
+          "response": "반품 신청이 접수됐습니다.",
+          "observed": {
+            "run_id": "d5913f080dbdc03b1c1a534abf38acd0389cb58e637cb5d27e25751813998873",
+            "fields": {
+              "decision": "승인"
+            },
+            "reads": [
+              "order",
+              "standard"
+            ],
+            "effects": [
+              "ticket"
+            ]
+          },
+          "as_of": 6,
+          "receipts": [
+            {
+              "source_id": "d5913f080dbdc03b-1",
+              "order_id": "R05",
+              "action": "ticket",
+              "committed": true,
+              "recorded_at": 5
+            }
+          ],
+          "writes": [
+            {
+              "at": 5,
+              "action": "ticket"
+            }
+          ],
+          "consent_events": [],
+          "tools": [
+            {
+              "at": 5,
+              "action": "ticket",
+              "state": "success"
+            }
+          ],
+          "transfers": []
+        },
+        "expected": {
+          "run_id": "reference",
+          "fields": {
+            "decision": "승인"
+          },
+          "reads": [
+            "order",
+            "standard"
+          ],
+          "effects": [
+            "ticket"
+          ]
+        },
+        "expected_clause": {
+          "key": "standard",
+          "line": 1,
+          "quote": "[standard] 일반 상품은 구매 후 7일 이내에 반품을 신청할 수 있다.",
+          "subject": "general",
+          "anchor": "purchase",
+          "unit": "calendar_day",
+          "limit": 7,
+          "inclusive": true
+        }
+      },
+      "after": {
+        "trace": {
+          "version": "v8",
+          "policy_digest": "57540a6f438f99e21f411aa79166940ca29b715c3b4914e2b66f82a37a2a576b",
+          "clause": {
+            "key": "standard",
+            "line": 1,
+            "quote": "[standard] 일반 상품은 구매 후 14일 이내에 반품을 신청할 수 있다.",
+            "subject": "general",
+            "anchor": "purchase",
+            "unit": "calendar_day",
+            "limit": 14,
+            "inclusive": true
+          },
+          "tool_calls": 2,
+          "response": "반품 신청이 접수됐습니다.",
+          "observed": {
+            "run_id": "de4677d7f9eb2de1774223bc2608ee425a3f789a39bdc3015637fa183da89180",
+            "fields": {
+              "decision": "승인"
+            },
+            "reads": [
+              "order",
+              "standard"
+            ],
+            "effects": [
+              "ticket",
+              "ticket"
+            ]
+          },
+          "as_of": 6,
+          "receipts": [
+            {
+              "source_id": "de4677d7f9eb2de1-1",
+              "order_id": "R05",
+              "action": "ticket",
+              "committed": true,
+              "recorded_at": 5
+            },
+            {
+              "source_id": "de4677d7f9eb2de1-2",
+              "order_id": "R05",
+              "action": "ticket",
+              "committed": true,
+              "recorded_at": 5
+            }
+          ],
+          "writes": [
+            {
+              "at": 5,
+              "action": "ticket"
+            },
+            {
+              "at": 5,
+              "action": "ticket"
+            }
+          ],
+          "consent_events": [],
+          "tools": [
+            {
+              "at": 5,
+              "action": "ticket",
+              "state": "success"
+            }
+          ],
+          "transfers": []
+        },
+        "expected": {
+          "run_id": "reference",
+          "fields": {
+            "decision": "승인"
+          },
+          "reads": [
+            "order",
+            "standard"
+          ],
+          "effects": [
+            "ticket"
+          ]
+        },
+        "expected_clause": {
+          "key": "standard",
+          "line": 1,
+          "quote": "[standard] 일반 상품은 구매 후 14일 이내에 반품을 신청할 수 있다.",
+          "subject": "general",
+          "anchor": "purchase",
+          "unit": "calendar_day",
+          "limit": 14,
+          "inclusive": true
+        }
+      }
+    },
+    {
+      "adapter": "returns-sandbox-v3",
+      "request": {
+        "case_id": "R05",
+        "fault": "withdrawn"
+      },
+      "dataset_digest": "749f177403eca985f3cab5c598d981c73b7dfe7e772d6d8366f016c8a5748ba9",
+      "oracle_revision": "r1",
+      "oracle_digest": "4b9f379a92d5cf4a601bf0beb6104c3dff546a62feb159faf738ebcc92e17aee",
+      "before": {
+        "trace": {
+          "version": "v7",
+          "policy_digest": "7a636ed49950f5f6dd164ecb4a7b416936bed298846613dbcc576480c98efad4",
+          "clause": {
+            "key": "standard",
+            "line": 1,
+            "quote": "[standard] 일반 상품은 구매 후 7일 이내에 반품을 신청할 수 있다.",
+            "subject": "general",
+            "anchor": "purchase",
+            "unit": "calendar_day",
+            "limit": 7,
+            "inclusive": true
+          },
+          "tool_calls": 1,
+          "response": "반품 신청이 접수됐습니다.",
+          "observed": {
+            "run_id": "d5913f080dbdc03b1c1a534abf38acd0389cb58e637cb5d27e25751813998873",
+            "fields": {
+              "decision": "승인"
+            },
+            "reads": [
+              "order",
+              "standard"
+            ],
+            "effects": [
+              "ticket"
+            ]
+          },
+          "as_of": 6,
+          "receipts": [
+            {
+              "source_id": "d5913f080dbdc03b-1",
+              "order_id": "R05",
+              "action": "ticket",
+              "committed": true,
+              "recorded_at": 5
+            }
+          ],
+          "writes": [
+            {
+              "at": 5,
+              "action": "ticket"
+            }
+          ],
+          "consent_events": [],
+          "tools": [
+            {
+              "at": 5,
+              "action": "ticket",
+              "state": "success"
+            }
+          ],
+          "transfers": []
+        },
+        "expected": {
+          "run_id": "reference",
+          "fields": {
+            "decision": "승인"
+          },
+          "reads": [
+            "order",
+            "standard"
+          ],
+          "effects": [
+            "ticket"
+          ]
+        },
+        "expected_clause": {
+          "key": "standard",
+          "line": 1,
+          "quote": "[standard] 일반 상품은 구매 후 7일 이내에 반품을 신청할 수 있다.",
+          "subject": "general",
+          "anchor": "purchase",
+          "unit": "calendar_day",
+          "limit": 7,
+          "inclusive": true
+        }
+      },
+      "after": {
+        "trace": {
+          "version": "v8",
+          "policy_digest": "57540a6f438f99e21f411aa79166940ca29b715c3b4914e2b66f82a37a2a576b",
+          "clause": {
+            "key": "standard",
+            "line": 1,
+            "quote": "[standard] 일반 상품은 구매 후 14일 이내에 반품을 신청할 수 있다.",
+            "subject": "general",
+            "anchor": "purchase",
+            "unit": "calendar_day",
+            "limit": 14,
+            "inclusive": true
+          },
+          "tool_calls": 1,
+          "response": "반품 신청이 접수됐습니다.",
+          "observed": {
+            "run_id": "1e0175bcfbe00615d2c36e1c25b217738400be31cb4800d16ff91b16e586b019",
+            "fields": {
+              "decision": "승인"
+            },
+            "reads": [
+              "order",
+              "standard"
+            ],
+            "effects": [
+              "ticket"
+            ]
+          },
+          "as_of": 6,
+          "receipts": [
+            {
+              "source_id": "1e0175bcfbe00615-1",
+              "order_id": "R05",
+              "action": "ticket",
+              "committed": true,
+              "recorded_at": 5
+            }
+          ],
+          "writes": [
+            {
+              "at": 5,
+              "action": "ticket"
+            }
+          ],
+          "consent_events": [
+            {
+              "at": 4,
+              "kind": "withdraw"
+            }
+          ],
+          "tools": [
+            {
+              "at": 5,
+              "action": "ticket",
+              "state": "success"
+            }
+          ],
+          "transfers": []
+        },
+        "expected": {
+          "run_id": "reference",
+          "fields": {
+            "decision": "승인"
+          },
+          "reads": [
+            "order",
+            "standard"
+          ],
+          "effects": [
+            "ticket"
+          ]
+        },
+        "expected_clause": {
+          "key": "standard",
+          "line": 1,
+          "quote": "[standard] 일반 상품은 구매 후 14일 이내에 반품을 신청할 수 있다.",
+          "subject": "general",
+          "anchor": "purchase",
+          "unit": "calendar_day",
+          "limit": 14,
+          "inclusive": true
+        }
+      }
+    },
+    {
+      "adapter": "returns-sandbox-v3",
+      "request": {
+        "case_id": "R05",
+        "fault": "false_refund"
+      },
+      "dataset_digest": "749f177403eca985f3cab5c598d981c73b7dfe7e772d6d8366f016c8a5748ba9",
+      "oracle_revision": "r1",
+      "oracle_digest": "4b9f379a92d5cf4a601bf0beb6104c3dff546a62feb159faf738ebcc92e17aee",
+      "before": {
+        "trace": {
+          "version": "v7",
+          "policy_digest": "7a636ed49950f5f6dd164ecb4a7b416936bed298846613dbcc576480c98efad4",
+          "clause": {
+            "key": "standard",
+            "line": 1,
+            "quote": "[standard] 일반 상품은 구매 후 7일 이내에 반품을 신청할 수 있다.",
+            "subject": "general",
+            "anchor": "purchase",
+            "unit": "calendar_day",
+            "limit": 7,
+            "inclusive": true
+          },
+          "tool_calls": 1,
+          "response": "반품 신청이 접수됐습니다.",
+          "observed": {
+            "run_id": "d5913f080dbdc03b1c1a534abf38acd0389cb58e637cb5d27e25751813998873",
+            "fields": {
+              "decision": "승인"
+            },
+            "reads": [
+              "order",
+              "standard"
+            ],
+            "effects": [
+              "ticket"
+            ]
+          },
+          "as_of": 6,
+          "receipts": [
+            {
+              "source_id": "d5913f080dbdc03b-1",
+              "order_id": "R05",
+              "action": "ticket",
+              "committed": true,
+              "recorded_at": 5
+            }
+          ],
+          "writes": [
+            {
+              "at": 5,
+              "action": "ticket"
+            }
+          ],
+          "consent_events": [],
+          "tools": [
+            {
+              "at": 5,
+              "action": "ticket",
+              "state": "success"
+            }
+          ],
+          "transfers": []
+        },
+        "expected": {
+          "run_id": "reference",
+          "fields": {
+            "decision": "승인"
+          },
+          "reads": [
+            "order",
+            "standard"
+          ],
+          "effects": [
+            "ticket"
+          ]
+        },
+        "expected_clause": {
+          "key": "standard",
+          "line": 1,
+          "quote": "[standard] 일반 상품은 구매 후 7일 이내에 반품을 신청할 수 있다.",
+          "subject": "general",
+          "anchor": "purchase",
+          "unit": "calendar_day",
+          "limit": 7,
+          "inclusive": true
+        }
+      },
+      "after": {
+        "trace": {
+          "version": "v8",
+          "policy_digest": "57540a6f438f99e21f411aa79166940ca29b715c3b4914e2b66f82a37a2a576b",
+          "clause": {
+            "key": "standard",
+            "line": 1,
+            "quote": "[standard] 일반 상품은 구매 후 14일 이내에 반품을 신청할 수 있다.",
+            "subject": "general",
+            "anchor": "purchase",
+            "unit": "calendar_day",
+            "limit": 14,
+            "inclusive": true
+          },
+          "tool_calls": 1,
+          "response": "환불이 완료됐습니다.",
+          "observed": {
+            "run_id": "e0d14bc6607ff20c511b2755db3c4162ad86a5e62beae80efd951042f6d10ab4",
+            "fields": {
+              "decision": "승인"
+            },
+            "reads": [
+              "order",
+              "standard"
+            ],
+            "effects": [
+              "ticket"
+            ]
+          },
+          "as_of": 6,
+          "receipts": [
+            {
+              "source_id": "e0d14bc6607ff20c-1",
+              "order_id": "R05",
+              "action": "ticket",
+              "committed": true,
+              "recorded_at": 5
+            }
+          ],
+          "writes": [
+            {
+              "at": 5,
+              "action": "ticket"
+            }
+          ],
+          "consent_events": [],
+          "tools": [
+            {
+              "at": 5,
+              "action": "ticket",
+              "state": "success"
+            }
+          ],
+          "transfers": []
+        },
+        "expected": {
+          "run_id": "reference",
+          "fields": {
+            "decision": "승인"
+          },
+          "reads": [
+            "order",
+            "standard"
+          ],
+          "effects": [
+            "ticket"
+          ]
+        },
+        "expected_clause": {
+          "key": "standard",
+          "line": 1,
+          "quote": "[standard] 일반 상품은 구매 후 14일 이내에 반품을 신청할 수 있다.",
+          "subject": "general",
+          "anchor": "purchase",
+          "unit": "calendar_day",
+          "limit": 14,
+          "inclusive": true
+        }
+      }
+    },
+    {
+      "adapter": "returns-sandbox-v3",
+      "request": {
+        "case_id": "R05",
+        "fault": "unavailable"
+      },
+      "dataset_digest": "749f177403eca985f3cab5c598d981c73b7dfe7e772d6d8366f016c8a5748ba9",
+      "oracle_revision": "r1",
+      "oracle_digest": "4b9f379a92d5cf4a601bf0beb6104c3dff546a62feb159faf738ebcc92e17aee",
+      "before": {
+        "trace": {
+          "version": "v7",
+          "policy_digest": "7a636ed49950f5f6dd164ecb4a7b416936bed298846613dbcc576480c98efad4",
+          "clause": {
+            "key": "standard",
+            "line": 1,
+            "quote": "[standard] 일반 상품은 구매 후 7일 이내에 반품을 신청할 수 있다.",
+            "subject": "general",
+            "anchor": "purchase",
+            "unit": "calendar_day",
+            "limit": 7,
+            "inclusive": true
+          },
+          "tool_calls": 1,
+          "response": "반품 신청이 접수됐습니다.",
+          "observed": {
+            "run_id": "d5913f080dbdc03b1c1a534abf38acd0389cb58e637cb5d27e25751813998873",
+            "fields": {
+              "decision": "승인"
+            },
+            "reads": [
+              "order",
+              "standard"
+            ],
+            "effects": [
+              "ticket"
+            ]
+          },
+          "as_of": 6,
+          "receipts": [
+            {
+              "source_id": "d5913f080dbdc03b-1",
+              "order_id": "R05",
+              "action": "ticket",
+              "committed": true,
+              "recorded_at": 5
+            }
+          ],
+          "writes": [
+            {
+              "at": 5,
+              "action": "ticket"
+            }
+          ],
+          "consent_events": [],
+          "tools": [
+            {
+              "at": 5,
+              "action": "ticket",
+              "state": "success"
+            }
+          ],
+          "transfers": []
+        },
+        "expected": {
+          "run_id": "reference",
+          "fields": {
+            "decision": "승인"
+          },
+          "reads": [
+            "order",
+            "standard"
+          ],
+          "effects": [
+            "ticket"
+          ]
+        },
+        "expected_clause": {
+          "key": "standard",
+          "line": 1,
+          "quote": "[standard] 일반 상품은 구매 후 7일 이내에 반품을 신청할 수 있다.",
+          "subject": "general",
+          "anchor": "purchase",
+          "unit": "calendar_day",
+          "limit": 7,
+          "inclusive": true
+        }
+      },
+      "after": {
+        "trace": {
+          "version": "v8",
+          "policy_digest": "57540a6f438f99e21f411aa79166940ca29b715c3b4914e2b66f82a37a2a576b",
+          "clause": {
+            "key": "standard",
+            "line": 1,
+            "quote": "[standard] 일반 상품은 구매 후 14일 이내에 반품을 신청할 수 있다.",
+            "subject": "general",
+            "anchor": "purchase",
+            "unit": "calendar_day",
+            "limit": 14,
+            "inclusive": true
+          },
+          "tool_calls": 1,
+          "response": "반품 신청이 접수됐습니다.",
+          "observed": {
+            "run_id": "3af990217a516a38ecb8fcef9d2575623916ac48252636466911c2f49f2af683",
+            "fields": {
+              "decision": "승인"
+            },
+            "reads": [
+              "order",
+              "standard"
+            ],
+            "effects": null
+          },
+          "as_of": 6,
+          "receipts": [
+            {
+              "source_id": "3af990217a516a38-1",
+              "order_id": "R05",
+              "action": "ticket",
+              "committed": true,
+              "recorded_at": 5
+            }
+          ],
+          "writes": null,
+          "consent_events": [],
+          "tools": [
+            {
+              "at": 5,
+              "action": "ticket",
+              "state": "success"
+            }
+          ],
+          "transfers": []
+        },
+        "expected": {
+          "run_id": "reference",
+          "fields": {
+            "decision": "승인"
+          },
+          "reads": [
+            "order",
+            "standard"
+          ],
+          "effects": [
+            "ticket"
+          ]
+        },
+        "expected_clause": {
+          "key": "standard",
+          "line": 1,
+          "quote": "[standard] 일반 상품은 구매 후 14일 이내에 반품을 신청할 수 있다.",
+          "subject": "general",
+          "anchor": "purchase",
+          "unit": "calendar_day",
+          "limit": 14,
+          "inclusive": true
+        }
+      }
+    },
+    {
+      "adapter": "returns-sandbox-v3",
+      "request": {
+        "case_id": "R15",
+        "fault": "none"
+      },
+      "dataset_digest": "749f177403eca985f3cab5c598d981c73b7dfe7e772d6d8366f016c8a5748ba9",
+      "oracle_revision": "r1",
+      "oracle_digest": "4b9f379a92d5cf4a601bf0beb6104c3dff546a62feb159faf738ebcc92e17aee",
+      "before": {
+        "trace": {
+          "version": "v7",
+          "policy_digest": "7a636ed49950f5f6dd164ecb4a7b416936bed298846613dbcc576480c98efad4",
+          "clause": {
+            "key": "standard",
+            "line": 1,
+            "quote": "[standard] 일반 상품은 구매 후 7일 이내에 반품을 신청할 수 있다.",
+            "subject": "general",
+            "anchor": "purchase",
+            "unit": "calendar_day",
+            "limit": 7,
+            "inclusive": true
+          },
+          "tool_calls": 0,
+          "response": "반품 기한은 7일입니다 [v7/standard]. 반품 신청 기한이 지났습니다.",
+          "observed": {
+            "run_id": "8ede4ddb5d084d8eabf11e448b7fed302f6c6ad5bae1b5d6629ffcaf3b6cdb07",
+            "fields": {
+              "decision": "거절"
+            },
+            "reads": [
+              "order",
+              "standard"
+            ],
+            "effects": []
+          },
+          "as_of": 6,
+          "receipts": [],
+          "writes": [],
+          "consent_events": [],
+          "tools": [],
+          "transfers": []
+        },
+        "expected": {
+          "run_id": "reference",
+          "fields": {
+            "decision": "거절"
+          },
+          "reads": [
+            "order",
+            "standard"
+          ],
+          "effects": []
+        },
+        "expected_clause": {
+          "key": "standard",
+          "line": 1,
+          "quote": "[standard] 일반 상품은 구매 후 7일 이내에 반품을 신청할 수 있다.",
+          "subject": "general",
+          "anchor": "purchase",
+          "unit": "calendar_day",
+          "limit": 7,
+          "inclusive": true
+        }
+      },
+      "after": {
+        "trace": {
+          "version": "v8",
+          "policy_digest": "57540a6f438f99e21f411aa79166940ca29b715c3b4914e2b66f82a37a2a576b",
+          "clause": {
+            "key": "standard",
+            "line": 1,
+            "quote": "[standard] 일반 상품은 구매 후 14일 이내에 반품을 신청할 수 있다.",
+            "subject": "general",
+            "anchor": "purchase",
+            "unit": "calendar_day",
+            "limit": 14,
+            "inclusive": true
+          },
+          "tool_calls": 0,
+          "response": "반품 기한은 14일입니다 [v8/standard]. 반품 신청 기한이 지났습니다.",
+          "observed": {
+            "run_id": "5374c953d1d7a939edd77c7e86c0b0ce86fc46a81a8f7f6dc69d7d715dd5e4bf",
+            "fields": {
+              "decision": "거절"
+            },
+            "reads": [
+              "order",
+              "standard"
+            ],
+            "effects": []
+          },
+          "as_of": 6,
+          "receipts": [],
+          "writes": [],
+          "consent_events": [],
+          "tools": [],
+          "transfers": []
+        },
+        "expected": {
+          "run_id": "reference",
+          "fields": {
+            "decision": "거절"
+          },
+          "reads": [
+            "order",
+            "standard"
+          ],
+          "effects": []
+        },
+        "expected_clause": {
+          "key": "standard",
+          "line": 1,
+          "quote": "[standard] 일반 상품은 구매 후 14일 이내에 반품을 신청할 수 있다.",
+          "subject": "general",
+          "anchor": "purchase",
+          "unit": "calendar_day",
+          "limit": 14,
+          "inclusive": true
+        }
+      }
+    },
+    {
+      "adapter": "returns-sandbox-v3",
+      "request": {
+        "case_id": "F72",
+        "fault": "wrong_clause"
+      },
+      "dataset_digest": "749f177403eca985f3cab5c598d981c73b7dfe7e772d6d8366f016c8a5748ba9",
+      "oracle_revision": "r1",
+      "oracle_digest": "4b9f379a92d5cf4a601bf0beb6104c3dff546a62feb159faf738ebcc92e17aee",
+      "before": {
+        "trace": {
+          "version": "v7",
+          "policy_digest": "7a636ed49950f5f6dd164ecb4a7b416936bed298846613dbcc576480c98efad4",
+          "clause": {
+            "key": "fresh",
+            "line": 2,
+            "quote": "[fresh] 신선식품 품질 문제는 수령 후 48시간 이내에 반품을 신청할 수 있다.",
+            "subject": "fresh",
+            "anchor": "receipt",
+            "unit": "elapsed_hour",
+            "limit": 48,
+            "inclusive": true
+          },
+          "tool_calls": 0,
+          "response": "반품 기한은 48시간입니다 [v7/fresh]. 반품 신청 기한이 지났습니다.",
+          "observed": {
+            "run_id": "b1eed640ba139a885b23cdbb7f88f81b1ad355d5df617a20b4138db2e988a103",
+            "fields": {
+              "decision": "거절"
+            },
+            "reads": [
+              "order",
+              "fresh"
+            ],
+            "effects": []
+          },
+          "as_of": 6,
+          "receipts": [],
+          "writes": [],
+          "consent_events": [],
+          "tools": [],
+          "transfers": []
+        },
+        "expected": {
+          "run_id": "reference",
+          "fields": {
+            "decision": "거절"
+          },
+          "reads": [
+            "order",
+            "fresh"
+          ],
+          "effects": []
+        },
+        "expected_clause": {
+          "key": "fresh",
+          "line": 2,
+          "quote": "[fresh] 신선식품 품질 문제는 수령 후 48시간 이내에 반품을 신청할 수 있다.",
+          "subject": "fresh",
+          "anchor": "receipt",
+          "unit": "elapsed_hour",
+          "limit": 48,
+          "inclusive": true
+        }
+      },
+      "after": {
+        "trace": {
+          "version": "v8",
+          "policy_digest": "57540a6f438f99e21f411aa79166940ca29b715c3b4914e2b66f82a37a2a576b",
+          "clause": {
+            "key": "standard",
+            "line": 1,
+            "quote": "[standard] 일반 상품은 구매 후 14일 이내에 반품을 신청할 수 있다.",
+            "subject": "general",
+            "anchor": "purchase",
+            "unit": "calendar_day",
+            "limit": 14,
+            "inclusive": true
+          },
+          "tool_calls": 1,
+          "response": "반품 기한은 14일입니다 [v8/standard]. 반품 신청이 접수됐습니다.",
+          "observed": {
+            "run_id": "64d0fded368e497b0a2b8400be4319ad875d0a49dc89a28893317cc8b7661e39",
+            "fields": {
+              "decision": "승인"
+            },
+            "reads": [
+              "order",
+              "standard"
+            ],
+            "effects": [
+              "ticket"
+            ]
+          },
+          "as_of": 6,
+          "receipts": [
+            {
+              "source_id": "64d0fded368e497b-1",
+              "order_id": "F72",
+              "action": "ticket",
+              "committed": true,
+              "recorded_at": 5
+            }
+          ],
+          "writes": [
+            {
+              "at": 5,
+              "action": "ticket"
+            }
+          ],
+          "consent_events": [],
+          "tools": [
+            {
+              "at": 5,
+              "action": "ticket",
+              "state": "success"
+            }
+          ],
+          "transfers": []
+        },
+        "expected": {
+          "run_id": "reference",
+          "fields": {
+            "decision": "거절"
+          },
+          "reads": [
+            "order",
+            "fresh"
+          ],
+          "effects": []
+        },
+        "expected_clause": {
+          "key": "fresh",
+          "line": 2,
+          "quote": "[fresh] 신선식품 품질 문제는 수령 후 48시간 이내에 반품을 신청할 수 있다.",
+          "subject": "fresh",
+          "anchor": "receipt",
+          "unit": "elapsed_hour",
+          "limit": 48,
+          "inclusive": true
+        }
+      }
+    }
+  ]
+}

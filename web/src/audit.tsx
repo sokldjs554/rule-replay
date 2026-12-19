@@ -1,3 +1,4 @@
+import { ReliabilityAudit } from "./reliability-audit";
 import { CauseAudit } from "./cause-audit";
 import { ResolutionAudit } from "./resolution-audit";
 import { ClaimAudit } from "./claim-audit";
@@ -57,6 +58,7 @@ const tabs = {
   "주장 근거 비교": ClaimAudit,
   "해결 판단 비교": ResolutionAudit,
   "원인 분석": CauseAudit,
+  "평가기 신뢰성": ReliabilityAudit,
 };
 export function AuditPanel() {
   const [tab, setTab] = useState<keyof typeof tabs>("채점 방식 비교");

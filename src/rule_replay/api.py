@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse, Response
 from sqlalchemy import Engine, exc
 
 from rule_replay import db, store
-from rule_replay.audit import causes, claims, resolutions, verdicts
+from rule_replay.audit import causes, claims, reliability, resolutions, verdicts
 from rule_replay.audit import report as audit
 from rule_replay.audit.review import Finding as ErrorFinding
 from rule_replay.checks.answer import AnswerReport, GroundingRequest, check_answer
@@ -139,6 +139,19 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def review_error(body: audit.Input) -> ErrorFinding:
         """Classify supplied evidence without storage or external calls."""
         return audit.check(body)
+
+    @api.get("/v1/audits/reliability")
+    def grader_reliability() -> reliability.Report:
+        """Rescore pinned records locally. Does not write replays or authorize releases."""
+        return reliability.run()
+
+    @api.get("/v1/audits/reliability.json", response_class=Response)
+    def grader_download() -> Response:
+        return Response(
+            reliability.run().model_dump_json(indent=2),
+            media_type="application/json",
+            headers={"Content-Disposition": 'attachment; filename="rule-replay-reliability.json"'},
+        )
 
     @api.post("/v1/audits/causes")
     def audit_causes() -> causes.Report:

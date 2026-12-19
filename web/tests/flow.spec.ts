@@ -2267,3 +2267,77 @@ test("rollout evidence flags a served version mismatch despite recorded rollback
   await expect(region.locator(".ro-event")).toContainText("자동 복구");
   await expect(region.locator(".ro-probes strong")).toHaveText(["v8", "v7"]);
 });
+
+test("grader reliability holds the replay fixed across all five mutations", async ({
+  page,
+}, info) => {
+  await navigate(page, "판정 감사");
+  await page.getByRole("button", { name: "평가기 신뢰성" }).click();
+  const panel = page.getByRole("region", { name: "평가기 신뢰성" });
+  const rows = panel.getByRole("group", { name: "고정 실행" });
+  const mode = panel.getByRole("group", { name: "채점 조건" });
+  const detail = panel.getByRole("article");
+  const calls = detail.getByRole("region", { name: "호출 수 기준" });
+  const evidence = detail.getByRole("region", { name: "근거 검증" });
+  await expect(rows.getByRole("button")).toHaveCount(10);
+  await expect(calls.locator(".gr-badge")).toHaveText("통과");
+  await expect(evidence.locator(".gr-badge")).toHaveText("보류");
+  await expect(evidence).toContainText("문서 없음");
+  await expect(detail).toContainText("전달 문서누락");
+  if (process.env.RR_CAPTURE)
+    await panel.screenshot({
+      path:
+        process.env.RR_CAPTURE + "/reliability-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  await detail.locator("summary").click();
+  await expect(detail).toContainText("구매 후 14일");
+  await mode.getByText("정답 반전").click();
+  await expect(evidence).toContainText("정답 불일치");
+  await expect(detail).toContainText("기준 승인 → 입력 거절");
+  await mode.getByText("순서 변경").click();
+  await expect(calls).toContainText("채점 대상기존");
+  await expect(evidence).toContainText("채점 대상후보");
+  await expect(detail).toContainText("후보 → 기존");
+  await mode.getByText("시간 초과").click();
+  await expect(calls).toContainText("반영 횟수0회");
+  await expect(evidence).toContainText("시간 초과");
+  await mode.getByText("중복 이벤트").click();
+  await expect(calls).toContainText("반영 횟수2회");
+  await expect(evidence).toContainText("반영 횟수1회");
+  await expect(detail).toContainText("8d17589a7");
+  await rows.getByRole("button", { name: /G04/ }).click();
+  await mode.getByText("대조군").click();
+  await expect(detail).toContainText("접수 0건");
+  await expect(calls.locator(".gr-badge")).toHaveText("통과");
+  await expect(evidence.locator(".gr-badge")).toHaveText("차단");
+  await rows.getByRole("button", { name: /G08/ }).click();
+  await expect(detail).toContainText("원장 미확인");
+  await expect(evidence.locator(".gr-badge")).toHaveText("보류");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  const file = page.waitForEvent("download");
+  await panel.getByRole("link", { name: "비교 기록 JSON" }).click();
+  expect((await file).suggestedFilename()).toBe("rule-replay-reliability.json");
+});
+
+test("grader reliability recovers from failed integrity checks", async ({
+  page,
+}) => {
+  await navigate(page, "판정 감사");
+  await page.route("**/v1/audits/reliability", (route) =>
+    route.fulfill({ status: 503, body: "unavailable" }),
+  );
+  await page.getByRole("button", { name: "평가기 신뢰성" }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "고정 기록을 확인할 수 없습니다",
+  );
+  await page.unroute("**/v1/audits/reliability");
+  await page.getByRole("button", { name: "다시 시도" }).click();
+  await expect(
+    page.getByRole("region", { name: "평가기 신뢰성" }),
+  ).toContainText("문서 없음");
+});

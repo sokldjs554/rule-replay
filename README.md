@@ -299,6 +299,12 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 [데스크톱](docs/causes-desktop.png) · [모바일](docs/causes-mobile.png) · [실습 21](labs/21_diagnosis/) · [검증 기록](docs/verification.md#실습-21--원인-분석)
 
+### 평가기 신뢰성
+
+**판정 감사 → 평가기 신뢰성**에서 합성 실행 10건을 고정하고 두 로컬 채점기를 비교한다. G01의 **문서 누락**에서는 호출 수 기준이 통과, 근거 검증이 보류다. **순서 변경**에서는 두 채점기가 실제로 어떤 실행을 선택했는지 확인한다. **대조군**에서 G04의 접수 0건과 G08의 원장 미확인을 비교할 수 있다. JSON 다운로드에는 조건마다 원본 실행 ID, 채점 입력과 두 응답이 들어 있다.
+
+[데스크톱](docs/reliability-desktop.png) · [모바일](docs/reliability-mobile.png) · [실습 27](labs/27_reliability/) · [측정 조건과 결과](docs/verification.md#실습-27--평가기-신뢰성)
+
 ## 버전 관리
 
 기존 설치는 먼저 `uv run --frozen alembic upgrade head`를 실행하고 API를 다시 시작한다.
@@ -419,6 +425,8 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | POST /v1/evaluations · GET /v1/evaluations/{id} | trace_id로 채점을 접수하고 202와 status_url을 받는다. 상태는 queued, completed, failed 중 하나다. |
 | GET /v1/evaluations/{id}/findings | 채점 완료 후 판정기 버전, 두 버전의 위반과 미확인 항목, 회귀 판정을 반환한다. |
 | POST /v1/checks/error-review | expected(통과 pass, 차단 block, 정답 없음 null), observed(pass, block, hold)와 선택적 retrieval_fixed, tool_fixed, joint_fixed(참·거짓·null)로 오류와 원인 후보를 판정한다. |
+| GET /v1/audits/reliability | 고정 실행 10건의 대조군과 5개 변이를 두 로컬 채점기로 재채점한다. 배포 및 실행 기록을 변경하지 않는다. |
+| GET /v1/audits/reliability.json | 동일한 입력·판정·감지 신호와 채점 대상, 결과 반영 횟수를 JSON으로 내려받는다. |
 | POST /v1/audits/causes | 본문 없이 요청한다. 20개 합성 실험에서 교체한 요소, 조항, 판단, 도구 요청, 원장, 채점기 판정과 최종 검증 결과를 반환한다. 각 행의 `diagnosis`에 진단과 최소 교체 후보를, `metrics`에 전체 지표를 담는다. |
 | POST /v1/audits/resolutions | 본문 없이 요청한다. 반품 접수 24건의 세 방식별 상태, 동의와 저장 기록, 별도 답변·회귀 판정과 원본 실행 ID를 반환한다. `metrics`에 방식별 거짓 해결 통계와 `statuses` 순서의 F1을 담는다. |
 | POST /v1/audits/claims | 본문 없이 요청한다. 주장별 판정, 원문 위치, 출처, 분류 예문, 원본 실행 ID와 검사별 집계(`metrics.rules`, `metrics.model`, `metrics.hybrid`)를 반환한다. |
