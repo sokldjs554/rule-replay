@@ -1,9 +1,42 @@
-"""실습 25 · 입력과 기대값을 직접 작성한다."""
+from recovery_stats import TARGET_US, Observation, summarize
 
 
 def test_after_detection_uses_matched_trials():
-    raise NotImplementedError("회차별 차이의 p95와 두 p95의 차이가 다른 사례를 검증하세요.")
+    rows = tuple(
+        Observation(
+            fault="crash",
+            number=number,
+            detected_us=detected,
+            checked_us=checked,
+            tickets=1,
+            results=1,
+            state="completed",
+        )
+        for number, detected, checked in ((1, 90, 100), (2, 10, 120))
+    )
+    stats = summarize(rows)
+    assert stats.detection_p95_us == 90
+    assert stats.recovery_p95_us == 120
+    assert stats.after_detection_p95_us == 110
+    assert stats.after_detection_p95_us != stats.recovery_p95_us - stats.detection_p95_us
 
 
 def test_a_fast_duplicate_cannot_pass():
-    raise NotImplementedError("30회 중 한 번만 중복 접수돼도 목표를 통과하지 않는지 검증하세요.")
+    rows = tuple(
+        Observation(
+            fault="duplicate",
+            number=number,
+            detected_us=100_000,
+            checked_us=500_000,
+            tickets=2 if number == 17 else 1,
+            results=1,
+            state="completed",
+        )
+        for number in range(1, 31)
+    )
+    stats = summarize(rows)
+    assert stats.trials == 30
+    assert stats.verified == 29
+    assert stats.duplicate_effects == 1
+    assert stats.recovery_p95_us == 500_000 < TARGET_US
+    assert stats.meets_target is False
