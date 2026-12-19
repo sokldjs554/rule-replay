@@ -2,7 +2,7 @@ import { Target } from "lucide-react";
 import type { Replay, TicketOutcome } from "./api";
 import "./resolution.css";
 
-const labels = {
+export const labels = {
   resolved: ["접수 완료", "ok"],
   denied: ["정당한 거절", "neutral"],
   handed_off: ["인계 확인", "neutral"],

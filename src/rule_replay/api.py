@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import Engine, exc
 
 from rule_replay import db, store
-from rule_replay.audit import claims, verdicts
+from rule_replay.audit import claims, resolutions, verdicts
 from rule_replay.audit import report as audit
 from rule_replay.audit.review import Finding as ErrorFinding
 from rule_replay.checks.answer import AnswerReport, GroundingRequest, check_answer
@@ -128,6 +128,12 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def review_error(body: audit.Input) -> ErrorFinding:
         """Classify supplied evidence without storage or external calls."""
         return audit.check(body)
+
+    @api.post("/v1/audits/resolutions")
+    def audit_resolutions() -> resolutions.Report:
+        """Compare message, tool and verified ticket outcomes on the same recorded evidence."""
+        with database.begin() as conn:
+            return resolutions.run(conn)
 
     @api.post("/v1/audits/claims")
     def audit_claims() -> claims.Report:

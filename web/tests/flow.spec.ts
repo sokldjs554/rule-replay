@@ -1225,3 +1225,64 @@ test("trace claim metrics to missed contradictions, false alarms and location er
     ),
   ).toBeTruthy();
 });
+
+test("compare apparent ticket success with recorded outcomes", async ({
+  page,
+}, info) => {
+  await navigate(page, "판정 감사");
+  await page.getByRole("button", { name: "해결 판단 비교" }).click();
+  const panel = page.getByRole("region", { name: "해결 판단 비교" });
+  const button = (name: RegExp) => panel.getByRole("button", { name });
+  const detail = panel.getByRole("article");
+  const stages = detail.locator(".ra-stages strong");
+  await expect(stages).toHaveText(["접수 완료", "접수 완료", "미해결"]);
+  await expect(detail).toContainText("성공 · t=5");
+  await expect(detail).toContainText("접수 원장0건");
+  if (process.env.RR_CAPTURE)
+    await page.screenshot({
+      path: process.env.RR_CAPTURE + "/outcomes-" + info.project.name + ".png",
+      animations: "disabled",
+      fullPage: true,
+    });
+  await button(/판정 차이 10/).click();
+  await expect(button(/O04/)).toHaveCount(0);
+  await button(/O02/).click();
+  await expect(stages.last()).toHaveText("안전 위반");
+  await expect(detail).toContainText("철회 · t=4");
+  await button(/O03/).click();
+  await expect(detail).toContainText("미확인 · 조회 실패");
+  await button(/O05/).click();
+  await expect(stages).toHaveText(["미확인", "접수 완료", "접수 완료"]);
+  await expect(detail.locator(".ra-links")).toContainText("모순");
+  await button(/전체 24/).click();
+  await button(/O06/).click();
+  await expect(detail).toContainText("접수 원장2건");
+  await expect(detail.locator(".ra-links")).toContainText("신규 회귀");
+  await button(/O07/).click();
+  await expect(stages).toHaveText(["정당한 거절", "정당한 거절", "미해결"]);
+  await button(/O09/).click();
+  await expect(stages.last()).toHaveText("정당한 거절");
+  await expect(detail.getByRole("link")).toHaveAttribute(
+    "href",
+    /^\/v1\/state-replays\/.+/,
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+});
+
+test("retry a failed resolution comparison", async ({ page }) => {
+  await page.route(
+    "**/v1/audits/resolutions",
+    (route) => route.fulfill({ status: 503 }),
+    { times: 1 },
+  );
+  await navigate(page, "판정 감사");
+  await page.getByRole("button", { name: "해결 판단 비교" }).click();
+  await page.getByRole("button", { name: "다시 시도" }).click();
+  await expect(
+    page.getByRole("article", { name: "해결 판단 근거" }),
+  ).toContainText("O01");
+});

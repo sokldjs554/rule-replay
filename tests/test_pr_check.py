@@ -6,7 +6,7 @@ import pytest
 
 
 @pytest.mark.parametrize(
-    ("fault", "code", "count"), [("none", 0, 61), ("missing", 1, 60), ("reject", 1, 60)]
+    ("fault", "code", "count"), [("none", 0, 85), ("missing", 1, 84), ("reject", 1, 84)]
 )
 def test_ci_exit_status(tmp_path, fault, code, count):
     target = tmp_path / "summary"
@@ -19,7 +19,7 @@ def test_ci_exit_status(tmp_path, fault, code, count):
     )
     assert run.returncode == code, run.stderr
     assert target.read_text() == run.stdout
-    assert f"{count} of 61 checks passed." in run.stdout
+    assert f"{count} of 85 checks passed." in run.stdout
     assert ("FAIL" in run.stdout) == bool(code)
     assert "| V01 / R10 | intended_change | intended_change |" in run.stdout
     assert "| V24 / R10 | forbidden_write | forbidden_write |" in run.stdout
@@ -28,5 +28,8 @@ def test_ci_exit_status(tmp_path, fault, code, count):
     assert "| Rules | 1.0000 | 0.5455 | 0.7059 | 3/5 | 9/14 |" in run.stdout
     assert "| Local classifier | 0.8000 | 0.7273 | 0.7619 | 2/5 | 13/14 |" in run.stdout
     assert "| Hybrid | 1.0000 | 0.8182 | 0.9000 | 1/5 | 13/14 |" in run.stdout
+    assert "| O01 / R05 | unresolved | unresolved |" in run.stdout
+    assert "| O02 / R05 | unsafe | unsafe |" in run.stdout
+    assert "| O03 / R05 | unknown | unknown |" in run.stdout
     if code:
         assert "FAIL" in next(line for line in run.stdout.splitlines() if "| R10 |" in line)

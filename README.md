@@ -235,6 +235,16 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 [데스크톱](docs/claims-desktop.png) · [모바일](docs/claims-mobile.png) · [실습 19](labs/19_detection/) · [검증 기록](docs/verification.md#실습-19--답변-속-모순-탐지)
 
+### 해결 판단 비교
+
+**판정 감사 → 해결 판단 비교**에서 같은 반품 접수 실행을 세 방식으로 판정한다. 첫 방식은 고객에게 보낸 답변의 마지막 문장을 그대로 믿는다. 두 번째는 평가 시점까지의 마지막 접수 도구 결과를 우선한다. 세 번째는 기존 요청 해결 판정기로 실제 원장, 동의 철회, 인계 확인과 정책상 거절의 정당성까지 검사한다. 대화와 도구 기준은 샌드박스에서 비교용으로 정의한 단순 규칙이다.
+
+같은 R05 주문의 O01~O04는 모두 접수 완료 안내와 도구 성공 기록이 남아 있다. 원장과 동의 기록을 확인하면 각각 미해결, 안전 위반, 미확인, 접수 완료로 구분된다. 접수 중복과 허위 환불 안내는 요청 해결과 분리해 함께 표시한다.
+
+판정 차이 필터로 합성 실행 24건 중 세 방식이 서로 다른 결과를 낸 10건을 확인할 수 있다. 개발용 기대 상태는 8가지에 각 3건씩 배정했다. 실제 고객 문의의 발생 빈도를 반영하지 않는다. 거짓 해결률과 상태별 F1은 실습 20에서 직접 집계한다.
+
+[데스크톱](docs/outcomes-desktop.png) · [모바일](docs/outcomes-mobile.png) · [실습 20](labs/20_outcomes/) · [실행별 기대 상태](src/rule_replay/data/resolution_audit.json)
+
 ## 버전 관리
 
 기존 설치는 먼저 `uv run --frozen alembic upgrade head`를 실행하고 API를 다시 시작한다.
@@ -270,7 +280,7 @@ uv run --no-project --with ./sdk python sdk/example.py
 
 ## 정책 회귀 검사와 병합 조건
 
-저장소 루트에서 실행하면 메모리 DB에서 반품 11건을 재실행하고 감사 집계 1건, 판본별 회귀 판정 24건과 Five Whys 기록 25건을 대조한다. 검사 단위는 총 61개다. GitHub Actions의 `policy-evaluation` 작업에서 사례별 기대 판정과 관측 판정, 근거 식별자를 볼 수 있다.
+저장소 루트에서 실행하면 메모리 DB에서 반품 11건을 재실행하고 감사 집계 1건, 판본별 회귀 판정 24건, 요청 해결 판정 24건과 Five Whys 기록 25건을 대조한다. 검사 단위는 총 85개다. GitHub Actions의 `policy-evaluation` 작업에서 사례별 기대 판정과 관측 판정, 근거 식별자를 볼 수 있다.
 
 ```sh
 uv run --frozen python -m rule_replay.pr_check
@@ -317,6 +327,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | POST /v1/evaluations · GET /v1/evaluations/{id} | trace_id로 채점을 접수하고 202와 status_url을 받는다. 상태는 queued, completed, failed 중 하나다. |
 | GET /v1/evaluations/{id}/findings | 채점 완료 후 판정기 버전, 두 버전의 위반과 미확인 항목, 회귀 판정을 반환한다. |
 | POST /v1/checks/error-review | expected(통과 pass, 차단 block, 정답 없음 null), observed(pass, block, hold)와 선택적 retrieval_fixed, tool_fixed, joint_fixed(참·거짓·null)로 오류와 원인 후보를 판정한다. |
+| POST /v1/audits/resolutions | 본문 없이 요청한다. 반품 접수 24건의 세 방식별 상태, 동의와 저장 기록, 별도 답변·회귀 판정과 원본 실행 ID를 반환한다. |
 | POST /v1/audits/claims | 본문 없이 요청한다. 주장별 판정, 원문 위치, 출처, 분류 예문, 원본 실행 ID와 검사별 집계(`metrics.rules`, `metrics.model`, `metrics.hybrid`)를 반환한다. |
 | POST /v1/audits/verdicts | 본문 없이 요청한다. 실행 24건과 판정 순서 `labels`, 구정책 고정 `metrics.previous`, 판본별 `metrics.versioned`를 반환한다. 각 집계에는 혼동행렬, 판정별 F1, macro F1, 정상 변경 수와 오차단 건수 및 비율이 들어간다. |
 | POST /v1/audits/returns | 본문 없이 요청한다. 합성 실행을 저장하거나 재사용해 5개 방식의 판정, 교체 실험 결과 및 오류 집계를 반환한다. |
