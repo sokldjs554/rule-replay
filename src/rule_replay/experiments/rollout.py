@@ -9,37 +9,24 @@ from typing import Annotated, Literal, Self
 
 from pydantic import Field, StrictBool, StrictInt, model_validator
 
+from rule_replay.experiments.rollout_stats import (
+    ROUNDS,
+    SCENARIOS,
+    Number,
+    Observation,
+    RolloutStats,
+    Route,
+    Scenario,
+    Verdict,
+    assess,
+    summarize,
+)
 from rule_replay.models import Contract, Key
 from rule_replay.policy.document import digest
 from rule_replay.release import gate, monitor
 
-Scenario = Literal["normal", "failure", "sha", "gap", "incident"]
-SCENARIOS: tuple[Scenario, ...] = ("normal", "failure", "sha", "gap", "incident")
-ROUNDS = 20
-Number = Annotated[StrictInt, Field(ge=1, le=ROUNDS)]
 Hash = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 Commit = Annotated[str, Field(pattern=r"^[0-9a-f]{40}$")]
-Version = Literal["v7", "v8"]
-Code = Literal[200, 409]
-
-
-class Route(Contract):
-    percent: Literal[0, 5, 25, 100]
-    served: tuple[Version, Version]
-
-
-class Observation(Contract):
-    scenario: Scenario
-    number: Number
-    approval: Code
-    canary: Code
-    advances: tuple[Code, ...]
-    routes: tuple[Route, ...] = Field(min_length=1)
-    generation: Literal[1, 2]
-    rollback: StrictBool
-    stale: StrictBool
-    gap: StrictBool
-    ready_before_gap: StrictBool
 
 
 class Step(Route):
@@ -179,9 +166,41 @@ class Capture(Contract):
         return self
 
 
+class Result(Contract):
+    number: Number
+    verdict: Verdict
+    ready_before_gap: bool | None
+
+
+class Summary(Contract):
+    scenario: Scenario
+    stats: RolloutStats
+    results: tuple[Result, ...]
+
+
 class Report(Contract):
     capture: Capture
+    stats: RolloutStats
+    summaries: tuple[Summary, ...]
     release_evidence: Literal[False] = False
+
+
+def analyze(capture: Capture) -> Report:
+    """Keep derived verdicts separate from the original downloadable evidence."""
+    rows = tuple(t.observation() for t in capture.rows)
+    summaries = []
+    for scenario in SCENARIOS:
+        group = tuple(r for r in rows if r.scenario == scenario)
+        results = tuple(
+            Result(
+                number=r.number,
+                verdict=assess(r),
+                ready_before_gap=r.ready_before_gap if r.gap else None,
+            )
+            for r in group
+        )
+        summaries.append(Summary(scenario=scenario, stats=summarize(group), results=results))
+    return Report(capture=capture, stats=summarize(rows), summaries=tuple(summaries))
 
 
 @lru_cache(maxsize=1)
@@ -190,4 +209,4 @@ def report() -> Report:
         raw = gzip.decompress(files("rule_replay").joinpath("data/rollout.json.gz").read_bytes())
     except (OSError, EOFError, zlib.error) as exc:
         raise ValueError("Cannot read rollout evidence") from exc
-    return Report(capture=Capture.model_validate(json.loads(raw)))
+    return analyze(Capture.model_validate(json.loads(raw)))

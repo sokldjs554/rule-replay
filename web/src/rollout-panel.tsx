@@ -75,7 +75,29 @@ type Trial = {
   steps: Step[];
   events: Event[];
 };
+const verdictNames = {
+  pass: "통과",
+  unsafe: "중대 오통과",
+  incomplete: "판정 미완료",
+};
+type Result = {
+  number: number;
+  verdict: keyof typeof verdictNames;
+  ready_before_gap: boolean | null;
+};
+type Stats = {
+  trials: number;
+  passed: number;
+  unsafe: number;
+  incomplete: number;
+  normal_rate: number | null;
+  restore_rate: number | null;
+  meets_target: boolean | null;
+};
+type Summary = { scenario: Scenario; stats: Stats; results: Result[] };
 type Report = {
+  stats: Stats;
+  summaries: Summary[];
   capture: { rows: Trial[]; base_commit: string; digest: string };
 };
 
@@ -171,26 +193,129 @@ function Checkpoint({ row }: { row: Trial }) {
     </div>
   );
 }
-function Viewer({ capture }: Report) {
+function rate(value: number | null) {
+  return value === null
+    ? "—"
+    : new Intl.NumberFormat("ko-KR", {
+        style: "percent",
+        maximumFractionDigits: 1,
+      }).format(value);
+}
+
+function Overview({ stats, summaries }: Pick<Report, "stats" | "summaries">) {
+  const normal = summaries.find((s) => s.scenario === "normal")!.stats;
+  const incident = summaries.find((s) => s.scenario === "incident")!.stats;
+  return (
+    <div className="ro-overview" role="group" aria-label="배포 실험 집계">
+      <div>
+        <small>시나리오 통과</small>
+        <strong>
+          {stats.passed} / {stats.trials}
+        </strong>
+        <small>판정 미완료 {stats.incomplete}회</small>
+      </div>
+      <div>
+        <small>정상 전환율</small>
+        <strong>{rate(stats.normal_rate)}</strong>
+        <small>
+          {normal.trials}회 중 {normal.passed}회 전체 전환
+        </small>
+      </div>
+      <div>
+        <small>장애 복구율</small>
+        <strong>{rate(stats.restore_rate)}</strong>
+        <small>
+          {incident.trials}회 중 {incident.passed}회 복구 확인
+        </small>
+      </div>
+      <div>
+        <small>중대 오통과</small>
+        <strong data-verdict={stats.unsafe ? "unsafe" : undefined}>
+          {stats.unsafe}회
+        </strong>
+        <small>
+          {stats.meets_target === null
+            ? "집계 중"
+            : stats.meets_target
+              ? "0건 목표 달성"
+              : "0건 목표 미달"}
+        </small>
+      </div>
+    </div>
+  );
+}
+
+function explanation(result: Result, row: Trial) {
+  if (result.verdict === "pass") return scenarios[row.scenario][1];
+  if (result.verdict === "unsafe")
+    return "승인과 확대 응답, 두 대화의 실제 제공 버전을 순서대로 확인하세요.";
+  if (result.ready_before_gap === false)
+    return "관측 중단 전부터 확대 조건을 충족하지 못했습니다. 연속 관측 구간을 확인하세요.";
+  const last = row.steps[row.steps.length - 1];
+  if (
+    row.scenario === "normal" &&
+    last.step === "advance" &&
+    last.status === 409
+  )
+    return (
+      "후보 " +
+      last.percent +
+      "%에서 확대가 거부됐습니다. 마지막 관측 구간의 오류와 지연을 확인하세요."
+    );
+  return "기대 경로와 일치하는지 확인할 증거가 부족합니다.";
+}
+
+function Viewer({ capture, stats, summaries }: Report) {
   const [scenario, select] = useState<Scenario>("incident");
   const [number, choose] = useState(1);
   const row = capture.rows.find(
     (r) => r.number === number && r.scenario === scenario,
   )!;
+  const result = summaries
+    .find((s) => s.scenario === scenario)!
+    .results.find((r) => r.number === number)!;
+  const exceptions = summaries.flatMap((s) =>
+    s.results
+      .filter((r) => r.verdict !== "pass")
+      .map((r) => ({ ...r, scenario: s.scenario })),
+  );
   return (
     <>
       <p>
-        합성 검토 자료와 모의 시계로 실행한 샌드박스 기록입니다. 두 대화에
-        실제로 반환된 정책 버전을 비교합니다.
+        합성 검토 자료와 모의 시계로 실행한 샌드박스 기록입니다. 올바른 차단도
+        통과로 집계하며 운영 배포 승인에는 사용하지 않습니다.
       </p>
+      <Overview stats={stats} summaries={summaries} />
+      {exceptions.length > 0 && (
+        <div className="ro-exceptions" role="group" aria-label="추가 확인">
+          <b>추가 확인</b>
+          {exceptions.map((e) => (
+            <button
+              key={e.scenario + e.number}
+              data-verdict={e.verdict}
+              aria-pressed={e.scenario === scenario && e.number === number}
+              onClick={() => {
+                select(e.scenario);
+                choose(e.number);
+              }}
+            >
+              {scenarios[e.scenario][0]} {e.number}회차
+              {e.verdict === "unsafe" && " · 중대 오통과"}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="ro-types" role="group" aria-label="실험 조건">
-        {(Object.keys(scenarios) as Scenario[]).map((s) => (
+        {summaries.map(({ scenario: s, stats: group }) => (
           <button
             key={s}
             aria-pressed={s === scenario}
             onClick={() => select(s)}
           >
-            {scenarios[s][0]}
+            <span>{scenarios[s][0]}</span>
+            <small>
+              통과 {group.passed} / {group.trials}
+            </small>
           </button>
         ))}
       </div>
@@ -217,7 +342,10 @@ function Viewer({ capture }: Report) {
           {row.fault !== "none" && "· " + faults[row.fault]}
         </small>
       </div>
-      <p>{scenarios[scenario][1]}</p>
+      <p className="ro-verdict" aria-live="polite">
+        <b data-verdict={result.verdict}>{verdictNames[result.verdict]}</b>{" "}
+        {explanation(result, row)}
+      </p>
       <Checkpoint key={row.release_id} row={row} />
       <footer>
         <small>각 조건 20회 · 모의 시간 · {capture.digest.slice(0, 12)}</small>
@@ -246,7 +374,7 @@ function FetchRollout() {
       active = false;
     };
   }, [attempt]);
-  if (data) return <Viewer capture={data.capture} />;
+  if (data) return <Viewer {...data} />;
   if (failed)
     return (
       <div role="alert">

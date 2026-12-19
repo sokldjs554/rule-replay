@@ -204,7 +204,9 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 ### 배포 차단 및 복구 기록
 
-**배포 관제 → 배포 차단 및 복구 기록**에서 실험 조건과 회차를 선택한다. 카나리 장애 1회차에서 **카나리**와 **확대 요청**을 번갈아 누르면 대화 A가 v8에서 v7으로 복구되고 대화 B는 v7을 유지한 과정을 확인할 수 있다. 정상 전환 4회차와 관측 중단 16회차는 직전 구간의 지연도 함께 확인한다. 합성 자료로 실행한 100회 기록이며 현재 배포에는 영향을 주지 않는다.
+**배포 관제 → 배포 차단 및 복구 기록**에서 실험 조건과 회차를 선택한다. 카나리 장애 1회차에서 **카나리**와 **확대 요청**을 번갈아 누르면 대화 A가 v8에서 v7으로 복구되고 대화 B는 v7을 유지한 과정을 확인할 수 있다. **추가 확인 → 관측 중단 16회차 → 연속 관측**에서 중단 전부터 확대가 불가능했던 이유를 확인한다. 합성 자료로 실행한 100회 기록이며 현재 배포에는 영향을 주지 않는다.
+
+실습 26의 판정 결과는 통과 96회, 중대 오통과 0회, 미완료 4회다. 정상 전환율은 85%(17/20), 장애 복구율은 100%(20/20)다. 올바른 거부도 통과로 집계한다.
 
 [측정 조건과 결과](docs/verification.md#실습-26--배포-차단-및-복구-기록) · [데스크톱](docs/rollout-desktop.png) · [모바일](docs/rollout-mobile.png) · [실습 26](labs/26_rollout/)
 
@@ -431,7 +433,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | GET /v1/experiments/margins | B·E의 주문별 두 조항 점수와 차이, 기대 조항과 1위 조항, 모델별 전체 회차 집계 `curves`를 반환한다. |
 | GET /v1/experiments/api-timing | 로컬 평가 API의 측정 조건, 회차별 분포와 백분위수(`round_stats`), 접수 목표(`submit_targets_us`), 백분위수별 표본(`series[].examples`)을 반환한다. |
 | GET /v1/experiments/api-timing.csv | 검증한 전체 측정 기록을 마이크로초 단위 CSV로 내려받는다. |
-| GET /v1/experiments/rollout | 샌드박스 배포 100회의 요청, 이력, 두 대화의 제공 버전과 배포 증거 사용 여부 |
+| GET /v1/experiments/rollout | 샌드박스 배포 100회의 전체 집계(`stats`), 조건별 집계와 회차 판정(`summaries`), 두 대화의 응답을 포함한 원본(`capture`)과 배포 증거 사용 여부 |
 | GET /v1/experiments/rollout.json | 동일한 실험 기록 전체를 JSON으로 내려받는다. |
 | GET /v1/experiments/recovery | 로컬 장애 주입 기록 120건과 유형별 집계 및 p95 근거 회차(`summaries`), 목표 시간과 배포 증거 사용 여부를 반환한다. |
 | GET /v1/experiments/recovery.json | 동일한 측정 조건과 원장 대조 기록을 JSON으로 내려받는다. |
