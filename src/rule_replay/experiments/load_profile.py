@@ -4,6 +4,7 @@ from functools import lru_cache
 from typing import Literal
 
 from rule_replay.experiments.load_capture import Attempt, Metadata, recorded
+from rule_replay.experiments.load_stats import LoadStats, summarize
 from rule_replay.models import Contract
 
 SLICE_SECONDS = 30
@@ -17,6 +18,8 @@ class Slice(Contract):
 
 class Profile(Contract):
     clients: int
+    stats: LoadStats
+    peak_requests: tuple[Attempt, ...]
     # Means include the entire lifetime of accepted jobs, even if they finish late.
     mean_submit_us: float | None
     mean_wait_us: float | None
@@ -34,19 +37,26 @@ class Report(Contract):
 
 def profile(clients: int, rows: tuple[Attempt, ...], seconds: int) -> Profile:
     slices: list[list[Attempt]] = [[] for _ in range(0, seconds, SLICE_SECONDS)]
-    submit = wait = work = busy = count = 0
+    submit = wait = work = busy = 0
     window_us = seconds * 1_000_000
+    stats = summarize(rows, clients=clients, window_us=window_us)
+    count = stats.accepted
+    peak = stats.first_peak_us
+    waiting = []
     for row in rows:
         if row.status != 202:
             continue
         slices[row.start_us // (SLICE_SECONDS * 1_000_000)].append(row)
-        count += 1
+        if peak is not None and row.response_us <= peak < row.worker_us:
+            waiting.append(row)
         submit += row.response_us - row.start_us
         wait += row.worker_us - row.response_us
         work += row.finish_us - row.worker_us
         busy += max(0, min(window_us, row.finish_us) - row.worker_us)
     return Profile(
         clients=clients,
+        stats=stats,
+        peak_requests=tuple(sorted(waiting, key=lambda r: (r.response_us, r.client, r.sequence))),
         mean_submit_us=submit / count if count else None,
         mean_wait_us=wait / count if count else None,
         mean_work_us=work / count if count else None,

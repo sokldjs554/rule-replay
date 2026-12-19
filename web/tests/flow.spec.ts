@@ -1781,6 +1781,34 @@ test("inspect concurrency snapshots and follow a request without generating load
     );
     const stage = report.info.stages[index];
     const profile = report.profiles[index];
+    const windowStats = panel.getByRole("region", { name: "측정 구간 집계" });
+    const stats = profile.stats;
+    await expect(windowStats.locator("dd")).toHaveText([
+      stats.completed_rps.toFixed(3) + "건",
+      stats.completed.toLocaleString("ko-KR") + "건",
+      stats.drained + "건",
+      stats.peak_waiting + "건",
+    ]);
+    await expect(windowStats).toContainText(
+      clients === 20 ? "목표 충족" : "목표 적용 제외",
+    );
+    await expect(windowStats).toContainText("전체 오류율 0.00%");
+    const toggle = windowStats.getByRole("button", { name: /최초 최대 대기/ });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await toggle.press("Enter");
+    const waiting = windowStats.locator("tbody tr");
+    await expect(waiting).toHaveCount(stats.peak_waiting);
+    const first = profile.peak_requests[0];
+    await expect(waiting.first().locator("td")).toHaveText([
+      String(first.client),
+      "#" + first.sequence.toLocaleString("ko-KR"),
+      ...[first.response_us, first.worker_us].map((n) =>
+        (n / 1000).toLocaleString("ko-KR", {
+          minimumFractionDigits: 3,
+          maximumFractionDigits: 3,
+        }),
+      ),
+    ]);
     await expect(panel.locator(".ld-metrics b")).toHaveText([
       stage.verified.toLocaleString("ko-KR") + "건",
       stage.db_peak + "개",
@@ -1839,4 +1867,78 @@ test("retry concurrency snapshots independently from API timing", async ({
   await panel.getByRole("button", { name: "다시 시도" }).click();
   await expect(panel).toContainText("평균 워커 대기");
   await expect(timing.getByRole("combobox")).toHaveValue("2");
+});
+
+test("concurrency snapshots handle missing responses and the strict 5xx threshold", async ({
+  page,
+}) => {
+  await navigate(page, "버전 관리");
+  let errors = 0;
+  await page.route("**/v1/experiments/load", async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    const profile = data.profiles[2];
+    const stage = data.info.stages[2];
+    if (errors > 0) {
+      const attempts = stage.verified + errors;
+      Object.assign(profile.stats, {
+        attempts,
+        server_errors: errors,
+        error_rate: errors / attempts,
+        server_error_rate: errors / attempts,
+        meets_target: errors * 100 < attempts,
+      });
+      await route.fulfill({ json: data });
+      return;
+    }
+    stage.verified = 0;
+    Object.assign(profile, {
+      mean_submit_us: null,
+      mean_wait_us: null,
+      mean_work_us: null,
+      worker_busy_us: 0,
+      peak_requests: [],
+      stats: {
+        attempts: 20,
+        accepted: 0,
+        completed: 0,
+        drained: 0,
+        completed_rps: 0,
+        throttled: 0,
+        server_errors: 0,
+        transport_errors: 20,
+        error_rate: 1,
+        server_error_rate: null,
+        meets_target: null,
+        peak_waiting: 0,
+        first_peak_us: null,
+      },
+    });
+    for (const slice of profile.timeline)
+      Object.assign(slice, { longest_wait: null, accepted: 0 });
+    await route.fulfill({ json: data });
+  });
+  await page.locator(".ld-panel summary").click();
+  const region = page.getByRole("region", { name: "측정 구간 집계" });
+  await expect(region).toContainText("HTTP 응답 없음");
+  await expect(region).toContainText("5xx 비율 산출 불가");
+  await expect(region).toContainText("전송 실패 20건");
+  await expect(region).toContainText("전체 오류율 100.00%");
+  await expect(region.getByRole("button")).toHaveCount(0);
+  await expect(page.locator(".ld-sample")).toContainText(
+    "접수된 작업이 없습니다",
+  );
+  // 115 / (11,396 + 115) rounds to 1.00% but is still below the threshold.
+  const toggle = page.locator(".ld-panel summary");
+  for (errors of [115, 116]) {
+    await toggle.click();
+    await expect(region).toHaveCount(0);
+    await toggle.click();
+    await expect(region).toContainText(
+      errors === 115 ? "5xx 비율 <1.00%" : "5xx 비율 1.01%",
+    );
+    await expect(region).toContainText(
+      errors === 115 ? "목표 충족" : "목표 미달",
+    );
+  }
 });

@@ -19,6 +19,22 @@ type Slice = {
 };
 type Profile = {
   clients: number;
+  stats: {
+    attempts: number;
+    accepted: number;
+    completed: number;
+    drained: number;
+    completed_rps: number;
+    throttled: number;
+    server_errors: number;
+    transport_errors: number;
+    error_rate: number;
+    server_error_rate: number | null;
+    meets_target: boolean | null;
+    peak_waiting: number;
+    first_peak_us: number | null;
+  };
+  peak_requests: Attempt[];
   mean_submit_us: number | null;
   mean_wait_us: number | null;
   mean_work_us: number | null;
@@ -154,6 +170,122 @@ function Timeline({ profile, step }: { profile: Profile; step: number }) {
   );
 }
 
+function percent(value: number | null) {
+  if (value === null) return "산출 불가";
+  if (value > 0 && value < 0.0001) return "<0.01%";
+  const rounded = (100 * value).toFixed(2);
+  // Keep values just below the strict 1% target on the correct side of it.
+  if (value < 0.01 && rounded === "1.00") return "<1.00%";
+  return rounded + "%";
+}
+
+function WindowStats({
+  profile,
+  seconds,
+}: {
+  profile: Profile;
+  seconds: number;
+}) {
+  const { stats: s, peak_requests: rows } = profile;
+  const [open, toggle] = useState(false);
+  const target =
+    s.meets_target === null
+      ? profile.clients === 20
+        ? "HTTP 응답 없음"
+        : "목표 적용 제외"
+      : s.meets_target
+        ? "목표 충족"
+        : "목표 미달";
+  return (
+    <section className="ld-window" aria-label="측정 구간 집계">
+      <div className="ld-title">
+        <b>{seconds}초 처리량</b>
+        <small>
+          요청 {count(s.attempts)}건 · 접수 {count(s.accepted)}건
+        </small>
+      </div>
+      <dl className="ld-results">
+        <div>
+          <dt>초당 완료</dt>
+          <dd>{s.completed_rps.toFixed(3)}건</dd>
+        </div>
+        <div>
+          <dt>구간 내 완료</dt>
+          <dd>{count(s.completed)}건</dd>
+        </div>
+        <div>
+          <dt>종료 후 완료</dt>
+          <dd>{count(s.drained)}건</dd>
+        </div>
+        <div>
+          <dt>최대 동시 대기</dt>
+          <dd>{count(s.peak_waiting)}건</dd>
+        </div>
+      </dl>
+      {s.first_peak_us !== null && (
+        <>
+          <button
+            className="ld-peak"
+            aria-expanded={open}
+            onClick={() => toggle(!open)}
+          >
+            <ChevronDown size={16} aria-hidden />
+            최초 최대 대기 · 시작 {ms(s.first_peak_us)} ms 후
+          </button>
+          {open && (
+            <div
+              className="ld-evidence"
+              role="region"
+              aria-label="최대 대기 시점의 요청"
+              tabIndex={0}
+            >
+              <table>
+                <caption>
+                  당시 대기 중인 {rows.length}건 · 단계 시작부터 경과한 시간(ms)
+                </caption>
+                <thead>
+                  <tr>
+                    <th>클라이언트</th>
+                    <th>요청 번호</th>
+                    <th>접수 응답</th>
+                    <th>워커 시작</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.client + "-" + r.sequence}>
+                      <td>{r.client}</td>
+                      <td>#{count(r.sequence)}</td>
+                      <td>{ms(r.response_us)}</td>
+                      <td>{ms(r.worker_us)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+      <div className="ld-errors">
+        <div>
+          <b>전체 오류율 {percent(s.error_rate)}</b>
+          <small>
+            429 제한 {count(s.throttled)}건 · 5xx {count(s.server_errors)}건 ·
+            전송 실패 {count(s.transport_errors)}건
+          </small>
+        </div>
+        <div>
+          <b>5xx 비율 {percent(s.server_error_rate)}</b>
+          <small>
+            동시 20개에서 1% 미만 ·{" "}
+            <strong data-result={String(s.meets_target)}>{target}</strong>
+          </small>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Explorer({ report }: { report: Report }) {
   const { info, profiles } = report;
   const [level, select] = useState(20);
@@ -189,6 +321,11 @@ function Explorer({ report }: { report: Report }) {
           </button>
         ))}
       </div>
+      <WindowStats
+        key={"window-" + level}
+        profile={current}
+        seconds={info.seconds}
+      />
       <div className="ld-metrics">
         <div>
           <small>DB 완료 대조</small>

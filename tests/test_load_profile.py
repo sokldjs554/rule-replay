@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+from bisect import bisect_right
 from dataclasses import replace
 
 import pytest
@@ -33,6 +34,11 @@ def test_occupied_worker_time_only_counts_inside_window():
 def test_empty_and_rejected_group_is_not_a_zero_duration_measurement():
     errors = tuple(Attempt(i, 1, 0, 1, code, -1, -1) for i, code in enumerate((0, 429, 503), 1))
     result = profile(3, errors, 60)
+    assert result.stats.server_error_rate == 0.5
+    assert result.stats.error_rate == 1
+    assert (
+        result.stats.throttled == result.stats.transport_errors == result.stats.server_errors == 1
+    )
     assert result.worker_busy_us == 0
     assert result.mean_wait_us is result.mean_work_us is result.mean_submit_us is None
     assert all(b.longest_wait is None and b.accepted == 0 for b in result.timeline)
@@ -88,6 +94,62 @@ def test_stale_ledger_is_rejected():
         load.check_stage((A, B), stage, 100)
 
 
+def test_peak_evidence_at_zero_excludes_immediate_dispatch_and_later_arrivals():
+    rows = (
+        Attempt(1, 1, 0, 0, 202, 0, 3),
+        Attempt(2, 1, 0, 0, 202, 3, 5),
+        Attempt(3, 1, 0, 0, 202, 5, 7),
+        Attempt(4, 1, 1, 3, 202, 7, 9),
+        Attempt(5, 1, 2, 30_000_000, 202, 30_000_010, 30_000_020),
+    )
+    result = profile(20, rows[::-1], 30)
+    assert result.stats.first_peak_us == 0
+    assert result.stats.peak_waiting == 2
+    assert result.peak_requests == rows[1:3]
+    assert (result.stats.completed, result.stats.drained) == (4, 1)
+
+
+def test_transport_only_does_not_pass_the_http_target():
+    result = profile(20, (Attempt(1, 1, 0, 10, 0, -1, -1),), 30)
+    assert result.stats.error_rate == 1
+    assert result.stats.server_error_rate is result.stats.meets_target is None
+    assert result.stats.first_peak_us is None
+    assert result.peak_requests == ()
+
+
+def check_recorded_stats(summary, records, seconds):
+    """Cross-check every reported field from the downloaded CSV via interval ranks."""
+    window = seconds * 1_000_000
+    accepted = [r for r in records if r["status"] == 202]
+    completed = sum(r["finish_us"] < window for r in accepted)
+    starts = sorted(r["response_us"] for r in accepted if r["response_us"] < window)
+    ends = sorted(r["worker_us"] for r in accepted)
+    # Only arrivals can set a new high. Departures at t no longer wait at t.
+    depths = {t: bisect_right(starts, t) - bisect_right(ends, t) for t in starts}
+    peak = max(depths.values(), default=0)
+    first = min(t for t, depth in depths.items() if depth == peak) if peak else None
+    assert summary["stats"] == {
+        "attempts": len(records),
+        "accepted": len(accepted),
+        "completed": completed,
+        "drained": len(accepted) - completed,
+        "completed_rps": completed / seconds,
+        "peak_waiting": peak,
+        "first_peak_us": first,
+        "server_errors": 0,
+        "transport_errors": 0,
+        "throttled": 0,
+        "error_rate": 0,
+        "server_error_rate": 0,
+        "meets_target": True if summary["clients"] == 20 else None,
+    }
+    assert len(summary["peak_requests"]) == peak
+    assert summary["peak_requests"] == sorted(
+        [r for r in accepted if first is not None and r["response_us"] <= first < r["worker_us"]],
+        key=lambda r: (r["response_us"], r["client"], r["sequence"]),
+    )
+
+
 def test_download_matches_all_stage_measurements(client):
     path = "/v1/experiments/load"
     report = client.get(path).raise_for_status().json()
@@ -108,6 +170,7 @@ def test_download_matches_all_stage_measurements(client):
     for stage, summary in zip(info["stages"], report["profiles"], strict=True):
         level = stage["clients"]
         records = groups[level]
+        check_recorded_stats(summary, records, info["seconds"])
         assert summary["clients"] == level
         assert {r["client"] for r in records} == set(range(1, level + 1))
         accepted = [r for r in records if r["status"] == 202]

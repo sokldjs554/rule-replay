@@ -2,24 +2,23 @@
 
 평가 API가 요청을 접수해도 결과가 바로 저장되지는 않는다. 5분이 끝나기 직전에 들어온 작업은 측정 종료 후에 끝날 수 있다. 이 작업을 처리량에 포함하면 고정 시간에 처리한 건수가 부풀려지고, 실패로 세면 오류율이 부풀려진다. 두 경우를 분리하고 워커 앞에 몇 건이 동시에 기다렸는지 구한다.
 
-## 시작하기
+## 통합 결과
 
-저장소 루트에서 실행한다. 실습은 저장된 측정 자료만 읽는다. 로컬 서버나 부하 발생기, API 키가 필요 없다.
+[제출한 구현](https://github.com/sokldjs554/rule-replay/commit/f6af5603cdb2677aa952b216505c01f7f3ce1ca5)을 [집계 모듈](../../src/rule_replay/experiments/load_stats.py)에 그대로 옮겼다. 실습과 API가 같은 함수를 사용한다. 환경 검사 3개, 공개 검증 44개, 직접 작성한 테스트 2개를 모두 기본 CI에서 실행한다.
+
+저장소 루트에서 실행한다. 측정 기록이 포함되어 있어 서버, 부하 발생기나 API 키가 필요 없다.
 
 ```bash
-git switch main
-git pull --ff-only origin main
-git switch -c practice/load-24
 uv sync --frozen
-uv run --frozen pytest -q labs/24_load/test_load_setup.py
+uv run --frozen pytest -q labs/24_load
 uv run --frozen python labs/24_load/load_demo.py
 ```
 
-환경 검사 3개가 통과한다. 구현 전 데모는 동시 클라이언트 1·5·20·50·100개 단계의 기록 수와 DB 연결 최댓값, 첫 요청 한 건, 함수 작성 안내를 출력한다. [버전 관리 → 동시 요청 분석](../../README.md#동시-요청-분석)에서 측정 구간을 살펴볼 수 있다. [측정 조건과 재현 절차](../../docs/verification.md#실습-24--동시-요청-분석)는 선택 사항이다.
+데모는 다섯 단계의 결과를 출력한다. [버전 관리 → 동시 요청 분석](../../README.md#동시-요청-분석)에서 클라이언트 20개를 선택하면 300초 안에 완료된 11,376건과 이후에 완료된 20건을 확인할 수 있다. **최초 최대 대기**를 펼치면 시작 후 952.760ms 시점에 기다리던 19건의 접수 응답 시각과 워커 시작 시각이 나온다. [측정 방법과 재현 절차](../../docs/verification.md#실습-24--동시-요청-분석)에서 데이터 범위와 한계를 확인할 수 있다.
 
-## 1. [load_stats.py](load_stats.py)의 summarize 구현
+## 집계 함수의 계약
 
-`summarize(rows, *, clients, window_us)`는 한 단계의 `tuple[Attempt, ...]`을 받아 `LoadStats` 하나를 반환한다. 데모가 단계별로 한 번씩 호출한다. 제공한 자료형과 함수 서명을 유지한다.
+`summarize(rows, *, clients, window_us)`는 한 단계의 `tuple[Attempt, ...]`을 받아 `LoadStats` 하나를 반환한다. 데모가 단계별로 한 번씩 호출한다.
 
 ### 입력
 
@@ -37,7 +36,7 @@ uv run --frozen python labs/24_load/load_demo.py
 
 `Attempt` 생성자가 각 필드의 자료형, 상태 코드와 한 행의 시각 순서를 이미 검증한다. 202라면 `start_us ≤ response_us ≤ worker_us ≤ finish_us`다. 그 외 상태라면 두 워커 시각은 모두 -1이다. 입력은 유효한 Attempt의 튜플이라고 가정한다.
 
-**직접 검증할 조건**은 아래와 같다. 하나라도 위반하면 `ValueError`를 발생시킨다.
+**함수가 검증하는 조건**은 아래와 같다. 하나라도 위반하면 `ValueError`를 발생시킨다.
 
 - `clients`와 `window_us`는 양의 정수다. bool, 실수, 문자열은 거부한다.
 - 빈 입력, `client > clients`, `start_us >= window_us`, 같은 `(client, sequence)`의 중복은 거부한다. 내용이 같아도 중복이다.
@@ -105,29 +104,6 @@ LoadStats(
 
 150,000µs부터 200,000µs 직전까지 두 작업이 함께 대기한다. 두 번째 작업은 정확히 종료 시각에 끝나므로 drained에만 포함한다. 동시 3 단계이므로 5xx 목표 적용 대상에서 제외한다.
 
-## 2. [test_load_custom.py](test_load_custom.py)의 테스트 두 개 작성
+## 직접 작성한 테스트
 
-`from load_stats import Attempt, LoadStats, summarize`로 가져올 수 있다. 두 함수의 `raise NotImplementedError`를 직접 작성한 검사로 교체한다.
-
-- `test_same_instant_does_not_create_a_phantom_peak`에서 한 작업의 대기가 끝나는 시각에 다른 작업의 대기가 시작되는 입력을 직접 구성한다. 순간적으로 대기 수가 부풀지 않는지 확인하고, 같은 최대값이 반복될 때 최초의 시각도 검증한다.
-- `test_errors_and_late_completions_are_different`에서 정상 완료, 종료 후 완료, 429, 5xx, 전송 실패를 한 단계에 넣는다. 두 종류의 완료 건수, 처리량, 두 오류율을 각각 검증한다.
-
-## 검증 및 제출
-
-```bash
-uv run --frozen ruff format labs/24_load/load_stats.py labs/24_load/test_load_custom.py
-uv run --frozen ruff check labs/24_load
-uv run --frozen pytest -q labs/24_load/test_load_contract.py
-uv run --frozen pytest -q labs/24_load
-uv run --frozen python labs/24_load/load_demo.py
-```
-
-환경 검사 3개, 공개 검증 44개, 직접 작성한 테스트 2개로 총 49개 통과가 목표다. 제출 전 기본 CI에서는 실습 폴더의 환경 검사와 별도 API 및 화면 검사를 실행한다.
-
-```bash
-git branch --show-current
-git add labs/24_load/load_stats.py labs/24_load/test_load_custom.py
-git diff --cached --stat
-git commit -m "Measure fixed-window throughput, HTTP errors and peak queue depth"
-git push -u origin practice/load-24
-```
+[test_load_custom.py](test_load_custom.py)에서 같은 시각의 입출과 반복되는 최대값, 역순 입력을 검증한다. 두 번째 테스트에서는 정상 완료, 구간 종료 후 완료, 429, 503, 전송 실패를 섞어 처리량과 두 오류율의 분모를 확인한다.

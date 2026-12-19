@@ -326,6 +326,8 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 클라이언트가 한 번에 한 건씩 요청하고 그 작업이 완료되면 다음 요청을 보내는 방식이다. 동시 클라이언트 수와 동시에 처리 중인 HTTP 요청 수는 다를 수 있다. 각 단계는 5분 동안 새 요청을 받고 이미 접수한 작업이 모두 끝날 때까지 기다린다. DB 완료 대조 건수에는 종료 뒤 끝난 작업도 들어간다. 로컬 SQLite, 워커 한 개, 모의 모델 대기 10ms를 사용했다. 이 측정은 운영 배포 승인에 사용하지 않는다.
 
+300초 안에 완료한 작업만 초당 완료 건수에 포함한다. 동시 20개에서 접수 11,396건 중 11,376건이 구간 내에 끝났고 나머지 20건은 이후에 완료됐다. **최초 최대 대기**를 펼치면 대기 작업이 처음 19건에 도달한 시점과 해당 요청의 접수 응답 및 워커 시작 시각을 확인할 수 있다. 동시 20개에서만 HTTP 응답 중 5xx 비율이 1% 미만인지 판정한다. 전송 실패는 전체 오류율에만 반영한다.
+
 [데스크톱](docs/load-desktop.png) · [모바일](docs/load-mobile.png) · [실습 24](labs/24_load/) · [측정 방법](docs/verification.md#실습-24--동시-요청-분석)
 
 ### 평가 입력 분할 검사
@@ -413,7 +415,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | GET /v1/experiments/margins | B·E의 주문별 두 조항 점수와 차이, 기대 조항과 1위 조항, 모델별 전체 회차 집계 `curves`를 반환한다. |
 | GET /v1/experiments/api-timing | 로컬 평가 API의 측정 조건, 회차별 분포와 백분위수(`round_stats`), 접수 목표(`submit_targets_us`), 백분위수별 표본(`series[].examples`)을 반환한다. |
 | GET /v1/experiments/api-timing.csv | 검증한 전체 측정 기록을 마이크로초 단위 CSV로 내려받는다. |
-| GET /v1/experiments/load | 동시 요청 실험의 측정 조건, DB 대조 결과, 단계별 시간과 구간별 최장 대기 요청을 반환한다. |
+| GET /v1/experiments/load | 동시 요청 실험의 측정 조건, DB 대조 결과, 단계별 처리량과 오류율(`stats`), 최초 최대 대기 요청 목록(`peak_requests`), 단계별 시간과 구간별 최장 대기 요청을 반환한다. |
 | GET /v1/experiments/load.csv | 클라이언트, 요청 순번, 상태 코드와 단계 시작 기준 시각을 CSV로 내려받는다. |
 | POST /v1/experiments/quote | 고정 사례에 두 모델을 적용하는 가상 견적. 3·5회 반복, 실행당 1~4회 호출, 호출당 재시도 0~3회. 단가는 토큰당 나노달러, 반환액은 마이크로달러 단위다. 선택 항목 `budget`을 보내면 가용 예산도 확인한다. |
 | POST /v1/experiments/compare | 이미 수집한 두 설정의 실행 기록으로 비교한다. 실측(live)과 고정 재생(replay)을 섞거나, 키 집합이 다르거나, 변경 요인이 하나가 아니면 422다. |
