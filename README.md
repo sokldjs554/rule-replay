@@ -302,6 +302,14 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 [데스크톱](docs/registry-desktop.png) · [모바일](docs/registry-mobile.png) · [검증 기록](docs/verification.md#버전-관리와-sdk)
 
+### 평가 API 응답 시간
+
+**버전 관리 → 평가 API 응답 시간**에서 회차와 측정 항목을 고른다. 막대를 누르면 그 구간에서 가장 느렸던 작업 한 건의 평가 접수, 처리 및 전환, 상태 조회 시간을 함께 볼 수 있다. **전체 회차 CSV**는 같은 작업의 시간을 한 줄에 담는다.
+
+고정된 합성 주문 R10을 매번 새 작업으로 등록해 한 건씩 실행했다. 로컬 HTTP와 임시 SQLite에서 회차마다 60초 예열하고 10,000건씩 3회 측정했다. 이 기록에는 외부 모델 호출, 원격 네트워크와 동시 요청 대기가 들어 있지 않다. 화면에서 기록을 열어도 새 평가 작업은 생성되지 않는다.
+
+[데스크톱](docs/api-timing-desktop.png) · [모바일](docs/api-timing-mobile.png) · [실습 23](labs/23_tail/) · [측정 방법](docs/verification.md#실습-23--평가-api-응답-시간)
+
 ### 평가 입력 분할 검사
 
 **버전 관리 → 분할 간 누출 검사**에서 합성 예시로 교차 오염을 확인한다.
@@ -385,6 +393,8 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | POST /v1/experiments/transition | 한국 날짜 `purchased_on`, `requested_on`과 적용 가정 `transition`으로 구판·신판 판정, 후보, 사유, 접수 증거를 비교한다. |
 | GET /v1/experiments/returns | 원본 데이터와 저장 기록을 검증해 4개 비교의 통계와 사례별 예측을 반환한다. |
 | GET /v1/experiments/margins | B·E의 주문별 두 조항 점수와 차이, 기대 조항과 1위 조항, 모델별 전체 회차 집계 `curves`를 반환한다. |
+| GET /v1/experiments/api-timing | 로컬 평가 API의 측정 조건과 회차별 분포, 구간별 가장 느린 작업의 세 측정값을 반환한다. |
+| GET /v1/experiments/api-timing.csv | 검증한 전체 측정 기록을 마이크로초 단위 CSV로 내려받는다. |
 | POST /v1/experiments/quote | 고정 사례에 두 모델을 적용하는 가상 견적. 3·5회 반복, 실행당 1~4회 호출, 호출당 재시도 0~3회. 단가는 토큰당 나노달러, 반환액은 마이크로달러 단위다. 선택 항목 `budget`을 보내면 가용 예산도 확인한다. |
 | POST /v1/experiments/compare | 이미 수집한 두 설정의 실행 기록으로 비교한다. 실측(live)과 고정 재생(replay)을 섞거나, 키 집합이 다르거나, 변경 요인이 하나가 아니면 422다. |
 | POST /v1/reviews | 원문과 입력을 고정한 검토 회차를 시작하고 첫 번째 역할의 검토 목록을 반환한다. |

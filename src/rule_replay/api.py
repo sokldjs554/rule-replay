@@ -3,7 +3,7 @@ from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Path, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from sqlalchemy import Engine, exc
 
 from rule_replay import db, store
@@ -14,7 +14,7 @@ from rule_replay.checks.answer import AnswerReport, GroundingRequest, check_answ
 from rule_replay.checks.outcomes import ResolutionReport, ResolutionRequest, check_goals
 from rule_replay.compare import replay
 from rule_replay.compare.sandbox import SimulationRequest, UnsupportedSimulation
-from rule_replay.experiments import ablation, margins, quote, repeats, transition
+from rule_replay.experiments import ablation, api_timing, margins, quote, repeats, transition
 from rule_replay.experiments.report import ComparisonRequest, Report, recorded_report
 from rule_replay.models import AnalyzeRequest, Comparison, Workspace
 from rule_replay.policy.analysis import compare
@@ -163,6 +163,19 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def benchmark() -> Report:
         """Recompute all four paired comparisons from measured local CPU records."""
         return recorded_report()
+
+    @api.get("/v1/experiments/api-timing")
+    def api_timing_report() -> api_timing.Report:
+        """Return the recorded loopback timing distribution without issuing any requests."""
+        return api_timing.report()
+
+    @api.get("/v1/experiments/api-timing.csv", response_class=Response)
+    def api_timing_csv() -> Response:
+        return Response(
+            api_timing.recorded().csv_text,
+            media_type="text/csv",
+            headers={"Content-Disposition": 'attachment; filename="rule-replay-api-timing.csv"'},
+        )
 
     @api.get("/v1/experiments/margins")
     def score_margins() -> margins.Report:
