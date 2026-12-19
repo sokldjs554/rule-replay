@@ -1,9 +1,30 @@
-"""README의 두 상황을 직접 구성해 반환값을 검증한다."""
+from selective import Point, Sample, build_curve
 
 
 def test_tied_scores_move_together():
-    raise NotImplementedError("같은 점수 차이를 가진 정답과 오답을 함께 보류하는지 검증하세요.")
+    rows = (
+        Sample("A", 0, 10, True),
+        Sample("B", 0, 10, False),
+        Sample("C", 0, 20, True),
+    )
+    assert build_curve(rows) == (
+        Point(0, 3, 2, 1, 0, 1.0, 2 / 3, 1 / 3),
+        Point(11, 1, 1, 0, 2, 1 / 3, 1.0, 2 / 3),
+        Point(21, 0, 0, 0, 3, 0.0, None, 1.0),
+    )
 
 
 def test_higher_accuracy_can_hide_more_failures():
-    raise NotImplementedError("정확도와 전체 실패율이 동시에 높아지는 예를 검증하세요.")
+    rows = (
+        Sample("A", 0, 1, True),
+        Sample("B", 0, 2, False),
+        Sample("C", 0, 3, True),
+        Sample("D", 0, 4, True),
+    )
+    points = build_curve(rows)
+    before, after = points[0], points[2]
+    assert after.cutoff == 3
+    assert after.answered == 2
+    assert before.accuracy < after.accuracy
+    assert before.coverage > after.coverage
+    assert before.failure_rate < after.failure_rate

@@ -9,6 +9,7 @@ type Scores = {
   digest: string;
   models: Record<Arm, string>;
   repeats: number;
+  curves: Record<Arm, Point[]>;
   rows: {
     arm: Arm;
     case_id: string;
@@ -25,6 +26,107 @@ type Cases = ExperimentReport["cases"];
 const names = { standard: "일반 상품", fresh: "신선식품" };
 const decimal = (n: number) => (n / 1_000_000).toFixed(6);
 const url = "/v1/experiments/margins";
+
+type Point = {
+  cutoff: number;
+  answered: number;
+  correct: number;
+  wrong: number;
+  abstained: number;
+  coverage: number;
+  accuracy: number | null;
+  failure_rate: number;
+};
+
+const percent = (n: number | null) =>
+  n === null ? "산출 불가" : (n * 100).toFixed(1) + "%";
+
+function Curve({
+  points,
+  cutoff,
+  adjust,
+}: {
+  points: Point[];
+  cutoff: number;
+  adjust: (n: number) => void;
+}) {
+  // Between two change points the previous point still describes the selection.
+  const current = points.reduce((prev, p) => (p.cutoff <= cutoff ? p : prev));
+  const total = points[0].answered;
+  const metrics = [
+    [
+      "판정 정확도",
+      percent(current.accuracy),
+      current.answered
+        ? "정답 " + current.correct + " / " + current.answered
+        : "판정 0회",
+    ],
+    [
+      "판정 가능 비율",
+      percent(current.coverage),
+      "판정 " + current.answered + " / " + total,
+    ],
+    [
+      "전체 실패율",
+      percent(current.failure_rate),
+      "오답·보류 " + (current.wrong + current.abstained) + " / " + total,
+    ],
+  ];
+  return (
+    <section className="mg-curve" aria-label="전체 회차 집계">
+      <div className="mg-totals" aria-live="polite" aria-atomic="true">
+        {metrics.map(([label, value, count]) => (
+          <div key={label}>
+            <span>{label}</span>
+            <strong>{value}</strong>
+            <small>{count}</small>
+          </div>
+        ))}
+      </div>
+      <div className="mg-legend">
+        <b>전체 {total}회</b>
+        <span>정답 {current.correct}</span>
+        <span>오답 {current.wrong}</span>
+        <span>보류 {current.abstained}</span>
+      </div>
+      <div
+        className="mg-bars"
+        role="group"
+        aria-label="판정 결과가 달라지는 기준"
+      >
+        {points.map((p) => {
+          const label =
+            "기준 " +
+            decimal(p.cutoff) +
+            " · 정답 " +
+            p.correct +
+            " · 오답 " +
+            p.wrong +
+            " · 보류 " +
+            p.abstained;
+          return (
+            <button
+              key={p.cutoff}
+              title={label}
+              aria-label={label}
+              aria-pressed={p === current}
+              onClick={() => adjust(p.cutoff)}
+            >
+              <span style={{ flex: p.abstained }} />
+              <span style={{ flex: p.wrong }} />
+              <span style={{ flex: p.correct }} />
+            </button>
+          );
+        })}
+      </div>
+      <div className="mg-axis">
+        <span>0</span>
+        <span>막대를 선택해 기준 변경</span>
+        <span>{decimal(points[points.length - 1].cutoff)}</span>
+      </div>
+    </section>
+  );
+}
 
 function Explorer({ cases }: { cases: Cases }) {
   const [scores, setScores] = useState<Scores>();
@@ -95,17 +197,9 @@ function Explorer({ cases }: { cases: Cases }) {
             </button>
           ))}
         </div>
-        <select
-          aria-label="점수 측정 회차"
-          value={repeat}
-          onChange={(e) => selectRepeat(Number(e.target.value))}
-        >
-          {Array.from({ length: scores.repeats }, (_, i) => (
-            <option key={i} value={i}>
-              {i + 1}회차
-            </option>
-          ))}
-        </select>
+        <small>
+          사례 {rows.length}개 × {scores.repeats}회 반복
+        </small>
       </div>
       <div className="mg-slider">
         <label>
@@ -123,6 +217,21 @@ function Explorer({ cases }: { cases: Cases }) {
         </label>
         <button onClick={() => adjust(0)}>모두 판정</button>
         <button onClick={() => adjust(max)}>모두 보류</button>
+      </div>
+      <Curve points={scores.curves[arm]} cutoff={cutoff} adjust={adjust} />
+      <div className="mg-controls mg-cases">
+        <b>회차별 판정</b>
+        <select
+          aria-label="점수 측정 회차"
+          value={repeat}
+          onChange={(e) => selectRepeat(Number(e.target.value))}
+        >
+          {Array.from({ length: scores.repeats }, (_, i) => (
+            <option key={i} value={i}>
+              {i + 1}회차
+            </option>
+          ))}
+        </select>
       </div>
       <div className="mg-grid" role="group" aria-label="점수 차이가 작은 순서">
         {rows.map((row) => (
