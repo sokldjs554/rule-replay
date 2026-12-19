@@ -17,7 +17,23 @@ type Bucket = {
   count: number;
   slowest: Sample | null;
 };
+const percentiles = ["p50_us", "p95_us", "p99_us"] as const;
+type Percentile = (typeof percentiles)[number];
+type Latency = Record<Percentile, number>;
+const stage = {
+  submit_us: "submit",
+  status_us: "status",
+  completion_us: "completion",
+} as const;
 type Report = {
+  submit_targets_us: { p95: number; p99: number };
+  round_stats: {
+    round_id: number;
+    submit: Latency;
+    status: Latency;
+    completion: Latency;
+    meets_target: boolean;
+  }[];
   info: {
     rounds: number;
     count: number;
@@ -27,7 +43,12 @@ type Report = {
     os: string;
     machine: string;
   };
-  series: { round_id: number; metric: Metric; buckets: Bucket[] }[];
+  series: {
+    round_id: number;
+    metric: Metric;
+    buckets: Bucket[];
+    examples: Record<Percentile, Sample>;
+  }[];
 };
 
 const metrics = Object.keys(labels) as Metric[];
@@ -38,11 +59,26 @@ function range(b: Bucket) {
   return b.upper_us === null ? lo + " 이상" : lo + " – " + b.upper_us / 1000;
 }
 
-function Trace({ sample, metric }: { sample: Sample; metric: Metric }) {
+function Trace({
+  sample,
+  metric,
+  percentile,
+}: {
+  sample: Sample;
+  metric: Metric;
+  percentile?: Percentile;
+}) {
   const middle = sample.completion_us - sample.submit_us - sample.status_us;
   return (
     <div className="at-proof" aria-live="polite">
-      <small>선택 구간에서 가장 느린 요청</small>
+      <small>
+        {percentile
+          ? labels[metric] +
+            " " +
+            percentile.slice(0, 3) +
+            "와 일치하는 첫 요청"
+          : "선택 구간에서 가장 느린 요청"}
+      </small>
       <strong>
         {sample.round}회차 · #{format(sample.sequence)}
       </strong>
@@ -82,14 +118,27 @@ function Trace({ sample, metric }: { sample: Sample; metric: Metric }) {
 function Distribution({ report }: { report: Report }) {
   const [round, chooseRound] = useState(1);
   const [metric, chooseMetric] = useState<Metric>("submit_us");
-  const [lower, chooseBucket] = useState<number>();
-  const { info, series } = report;
-  const bins = series.find(
+  const [selection, select] = useState<number | Percentile>();
+  const {
+    info,
+    series,
+    round_stats: stats,
+    submit_targets_us: targets,
+  } = report;
+  const { buckets: bins, examples } = series.find(
     (s) => s.round_id === round && s.metric === metric,
-  )!.buckets;
+  )!;
+  const active = stats.find((s) => s.round_id === round)!;
+  const percentile = typeof selection === "string" ? selection : undefined;
+  const example = percentile && examples[percentile];
   const current =
-    bins.find((b) => b.lower_us === lower && b.count) ??
-    bins.reduce((prev, b) => (b.count > prev.count ? b : prev));
+    bins.find((b) =>
+      example
+        ? example[metric] >= b.lower_us &&
+          (b.upper_us === null || example[metric] < b.upper_us)
+        : b.lower_us === selection && b.count,
+    ) ?? bins.reduce((prev, b) => (b.count > prev.count ? b : prev));
+  const sample = example ?? current.slowest;
   return (
     <>
       <div className="at-controls">
@@ -100,7 +149,7 @@ function Distribution({ report }: { report: Report }) {
               aria-pressed={m === metric}
               onClick={() => {
                 chooseMetric(m);
-                chooseBucket(undefined);
+                select(undefined);
               }}
             >
               {labels[m]}
@@ -112,7 +161,7 @@ function Distribution({ report }: { report: Report }) {
           value={round}
           onChange={(e) => {
             chooseRound(Number(e.target.value));
-            chooseBucket(undefined);
+            select(undefined);
           }}
         >
           {Array.from({ length: info.rounds }, (_, i) => (
@@ -127,6 +176,63 @@ function Distribution({ report }: { report: Report }) {
         {info.warmup_seconds}초 예열 후 {format(info.count)}건을 측정했습니다.
         외부 모델 호출은 없습니다.
       </p>
+      <div className="at-heading">
+        <b>{labels[metric]} · 회차별 비교</b>
+        <small>단위 ms · 값 선택 시 요청 표시</small>
+      </div>
+      <table className="at-stats" aria-label={labels[metric] + " 백분위수"}>
+        <thead>
+          <tr>
+            <th scope="col">회차</th>
+            {percentiles.map((k) => (
+              <th key={k} scope="col">
+                {k.slice(0, 3)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {stats.map((s) => (
+            <tr key={s.round_id} data-current={round === s.round_id}>
+              <th scope="row">{s.round_id}회차</th>
+              {percentiles.map((k) => {
+                const value = s[stage[metric]][k];
+                return (
+                  <td key={k}>
+                    <button
+                      aria-label={
+                        s.round_id + "회차 " + k.slice(0, 3) + " " + ms(value)
+                      }
+                      aria-pressed={s.round_id === round && percentile === k}
+                      onClick={() => {
+                        chooseRound(s.round_id);
+                        select(k);
+                      }}
+                    >
+                      {(value / 1000).toFixed(3)}
+                    </button>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div
+        className="at-target"
+        data-met={active.meets_target}
+        aria-live="polite"
+      >
+        <b>
+          {round}회차 접수 목표 {active.meets_target ? "충족" : "미달"}
+        </b>
+        <span>
+          p95 {ms(active.submit.p95_us)} · 목표 {targets.p95 / 1000} ms 이하
+        </span>
+        <span>
+          p99 {ms(active.submit.p99_us)} · 목표 {targets.p99 / 1000} ms 이하
+        </span>
+      </div>
       <div className="at-layout">
         <div>
           <div className="at-heading">
@@ -143,7 +249,7 @@ function Distribution({ report }: { report: Report }) {
                 key={b.lower_us}
                 disabled={!b.count}
                 aria-pressed={b === current}
-                onClick={() => chooseBucket(b.lower_us)}
+                onClick={() => select(b.lower_us)}
               >
                 <span>{range(b)}</span>
                 <span aria-hidden>
@@ -158,7 +264,9 @@ function Distribution({ report }: { report: Report }) {
             시간을 확인하세요.
           </small>
         </div>
-        {current.slowest && <Trace sample={current.slowest} metric={metric} />}
+        {sample && (
+          <Trace sample={sample} metric={metric} percentile={percentile} />
+        )}
       </div>
       <footer>
         <small>

@@ -157,3 +157,41 @@ def test_smoke_run_uses_a_private_database_and_cannot_replace_a_full_capture(tmp
         api_timing.validate(info, text)
     checksum = info.pop("digest")
     assert digest([info, text]) == checksum
+
+
+def test_measured_percentiles_match_empirical_ranks_and_real_samples(client):
+    report = client.get("/v1/experiments/api-timing").raise_for_status().json()
+    assert report["submit_targets_us"] == {"p95": 300_000, "p99": 800_000}
+    assert report["release_evidence"] is False
+    assert [s["round_id"] for s in report["round_stats"]] == [1, 2, 3]
+    rows = [{k: int(v) for k, v in r.items()} for r in csv.DictReader(io.StringIO(source()[1]))]
+    for series in report["series"]:
+        metric = series["metric"]
+        run = series["round_id"]
+        data = [r for r in rows if r["round"] == run]
+        summary = report["round_stats"][run - 1]
+        assert summary["meets_target"] is True
+        for p in (50, 95, 99):
+            key = f"p{p}_us"
+            value = summary[metric.removesuffix("_us")][key]
+            less = sum(r[metric] < value for r in data)
+            at_most = sum(r[metric] <= value for r in data)
+            assert less * 100 < p * len(data) <= at_most * 100
+            assert series["examples"][key] == next(r for r in data if r[metric] == value)
+
+
+def test_report_does_not_pool_a_missed_target_with_other_rounds():
+    info, text = source()
+    lines = text.splitlines()
+    # Only round 2 exceeds the p99 limit. The p95 limit still holds.
+    for seq in range(1, 102):
+        lines[10_000 + seq] = f"2,{seq},800001,1,800002"
+    text = "\n".join(lines) + "\n"
+    meta = info.copy()
+    meta.pop("digest")
+    meta["digest"] = digest([meta, text])
+    report = api_timing.analyze(api_timing.validate(meta, text))
+    assert [s.meets_target for s in report.round_stats] == [True, False, True]
+    assert report.round_stats[1].submit.p95_us < 300_000
+    assert report.round_stats[1].submit.p99_us == 800_001
+    assert report.release_evidence is False

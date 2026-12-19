@@ -1,25 +1,24 @@
 # 실습 23 · 평가 API의 느린 요청 찾기
 
-평가 접수 응답이 빨라도 사용자가 결과를 확인할 때까지는 더 오래 걸릴 수 있다. 같은 요청에서 측정한 세 시간을 분리하고, 일부 회차의 지연이 전체 평균에 가려지는지 확인한다. 이번 실습의 판정 대상은 **평가 접수 시간**이다.
+평가 접수 응답이 빨라도 사용자가 결과를 확인할 때까지는 더 오래 걸릴 수 있다. 같은 요청에서 측정한 세 시간을 분리하고, 일부 회차의 지연이 합산한 표본의 p99에 가려지는지 확인한다. 이번 실습의 판정 대상은 **평가 접수 시간**이다.
 
-## 시작하기
+## 통합 결과
+
+[제출한 구현](https://github.com/sokldjs554/rule-replay/commit/c43917716740b8a48f48295259cf184e205bbd2b)을 [회차별 집계 모듈](../../src/rule_replay/experiments/tail_latency.py)에 반영했다. 실습과 API는 같은 함수를 사용한다. 목표값 두 개는 API와 화면이 같은 값을 사용하도록 상수로 분리했다. 환경 검사 3개, 공개 검증 61개, 직접 작성한 테스트 2개를 기본 CI에서 실행한다.
 
 저장소 루트에서 실행한다. 실측 기록을 포함하므로 서버 실행, 부하 발생, 모델 설치, API 키가 필요 없다.
 
 ```bash
-git switch main
-git pull --ff-only origin main
-git switch -c practice/tail-23
 uv sync --frozen
-uv run --frozen pytest -q labs/23_tail/test_tail_setup.py
+uv run --frozen pytest -q labs/23_tail
 uv run --frozen python labs/23_tail/tail_demo.py
 ```
 
-환경 검사 3개가 통과한다. 데모는 3회 × 10,000건, 첫 표본, 구현 위치 안내를 출력한다. [버전 관리 → 평가 API 응답 시간](../../README.md#평가-api-응답-시간)에서 같은 기록의 분포를 확인할 수 있다. [측정과 재현 절차](../../docs/verification.md#실습-23--평가-api-응답-시간)는 선택 사항이다.
+데모는 첫 표본과 3개 회차의 집계 결과를 µs 단위로 출력한다. [버전 관리 → 평가 API 응답 시간](../../README.md#평가-api-응답-시간)에서는 ms 단위로 표시한다. [측정과 재현 절차](../../docs/verification.md#실습-23--평가-api-응답-시간)에서 표본의 범위와 제한을 확인할 수 있다.
 
-화면에서 **완료 확인까지 → 3회차 → 300 – 800**을 선택해 8,030번 작업을 확인해 보자. 접수는 277.836ms, 완료 확인까지는 385.226ms다. 이 한 건으로 회차의 목표 충족 여부를 결정할 수는 없다.
+화면에서 **평가 접수 → 3회차 p99**를 누르면 20.742ms와 일치하는 첫 요청인 3,223번이 표시된다. 같은 요청의 완료 확인 시간은 32.722ms다. **완료 확인까지 → 3회차 p99**를 누르면 39.462ms가 표시된다. 각 열의 p99에 해당하는 요청은 서로 다를 수 있다.
 
-## 1. [tail_latency.py](tail_latency.py)의 summarize 구현
+## summarize 함수 계약
 
 `summarize(samples, *, rounds, per_round)`는 회차별 결과를 담은 `tuple[RoundStats, ...]`를 반환한다. 기본 자료형과 함수 서명은 유지한다.
 
@@ -74,29 +73,7 @@ result = summarize(rows, rounds=2, per_round=2)
 
 두 번째 회차는 접수 p99가 허용 범위에 있지만 p95가 1µs 초과한다. 첫 회차에서 접수가 더 빠른 행은 조회가 더 느리다.
 
-## 2. [test_tail_custom.py](test_tail_custom.py)의 테스트 두 개 작성
+## [직접 작성한 테스트](test_tail_custom.py)
 
-`from tail_latency import Latency, RoundStats, Sample, summarize`로 가져올 수 있다. 두 함수에 있는 `raise NotImplementedError`를 직접 작성한 검사로 교체한다.
-
-- `test_nearest_rank_without_interpolation`에서 보간하면 실제 관측값과 다른 결과가 나오는 입력을 직접 만든다. 적어도 한 시간 열의 p50, p95, p99를 손으로 계산한 값과 비교한다.
-- `test_pooling_can_hide_a_slow_round`에서 같은 건수의 두 회차를 만든다. 한 회차만 접수 목표에 실패하고, 같은 표본을 한 회차로 합쳐 순번을 새로 매기면 통과하는 상황을 구성한다. 두 번 호출해 회차별 판정과 합친 판정을 모두 검증한다. 작은 표본에서 p99가 최댓값이 될 수 있으니 표본 수와 지연 건수를 함께 고려한다.
-
-## 검증 및 제출
-
-```bash
-uv run --frozen ruff format labs/23_tail/tail_latency.py labs/23_tail/test_tail_custom.py
-uv run --frozen ruff check labs/23_tail
-uv run --frozen pytest -q labs/23_tail/test_tail_contract.py
-uv run --frozen pytest -q labs/23_tail
-uv run --frozen python labs/23_tail/tail_demo.py
-```
-
-환경 검사 3개, 공개 검증 61개, 직접 작성한 테스트 2개로 총 **66개 통과**가 목표다. 구현 전에는 환경 검사와 별도 API·화면 검사만 기본 CI에서 실행한다.
-
-```bash
-git branch --show-current
-git add labs/23_tail/tail_latency.py labs/23_tail/test_tail_custom.py
-git diff --cached --stat
-git commit -m "Summarize evaluation latency and check acceptance targets per round"
-git push -u origin practice/tail-23
-```
+- `test_nearest_rank_without_interpolation`은 10, 20, 100, 900µs의 p50이 20µs인지 검사한다. 가운데 두 값을 평균하면 60µs가 되어 이 검사를 통과하지 못한다.
+- `test_pooling_can_hide_a_slow_round`는 회차당 50건인 두 회차를 구성한다. 두 번째 회차에만 800,001µs가 한 번 발생해 p99 목표를 1µs 초과한다. 100건을 합치면 p99가 100,000µs가 되어 이 실패가 가려진다.
