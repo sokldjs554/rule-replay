@@ -4,36 +4,23 @@ import json
 from functools import lru_cache
 from typing import Annotated, Literal, Self
 
-from pydantic import Field, StrictBool, StrictInt, model_validator
+from pydantic import Field, StrictBool, model_validator
 
 from rule_replay import store
+from rule_replay.experiments.recovery_stats import (
+    FAULTS,
+    TARGET_US,
+    TRIALS,
+    Count,
+    Fault,
+    Observation,
+    RecoveryStats,
+    summarize,
+)
 from rule_replay.models import Contract
 from rule_replay.policy.document import digest
 
-Fault = Literal["crash", "disconnect", "timeout", "duplicate"]
-FAULTS: tuple[Fault, ...] = ("crash", "disconnect", "timeout", "duplicate")
-TRIALS = 30
-TARGET_US = 120_000_000
-Count = Annotated[StrictInt, Field(ge=0)]
 Hash = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
-
-
-class Observation(Contract):
-    """One inspection, including unsuccessful or unconfirmed outcomes in exercises."""
-
-    fault: Fault
-    number: Annotated[StrictInt, Field(ge=1, le=TRIALS)]
-    detected_us: Count
-    checked_us: Count
-    tickets: Count
-    results: Count
-    state: Literal["completed", "failed", "unknown"]
-
-    @model_validator(mode="after")
-    def ordered(self) -> Self:
-        if self.checked_us < self.detected_us:
-            raise ValueError("Inspection precedes detection")
-        return self
 
 
 class Trial(Observation):
@@ -96,12 +83,38 @@ class Capture(Contract):
         return self
 
 
+class Summary(Contract):
+    fault: Fault
+    stats: RecoveryStats
+    detection_trial: int
+    recovery_trial: int
+    after_detection_trial: int
+
+
+def summary(fault: Fault, capture: Capture) -> Summary:
+    # Capture guarantees 30 verified trials per fault in increasing trial order.
+    # Link each time independently to its first occurrence, including ties.
+    rows = tuple(r for r in capture.rows if r.fault == fault)
+    stats = summarize(rows)
+    return Summary(
+        fault=fault,
+        stats=stats,
+        detection_trial=next(r.number for r in rows if r.detected_us == stats.detection_p95_us),
+        recovery_trial=next(r.number for r in rows if r.checked_us == stats.recovery_p95_us),
+        after_detection_trial=next(
+            r.number for r in rows if r.checked_us - r.detected_us == stats.after_detection_p95_us
+        ),
+    )
+
+
 class Report(Contract):
     capture: Capture
+    summaries: tuple[Summary, ...]
     target_us: int = TARGET_US
     release_evidence: Literal[False] = False
 
 
 @lru_cache(maxsize=1)
 def report() -> Report:
-    return Report(capture=Capture.model_validate(json.loads(store.data_file("recovery"))))
+    capture = Capture.model_validate(json.loads(store.data_file("recovery")))
+    return Report(capture=capture, summaries=tuple(summary(f, capture) for f in FAULTS))
