@@ -177,7 +177,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
 
     @api.get("/v1/experiments/rollout")
     def rollout_report() -> rollout.Report:
-        """Read recorded transitions and probes. No release is created or changed."""
+        """Compare recorded transitions and served versions. Never authorize a release."""
         return rollout.report()
 
     @api.get("/v1/experiments/rollout.json", response_class=Response)

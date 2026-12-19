@@ -2,20 +2,19 @@
 
 배포 요청의 HTTP 응답, 후보 비율, 두 대화에 실제로 제공된 정책 버전을 대조한다. 예를 들어 장애 후 복구 이벤트가 남아 있어도 대화 A에 계속 v8이 반환된다면 복구에 실패한 것이다. 반대로 정상 전환이 지연 기준 때문에 멈췄다면 잘못된 전환과 구별해야 한다.
 
-## 시작
+## 통합 결과
 
-저장소 루트에서 실행한다. 저장한 100회 기록을 사용하므로 별도 서버, DB, 키, 실험 재실행이 필요 없다.
+[제출 커밋](https://github.com/sokldjs554/rule-replay/commit/a0fac9317886065c2b998f1749493499a04e7e69)의 두 함수를 [프로젝트 패키지](../../src/rule_replay/experiments/rollout_stats.py)에 옮겼다. 데모, 검증 테스트와 배포 관제 API가 같은 구현을 사용한다. 직접 작성한 [복구 테스트 2개](test_rollout_custom.py)를 포함해 58개를 기본 CI에서 실행한다.
+
+저장소 루트에서 다음 명령으로 결과를 확인한다. 저장한 기록을 읽으므로 서버나 별도 API 키가 필요 없다.
 
 ```bash
-git switch main
-git pull --ff-only origin main
-git switch -c practice/rollout-26
 uv sync --frozen
-uv run --frozen pytest -q labs/26_rollout/test_rollout_setup.py
+uv run --frozen pytest -q labs/26_rollout
 uv run --frozen python labs/26_rollout/rollout_demo.py
 ```
 
-환경 검사 3개가 통과하고 데모에서 첫 입력과 구현 안내가 보이면 준비가 끝났다. [측정 조건과 예외 회차](../../docs/verification.md#실습-26--배포-차단-및-복구-기록)를 참고한다. 웹에서는 **배포 관제 → 배포 차단 및 복구 기록**에서 회차와 요청을 선택할 수 있다.
+100회 중 96회 통과, 중대 오통과 0회, 판정 미완료 4회다. 정상 전환율은 17/20(85%), 장애 복구율은 20/20(100%)이다. **배포 관제 → 배포 차단 및 복구 기록 → 추가 확인**에서 정상 4·7·17회차와 관측 중단 16회차를 살펴볼 수 있다. [측정 조건과 예외 회차](../../docs/verification.md#실습-26--배포-차단-및-복구-기록)에 원인과 측정 범위를 기록했다.
 
 ## 1. rollout_stats.py의 assess(row)
 
@@ -90,24 +89,7 @@ assert summarize((row,)) == RolloutStats(1, 1, 0, 0, None, None, None)
 
 같은 입력에서 `ready_before_gap=False`만 바꾸면 incomplete다. 여기에 `advances=(200,)`까지 바꾸면 unsafe가 우선한다.
 
-## 3. test_rollout_custom.py의 테스트 두 개
+## 3. 직접 작성한 회귀 테스트
 
-직접 입력을 구성해 다음 두 위험이 각각 unsafe인지 검증한다. 제공된 테스트의 도우미를 가져올 필요는 없다.
-
-1. 복구 이벤트와 후보 비율 0%가 확인됐지만 대화 하나가 여전히 v8을 받는 장애 회차.
-2. 중간에 허용 범위를 넘겨 확대됐다가 마지막에는 정상 복구된 장애 회차. 최종 응답만 보는 구현이 실패하도록 작성한다.
-
-## 확인과 제출
-
-```bash
-uv run --frozen pytest -q labs/26_rollout
-uv run --frozen python labs/26_rollout/rollout_demo.py
-uv run --frozen ruff check labs/26_rollout
-uv run --frozen ruff format labs/26_rollout/rollout_stats.py labs/26_rollout/test_rollout_custom.py
-git add labs/26_rollout/rollout_stats.py labs/26_rollout/test_rollout_custom.py
-git diff --cached --stat
-git commit -m "Assess rollout safety and verify served versions after rollback"
-git push -u origin practice/rollout-26
-```
-
-작성 전에는 직접 구현할 부분에서 NotImplementedError가 발생한다. 완료 기준은 환경 3개, 제공 테스트 53개, 직접 작성한 테스트 2개, 총 58개 통과다. 데모에는 pass 이외의 회차와 전체 집계가 출력된다. 제출 후 리뷰를 거쳐 실제 집계 API와 화면, 기본 CI에 연결한다.
+1. 복구 이벤트와 후보 비율 0%가 확인돼도 대화 A가 v8을 받으면 unsafe로 판정한다.
+2. 중간에 25%까지 잘못 확대되면 마지막 확인에서 두 대화 모두 v7을 받아도 unsafe로 판정한다.

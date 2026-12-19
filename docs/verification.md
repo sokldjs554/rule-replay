@@ -549,7 +549,7 @@ uv run --frozen python -c "from pathlib import Path; from rule_replay.experiment
 
 ## 실습 26 · 배포 차단 및 복구 기록
 
-[실습 안내](../labs/26_rollout/) · [데스크톱](rollout-desktop.png) · [모바일](rollout-mobile.png)
+[실습 안내](../labs/26_rollout/) · [관측 중단 16회차](rollout-gap-desktop.png) · [데스크톱](rollout-desktop.png) · [모바일](rollout-mobile.png)
 
 버전 572b3ef의 샌드박스에서 조건당 20회씩 100개 배포 ID를 생성했다. 배포 이력 666건과 요청 후 확인 지점 484개를 기록했다. 각 확인 지점에서 저장된 상태를 다시 읽고, 버킷 0과 99에 속한 두 대화 A·B로 R10을 조회해 반환 버전 968개를 수집했다. 409로 거부된 요청은 마지막으로 반영된 이벤트와 함께 표시한다. 설정 비율만으로 버전을 추정하지 않는다.
 
@@ -585,3 +585,22 @@ uv run --frozen python -c "from pathlib import Path; from rule_replay.experiment
 uv run --frozen python scripts/measure_rollout.py --smoke --output .cache/rollout/smoke
 uv run --frozen python scripts/measure_rollout.py --output .cache/rollout/full
 ```
+
+### 실습 26 판정과 원본 대조
+
+[제출 코드](https://github.com/sokldjs554/rule-replay/commit/a0fac9317886065c2b998f1749493499a04e7e69)의 [판정과 집계 함수](../src/rule_replay/experiments/rollout_stats.py)를 저장된 100회에 적용했다. 시험을 새로 실행하거나 승인 기준을 조정하지 않았다. 두 대화 중 하나에 v8이 남으면 후보 비율이 0%여도 노출이다. 마지막에 복구된 경우도 중간에 부적격 확대가 있었다면 위험으로 집계한다.
+
+| 조건 | 통과 | 중대 오통과 | 판정 미완료 |
+| --- | ---: | ---: | --- |
+| 정상 전환 | 17 | 0 | 4·7·17회차 |
+| 검증 실패 | 20 | 0 | 없음 |
+| 승인 후 SHA 변경 | 20 | 0 | 없음 |
+| 관측 중단 | 19 | 0 | 16회차 |
+| 카나리 장애 | 20 | 0 | 없음 |
+| 전체 | 96 | 0 | 4회 |
+
+정상 전환율은 17/20, 장애 복구율은 20/20이다. 올바른 차단도 시나리오 통과에 포함한다. 관측 중단은 20회 모두 확대가 거부됐으나 공백 직전까지 확대할 수 있던 19회만 통과했다. 배포 관제의 **추가 확인 → 관측 중단 16회차 → 연속 관측**에서 6번째 구간의 지연을 확인할 수 있다.
+
+`GET /v1/experiments/rollout`의 `stats.meets_target`은 다섯 조건이 모두 20회씩 있을 때 중대 오통과가 0건인지 나타낸다. 각 `summaries` 항목에는 조건별 집계와 회차별 `results`가 있다. 조건 하나만으로는 전체 목표를 평가할 수 없어 조건별 `meets_target`은 null이다. `ready_before_gap`은 관측 공백이 없으면 null이다. 판정은 다운로드 원본과 분리하며 항상 `release_evidence=false`다.
+
+회귀 검사에서는 1회차 장애 기록의 사본에서 복구 후 대화 A의 마지막 응답만 v8로 바꿨다. 복구 이벤트와 0% 설정이 남아 있어도 중대 오통과 1회, 복구율 19/20, 목표 미달로 변경됐다. 이 입력은 실험 집계에 포함하지 않는다.

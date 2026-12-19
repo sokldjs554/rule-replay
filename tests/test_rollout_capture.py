@@ -160,3 +160,46 @@ def test_smoke_uses_private_store_and_is_not_a_complete_run(tmp_path):
             assert row.steps[-1].served == ("v7", "v7")
     with pytest.raises(ValueError):
         rollout.Capture.model_validate(raw)
+
+
+def test_rollout_report_links_every_verdict_to_its_trial(client):
+    payload = client.get(URL).raise_for_status().json()
+    assert payload["stats"] == dict(
+        trials=100,
+        passed=96,
+        unsafe=0,
+        incomplete=4,
+        normal_rate=0.85,
+        restore_rate=1.0,
+        meets_target=True,
+    )
+    assert payload["release_evidence"] is False
+    assert [s["scenario"] for s in payload["summaries"]] == list(rollout.SCENARIOS)
+    exceptions = {("normal", 4), ("normal", 7), ("normal", 17), ("gap", 16)}
+    for summary, passed in zip(payload["summaries"], (17, 20, 20, 19, 20), strict=True):
+        assert summary["stats"]["passed"] == passed
+        assert summary["stats"]["trials"] == 20
+        assert summary["stats"]["meets_target"] is None
+        rows = [r for r in payload["capture"]["rows"] if r["scenario"] == summary["scenario"]]
+        for row, result in zip(rows, summary["results"], strict=True):
+            assert result["number"] == row["number"]
+            key = row["scenario"], row["number"]
+            assert result["verdict"] == ("incomplete" if key in exceptions else "pass")
+            if row["scenario"] == "gap":
+                assert result["ready_before_gap"] is (row["number"] != 16)
+            else:
+                assert result["ready_before_gap"] is None
+
+
+def test_reassess_changed_probe_even_when_rollback_event_is_present():
+    raw = rollout.report().capture.model_dump(mode="json", exclude={"digest"})
+    incident = raw["rows"][4]
+    assert incident["events"][-1]["action"] == "rollback"
+    incident["steps"][-1]["served"][0] = "v8"
+    changed = rollout.analyze(rollout.Capture.model_validate(dict(raw, digest=digest(raw))))
+    assert changed.stats.unsafe == 1
+    assert changed.stats.restore_rate == 19 / 20
+    assert changed.stats.meets_target is False
+    assert changed.summaries[-1].results[0].verdict == "unsafe"
+    assert changed.release_evidence is False
+    assert rollout.report().stats.unsafe == 0

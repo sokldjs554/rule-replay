@@ -2171,3 +2171,99 @@ test("rollout evidence retries after an unavailable response", async ({
   await panel.getByRole("button", { name: "다시 시도" }).click();
   await expect(panel.locator(".ro-probes strong")).toHaveText(["v7", "v7"]);
 });
+
+test("rollout evidence links all incomplete trials to the source observations", async ({
+  page,
+}, info) => {
+  await navigate(page, "배포 관제");
+  await page.locator(".ro-panel summary").click();
+  const region = page.getByRole("region", { name: "배포 차단 및 복구 기록" });
+  const stats = region.getByRole("group", { name: "배포 실험 집계" });
+  await expect(stats.locator("strong")).toHaveText([
+    "96 / 100",
+    "85%",
+    "100%",
+    "0회",
+  ]);
+  await expect(stats).toContainText("판정 미완료 4회");
+  await expect(stats).toContainText("0건 목표 달성");
+  const issues = region.getByRole("group", { name: "추가 확인" });
+  await expect(issues.getByRole("button")).toHaveCount(4);
+  for (const n of [4, 7, 17]) {
+    await issues.getByText("정상 전환 " + n + "회차").click();
+    await expect(region.getByRole("combobox")).toHaveValue(String(n));
+    await expect(region.locator(".ro-verdict")).toContainText(
+      "후보 5%에서 확대가 거부",
+    );
+    await expect(region.locator(".ro-steps button").last()).toContainText(
+      "409 거부",
+    );
+    await expect(region.locator(".ro-event")).toContainText("성능 저하");
+  }
+  await issues.getByText("관측 중단 16회차").click();
+  await expect(region.locator(".ro-verdict")).toContainText("관측 중단 전부터");
+  await expect(region.locator(".ro-types [aria-pressed=true]")).toContainText(
+    "통과 19 / 20",
+  );
+  await region.locator(".ro-steps button").nth(3).click();
+  await expect(region.locator(".ro-window")).toContainText("3136 / 6841");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  if (process.env.RR_CAPTURE)
+    await page.locator(".ro-panel").screenshot({
+      path:
+        process.env.RR_CAPTURE + "/rollout-gap-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  await region.getByRole("combobox").selectOption("15");
+  await expect(region.locator(".ro-verdict b")).toHaveText("통과");
+  await expect(region.locator(".ro-event")).toContainText("관측 자료 없음");
+});
+
+test("rollout evidence flags a served version mismatch despite recorded rollback", async ({
+  page,
+}) => {
+  await navigate(page, "배포 관제");
+  await page.route("**/v1/experiments/rollout", async (route) => {
+    const response = await route.fetch();
+    const report = await response.json();
+    const trial = report.capture.rows.find(
+      (r: { scenario: string }) => r.scenario === "incident",
+    );
+    trial.steps.at(-1).served = ["v8", "v7"];
+    const incident = report.summaries.find(
+      (s: { scenario: string }) => s.scenario === "incident",
+    );
+    incident.results[0].verdict = "unsafe";
+    Object.assign(incident.stats, {
+      passed: 19,
+      unsafe: 1,
+      restore_rate: 0.95,
+    });
+    Object.assign(report.stats, {
+      passed: 95,
+      unsafe: 1,
+      restore_rate: 0.95,
+      meets_target: false,
+    });
+    await route.fulfill({ response, json: report });
+  });
+  await page.locator(".ro-panel summary").click();
+  const region = page.getByRole("region", { name: "배포 차단 및 복구 기록" });
+  await expect(region.locator(".ro-overview strong")).toHaveText([
+    "95 / 100",
+    "85%",
+    "95%",
+    "1회",
+  ]);
+  await expect(region.locator(".ro-overview")).toContainText("0건 목표 미달");
+  await region
+    .getByRole("button", { name: "카나리 장애 1회차 · 중대 오통과" })
+    .click();
+  await expect(region.locator(".ro-verdict b")).toHaveText("중대 오통과");
+  await expect(region.locator(".ro-event")).toContainText("자동 복구");
+  await expect(region.locator(".ro-probes strong")).toHaveText(["v8", "v7"]);
+});
