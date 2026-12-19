@@ -202,6 +202,12 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 5% 전환 후 **카나리 관측 → 중대 위반 · 접수 누락 → 접수 누락 주입**을 선택한다. 자동 복구 후 demo-5가 v7 답변을 제공하는지 확인한다. 25%와 100% 확대에는 독립 검토를 거쳐 동결한 구매일 사례 묶음과 단계별 연속 관측이 필요하다. 미검수 입력은 확대에 사용할 수 없다.
 
+### 배포 차단 및 복구 기록
+
+**배포 관제 → 배포 차단 및 복구 기록**에서 실험 조건과 회차를 선택한다. 카나리 장애 1회차에서 **카나리**와 **확대 요청**을 번갈아 누르면 대화 A가 v8에서 v7으로 복구되고 대화 B는 v7을 유지한 과정을 확인할 수 있다. 정상 전환 4회차와 관측 중단 16회차는 직전 구간의 지연도 함께 확인한다. 합성 자료로 실행한 100회 기록이며 현재 배포에는 영향을 주지 않는다.
+
+[측정 조건과 결과](docs/verification.md#실습-26--배포-차단-및-복구-기록) · [데스크톱](docs/rollout-desktop.png) · [모바일](docs/rollout-mobile.png) · [실습 26](labs/26_rollout/)
+
 ### 반복 검증
 
 **배포 관제 → 반복 검증 → 반복 실행**에서 구매 후 10일째인 R10을 독립된 모의 원장으로 3회 또는 5회 재생한다. 기본 조건에서는 두 번째 회차에 접수 누락을 주입한다. 응답은 세 번 모두 승인이고 접수 건수는 차례로 1, 0, 1이다. 회차별로 거절, 중복 접수, 저장 증거 미확인도 선택할 수 있다. 조회 실패는 미확인으로 남긴다.
@@ -425,6 +431,8 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | GET /v1/experiments/margins | B·E의 주문별 두 조항 점수와 차이, 기대 조항과 1위 조항, 모델별 전체 회차 집계 `curves`를 반환한다. |
 | GET /v1/experiments/api-timing | 로컬 평가 API의 측정 조건, 회차별 분포와 백분위수(`round_stats`), 접수 목표(`submit_targets_us`), 백분위수별 표본(`series[].examples`)을 반환한다. |
 | GET /v1/experiments/api-timing.csv | 검증한 전체 측정 기록을 마이크로초 단위 CSV로 내려받는다. |
+| GET /v1/experiments/rollout | 샌드박스 배포 100회의 요청, 이력, 두 대화의 제공 버전과 배포 증거 사용 여부 |
+| GET /v1/experiments/rollout.json | 동일한 실험 기록 전체를 JSON으로 내려받는다. |
 | GET /v1/experiments/recovery | 로컬 장애 주입 기록 120건과 유형별 집계 및 p95 근거 회차(`summaries`), 목표 시간과 배포 증거 사용 여부를 반환한다. |
 | GET /v1/experiments/recovery.json | 동일한 측정 조건과 원장 대조 기록을 JSON으로 내려받는다. |
 | GET /v1/experiments/load | 동시 요청 실험의 측정 조건, DB 대조 결과, 단계별 처리량과 오류율(`stats`), 최초 최대 대기 요청 목록(`peak_requests`), 단계별 시간과 구간별 최장 대기 요청을 반환한다. |

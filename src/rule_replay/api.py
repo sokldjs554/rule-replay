@@ -23,6 +23,7 @@ from rule_replay.experiments import (
     quote,
     recovery,
     repeats,
+    rollout,
     transition,
 )
 from rule_replay.experiments.report import ComparisonRequest, Report, recorded_report
@@ -173,6 +174,19 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def benchmark() -> Report:
         """Recompute all four paired comparisons from measured local CPU records."""
         return recorded_report()
+
+    @api.get("/v1/experiments/rollout")
+    def rollout_report() -> rollout.Report:
+        """Read recorded transitions and probes. No release is created or changed."""
+        return rollout.report()
+
+    @api.get("/v1/experiments/rollout.json", response_class=Response)
+    def rollout_download() -> Response:
+        return Response(
+            rollout.report().capture.model_dump_json(indent=2),
+            media_type="application/json",
+            headers={"Content-Disposition": 'attachment; filename="rule-replay-rollout.json"'},
+        )
 
     @api.get("/v1/experiments/recovery")
     def recovery_report() -> recovery.Report:
