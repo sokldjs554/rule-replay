@@ -21,6 +21,7 @@ from rule_replay.experiments import (
     load_profile,
     margins,
     quote,
+    recovery,
     repeats,
     transition,
 )
@@ -172,6 +173,19 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def benchmark() -> Report:
         """Recompute all four paired comparisons from measured local CPU records."""
         return recorded_report()
+
+    @api.get("/v1/experiments/recovery")
+    def recovery_report() -> recovery.Report:
+        """Inspect the recorded experiment without starting jobs or injecting faults."""
+        return recovery.report()
+
+    @api.get("/v1/experiments/recovery.json", response_class=Response)
+    def recovery_download() -> Response:
+        return Response(
+            recovery.report().capture.model_dump_json(indent=2),
+            media_type="application/json",
+            headers={"Content-Disposition": 'attachment; filename="rule-replay-recovery.json"'},
+        )
 
     @api.get("/v1/experiments/load")
     def load_report() -> load_profile.Report:

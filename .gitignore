@@ -44,3 +44,4 @@ progress-*.json
 
 .cache/api-timing/
 .cache/load/
+.cache/recovery/
