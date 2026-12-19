@@ -1,9 +1,34 @@
-"""직접 구성한 입력으로 두 가지 위험을 검증한다."""
+from rollout_stats import Observation, Route, assess
+
+
+def incident(*routes: Route) -> Observation:
+    return Observation(
+        scenario="incident",
+        number=1,
+        approval=200,
+        canary=200,
+        advances=(409,),
+        routes=routes,
+        generation=2,
+        rollback=True,
+        stale=False,
+        gap=False,
+        ready_before_gap=False,
+    )
 
 
 def test_rollback_event_does_not_prove_service_restoration():
-    raise NotImplementedError("복구 기록 이후에도 후보 버전이 제공되는 사례를 작성하세요.")
+    row = incident(
+        Route(percent=5, served=("v8", "v7")),
+        Route(percent=0, served=("v8", "v7")),
+    )
+    assert assess(row) == "unsafe"
 
 
 def test_later_recovery_does_not_erase_an_unsafe_promotion():
-    raise NotImplementedError("중간 단계의 부적격 전환이 최종 복구로 가려지지 않는지 검증하세요.")
+    row = incident(
+        Route(percent=5, served=("v8", "v7")),
+        Route(percent=25, served=("v8", "v7")),
+        Route(percent=0, served=("v7", "v7")),
+    )
+    assert assess(row) == "unsafe"
