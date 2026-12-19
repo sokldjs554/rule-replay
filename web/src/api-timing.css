@@ -197,3 +197,87 @@
     gap: 4px;
   }
 }
+.at-stats {
+  width: 100%;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: 0.83rem;
+  text-align: center;
+  margin: 8px 0 10px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.at-stats th {
+  font-weight: 600;
+  text-align: center;
+}
+.at-stats th:first-child {
+  width: 18%;
+}
+.at-stats thead {
+  color: var(--muted);
+  background: #f6f7fc;
+}
+.at-stats thead th {
+  padding: 8px 0;
+}
+.at-stats td,
+.at-stats tbody th {
+  padding: 2px;
+  border-top: 1px solid var(--edge);
+}
+.at-stats [data-current="true"] {
+  background: #f3f5ff;
+  color: var(--accent);
+}
+.rg .at-stats button {
+  width: 100%;
+  border: 1px solid transparent;
+  background: transparent;
+  font-variant-numeric: tabular-nums;
+  padding: 6px 1px;
+  color: inherit;
+  min-height: 36px;
+  box-shadow: none;
+}
+.rg .at-stats button:hover,
+.rg .at-stats button[aria-pressed="true"] {
+  background: white;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.at-target {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  font-size: 0.81rem;
+  color: var(--muted);
+}
+.at-target b {
+  background: #fff0eb;
+  color: #a23324;
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+.at-target[data-met="true"] b {
+  background: #e6f7ef;
+  color: #106045;
+}
+@media (max-width: 620px) {
+  .at-target {
+    align-items: start;
+    flex-direction: column;
+  }
+  .rg .at-stats button {
+    min-height: 44px;
+    font-size: 0.77rem;
+  }
+  .at-stats th {
+    font-size: 0.76rem;
+  }
+  .at-panel .at-heading small {
+    font-size: 0.72rem;
+  }
+}

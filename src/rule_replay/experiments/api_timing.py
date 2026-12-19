@@ -12,6 +12,14 @@ from typing import Annotated, Literal
 from pydantic import Field, StrictInt
 
 from rule_replay import store
+from rule_replay.experiments.tail_latency import (
+    SUBMIT_P95_US,
+    SUBMIT_P99_US,
+    Latency,
+    RoundStats,
+    Sample,
+    summarize,
+)
 from rule_replay.models import Contract
 from rule_replay.policy.document import digest
 
@@ -20,15 +28,6 @@ METRICS: tuple[Metric, ...] = ("submit_us", "status_us", "completion_us")
 EDGES = (0, 5_000, 10_000, 20_000, 50_000, 100_000, 300_000, 800_000)
 HEADER = "round,sequence,submit_us,status_us,completion_us"
 DATA = files("rule_replay").joinpath("data")
-
-
-@dataclass(frozen=True, slots=True)
-class Sample:
-    round: int
-    sequence: int
-    submit_us: int
-    status_us: int
-    completion_us: int
 
 
 class Metadata(Contract):
@@ -69,11 +68,14 @@ class Series(Contract):
     round_id: int
     metric: Metric
     buckets: tuple[Bucket, ...]
+    examples: dict[Literal["p50_us", "p95_us", "p99_us"], Sample]
 
 
 class Report(Contract):
     info: Metadata
     series: tuple[Series, ...]
+    round_stats: tuple[RoundStats, ...]
+    submit_targets_us: dict[Literal["p95", "p99"], int]
     release_evidence: Literal[False] = False
 
 
@@ -132,19 +134,40 @@ def histogram(rows: tuple[Sample, ...], metric: Metric) -> tuple[Bucket, ...]:
     )
 
 
-@lru_cache(maxsize=1)
-def report() -> Report:
-    bundle = recorded()
+def series_for(rows: tuple[Sample, ...], metric: Metric, latency: Latency) -> Series:
+    # Ties use the first request in CSV order. Keep the three times on that same request.
+    def first(value: int) -> Sample:
+        return next(row for row in rows if getattr(row, metric) == value)
+
+    return Series(
+        round_id=rows[0].round,
+        metric=metric,
+        buckets=histogram(rows, metric),
+        examples={
+            "p50_us": first(latency.p50_us),
+            "p95_us": first(latency.p95_us),
+            "p99_us": first(latency.p99_us),
+        },
+    )
+
+
+def analyze(bundle: Bundle) -> Report:
+    """Use the verified CSV order to link each round's statistics to its histogram."""
     size = bundle.info.count
+    stats = summarize(bundle.samples, rounds=bundle.info.rounds, per_round=size)
+    series = []
+    for i, result in enumerate(stats):
+        rows = bundle.samples[i * size : (i + 1) * size]
+        for metric in METRICS:
+            series.append(series_for(rows, metric, getattr(result, metric.removesuffix("_us"))))
     return Report(
         info=bundle.info,
-        series=tuple(
-            Series(
-                round_id=i + 1,
-                metric=metric,
-                buckets=histogram(bundle.samples[i * size : (i + 1) * size], metric),
-            )
-            for i in range(bundle.info.rounds)
-            for metric in METRICS
-        ),
+        round_stats=stats,
+        submit_targets_us={"p95": SUBMIT_P95_US, "p99": SUBMIT_P99_US},
+        series=tuple(series),
     )
+
+
+@lru_cache(maxsize=1)
+def report() -> Report:
+    return analyze(recorded())

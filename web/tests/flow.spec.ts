@@ -1650,3 +1650,88 @@ test("retry evaluation timing without editing the version form", async ({
   await expect(panel).toContainText("평가 접수 분포");
   await expect(input).toHaveValue("{policy} {question} {limit} 재시도 예시");
 });
+
+test("compare evaluation timing percentiles and inspect a measured request", async ({
+  page,
+}, info) => {
+  await navigate(page, "버전 관리");
+  await page.getByText("평가 API 응답 시간").click();
+  const panel = page.getByRole("region", { name: "평가 응답 시간 분석" });
+  const table = panel.getByRole("table");
+  await expect(table).toHaveAccessibleName("평가 접수 백분위수");
+  await expect(table.getByRole("button")).toHaveText([
+    "8.242",
+    "12.808",
+    "18.470",
+    "8.176",
+    "11.971",
+    "16.961",
+    "8.378",
+    "14.030",
+    "20.742",
+  ]);
+  const selected = table.getByRole("button", { name: "3회차 p99 20.742 ms" });
+  await selected.press("Enter");
+  await expect(selected).toHaveAttribute("aria-pressed", "true");
+  await expect(panel.getByRole("combobox")).toHaveValue("3");
+  await expect(panel.locator("dd").first()).toHaveText("20.742 ms");
+  await expect(panel).toContainText("3회차 접수 목표 충족");
+  await expect(panel).toContainText("p95 14.030 ms · 목표 300 ms 이하");
+  await expect(panel).toContainText("p99 20.742 ms · 목표 800 ms 이하");
+  const bars = panel.getByRole("group", { name: "시간 구간별 요청 수" });
+  await expect(bars.getByRole("button", { pressed: true })).toContainText(
+    "20 – 50",
+  );
+  if (process.env.RR_CAPTURE)
+    await page.locator(".at-panel").screenshot({
+      path:
+        process.env.RR_CAPTURE + "/percentiles-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  await bars.getByRole("button", { pressed: true }).click();
+  await expect(selected).toHaveAttribute("aria-pressed", "false");
+  await expect(panel).toContainText("선택 구간에서 가장 느린 요청");
+  await panel.getByRole("button", { name: "상태 조회", exact: true }).click();
+  await table.getByRole("button", { name: "2회차 p50 2.414 ms" }).click();
+  await expect(panel.locator("dd").nth(2)).toHaveText("2.414 ms");
+  await panel
+    .getByRole("button", { name: "완료 확인까지", exact: true })
+    .click();
+  await expect(table.getByRole("button", { pressed: true })).toHaveCount(0);
+  await table.getByRole("button", { name: "1회차 p95 27.680 ms" }).click();
+  await expect(panel.locator("dd").last()).toHaveText("27.680 ms");
+  await expect(panel).toContainText("p95 12.808 ms · 목표 300 ms 이하");
+  await panel.getByRole("combobox").selectOption("3");
+  await expect(table.getByRole("button", { pressed: true })).toHaveCount(0);
+  await expect(panel).toContainText("선택 구간에서 가장 느린 요청");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+});
+
+test("show a missed evaluation timing target without applying it to completion", async ({
+  page,
+}) => {
+  // A tighter simulated submit p99 limit isolates round three. The captured timings stay intact.
+  await page.route("**/v1/experiments/api-timing", async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    data.submit_targets_us.p99 = 20_000;
+    data.round_stats[2].meets_target = false;
+    await route.fulfill({ response, json: data });
+  });
+  await navigate(page, "버전 관리");
+  await page.getByText("평가 API 응답 시간").click();
+  const panel = page.getByRole("region", { name: "평가 응답 시간 분석" });
+  await panel
+    .getByRole("button", { name: "완료 확인까지", exact: true })
+    .click();
+  await panel.getByRole("button", { name: "3회차 p99 39.462 ms" }).click();
+  await expect(panel).toContainText("3회차 접수 목표 미달");
+  await expect(panel).toContainText("p99 20.742 ms · 목표 20 ms 이하");
+  await panel.getByRole("button", { name: "2회차 p99 34.400 ms" }).click();
+  await expect(panel).toContainText("2회차 접수 목표 충족");
+  await expect(panel).toContainText("p99 16.961 ms · 목표 20 ms 이하");
+});
