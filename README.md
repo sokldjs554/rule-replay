@@ -253,6 +253,16 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 [데스크톱](docs/outcomes-desktop.png) · [모바일](docs/outcomes-mobile.png) · [실습 20](labs/20_outcomes/) · [실행별 기대 상태](src/rule_replay/data/resolution_audit.json)
 
+### 원인 분석
+
+**판정 감사 → 원인 분석 → X02**에서 72시간이 지난 신선식품 주문을 살펴본다. 기준 실행에는 접수와 환불이 함께 기록됐다. 검색만 교체하면 환불이 남고, 도구만 교체하면 접수가 남는다. **동시 교체 → 검색 + 도구**를 선택하면 올바른 거절과 빈 원장을 확인할 수 있다. 표 위에는 선택한 두 실행에서 처음 달라진 항목을 표시한다. 첫 차이만으로 원인을 확정하지 않는다.
+
+- 각 실험은 기준 실행 1개, 검색·모델·도구·정책·채점기의 단독 교체 5개와 동시 교체 10개를 비교한다. 합성 실험 20개가 두 주문을 공유하므로 320개 실행을 독립 표본으로 세지 않는다.
+- 채점기가 통과시켜도 결정 또는 저장 결과가 개발용 기대 상태와 다르면 실패한다. 원장 조회 실패는 미확인으로 남긴다. 실행마다 임시 원장을 새로 만들며 승인 기록과 트래픽은 바꾸지 않는다.
+- 모의 모델은 고정 규칙을 따른다. 실제 검색 서비스나 유료 모델은 호출하지 않는다. 화면에는 개입 결과와 실행 근거를, 실습 함수에는 교체 조건과 최종 검증 결과만 전달한다.
+
+[데스크톱](docs/causes-desktop.png) · [모바일](docs/causes-mobile.png) · [실습 21](labs/21_diagnosis/) · [검증 기록](docs/verification.md#실습-21--원인-분석)
+
 ## 버전 관리
 
 기존 설치는 먼저 `uv run --frozen alembic upgrade head`를 실행하고 API를 다시 시작한다.
@@ -335,6 +345,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | POST /v1/evaluations · GET /v1/evaluations/{id} | trace_id로 채점을 접수하고 202와 status_url을 받는다. 상태는 queued, completed, failed 중 하나다. |
 | GET /v1/evaluations/{id}/findings | 채점 완료 후 판정기 버전, 두 버전의 위반과 미확인 항목, 회귀 판정을 반환한다. |
 | POST /v1/checks/error-review | expected(통과 pass, 차단 block, 정답 없음 null), observed(pass, block, hold)와 선택적 retrieval_fixed, tool_fixed, joint_fixed(참·거짓·null)로 오류와 원인 후보를 판정한다. |
+| POST /v1/audits/causes | 본문 없이 요청한다. 20개 합성 실험에서 교체한 요소, 조항, 판단, 도구 요청, 원장, 채점기 판정과 최종 검증 결과를 반환한다. |
 | POST /v1/audits/resolutions | 본문 없이 요청한다. 반품 접수 24건의 세 방식별 상태, 동의와 저장 기록, 별도 답변·회귀 판정과 원본 실행 ID를 반환한다. `metrics`에 방식별 거짓 해결 통계와 `statuses` 순서의 F1을 담는다. |
 | POST /v1/audits/claims | 본문 없이 요청한다. 주장별 판정, 원문 위치, 출처, 분류 예문, 원본 실행 ID와 검사별 집계(`metrics.rules`, `metrics.model`, `metrics.hybrid`)를 반환한다. |
 | POST /v1/audits/verdicts | 본문 없이 요청한다. 실행 24건과 판정 순서 `labels`, 구정책 고정 `metrics.previous`, 판본별 `metrics.versioned`를 반환한다. 각 집계에는 혼동행렬, 판정별 F1, macro F1, 정상 변경 수와 오차단 건수 및 비율이 들어간다. |

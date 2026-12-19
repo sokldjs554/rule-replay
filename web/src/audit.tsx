@@ -1,3 +1,4 @@
+import { CauseAudit } from "./cause-audit";
 import { ResolutionAudit } from "./resolution-audit";
 import { ClaimAudit } from "./claim-audit";
 import { VerdictAudit } from "./verdict-audit";
@@ -55,6 +56,7 @@ const tabs = {
   "회귀 판정 비교": VerdictAudit,
   "주장 근거 비교": ClaimAudit,
   "해결 판단 비교": ResolutionAudit,
+  "원인 분석": CauseAudit,
 };
 export function AuditPanel() {
   const [tab, setTab] = useState<keyof typeof tabs>("채점 방식 비교");
@@ -65,10 +67,12 @@ export function AuditPanel() {
         {(Object.keys(tabs) as (keyof typeof tabs)[]).map((name) => (
           <button
             key={name}
+            aria-label={name}
             aria-pressed={tab === name}
             onClick={() => setTab(name)}
           >
-            {name}
+            {name.replace(/ 비교$/, "")}
+            {name.endsWith(" 비교") && <span> 비교</span>}
           </button>
         ))}
       </div>

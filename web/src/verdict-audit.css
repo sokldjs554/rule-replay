@@ -253,12 +253,17 @@
 
 @media (max-width: 600px) {
   .audit-switch {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 1px;
   }
+  .audit-switch button span {
+    display: none;
+  }
   .audit-switch button {
-    flex: 1;
     white-space: nowrap;
     padding: 10px 0;
-    font-size: clamp(0.64rem, 3.2vw, 0.83rem);
+    font-size: clamp(0.7rem, 3.25vw, 0.83rem);
+    min-height: 44px;
   }
 }
