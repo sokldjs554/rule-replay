@@ -43,3 +43,4 @@ decisions.json
 progress-*.json
 
 .cache/api-timing/
+.cache/load/

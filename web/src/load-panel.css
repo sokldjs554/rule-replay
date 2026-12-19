@@ -1,0 +1,244 @@
+.ld-panel {
+  --submit: #5065dc;
+  --wait: #d68a2a;
+  --work: #14846a;
+  margin-top: 18px;
+  padding: 0 22px;
+  background: white;
+  color: #203052;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  font-size: 0.89rem;
+}
+.rg .ld-panel summary,
+.ld-panel footer,
+.ld-panel footer a,
+.ld-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rg .ld-panel summary {
+  list-style: none;
+  font-size: 1rem;
+  margin: 0;
+  padding: 19px 0;
+}
+.ld-panel summary svg {
+  color: var(--accent);
+}
+.ld-panel summary svg:last-child {
+  margin-left: auto;
+}
+.ld-panel[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.ld-panel > div {
+  padding-bottom: 18px;
+}
+.ld-panel small {
+  line-height: 1.55;
+  font-size: 0.8rem;
+}
+.ld-panel p {
+  margin: 0 0 16px;
+}
+.ld-title,
+.ld-panel footer {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.ld-levels,
+.ld-metrics,
+.ld-times,
+.ld-layout {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+}
+.ld-levels {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.rg .ld-levels button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 0;
+  font-size: 0.96rem;
+}
+.ld-levels span {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+.ld-panel button[aria-pressed="true"] {
+  background: #f2f5ff;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.ld-panel button[aria-pressed="true"] span {
+  color: var(--accent);
+}
+.ld-metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 14px 0;
+  text-align: center;
+  border-radius: 10px;
+  background: #f6f7fc;
+  margin: 16px 0 6px;
+}
+.ld-metrics div + div {
+  border-left: 1px solid var(--edge);
+}
+.ld-metrics b {
+  display: block;
+  font-size: 1.16rem;
+  margin-top: 4px;
+}
+.ld-means {
+  padding: 20px 0;
+  margin: 18px 0;
+  border-top: 1px solid var(--edge);
+  border-bottom: 1px solid var(--edge);
+}
+.ld-track {
+  display: flex;
+  border-radius: 5px;
+  height: 11px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.ld-times {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.ld-times dt {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.ld-times dd {
+  margin: 4px 0 0;
+  font-weight: 620;
+}
+.ld-times dt::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  margin-right: 6px;
+}
+.ld-times div:last-child dt::before {
+  display: none;
+}
+.ld-track i:first-child,
+.ld-times div:first-child dt::before {
+  background: var(--submit);
+}
+.ld-track i:nth-child(2),
+.ld-times div:nth-child(2) dt::before {
+  background: var(--wait);
+}
+.ld-track i:last-child,
+.ld-times div:nth-child(3) dt::before {
+  background: var(--work);
+}
+.ld-layout {
+  grid-template-columns: 1.3fr 1fr;
+  gap: 26px;
+  align-items: start;
+  margin-bottom: 18px;
+}
+.ld-chart {
+  display: flex;
+  gap: 4px;
+  margin: 12px 0 6px;
+}
+.rg .ld-chart button {
+  display: grid;
+  grid-template-rows: 100px auto;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  font-size: 0.74rem;
+  padding: 4px;
+  margin: 0;
+}
+.ld-chart span {
+  height: 100%;
+  display: flex;
+  align-items: end;
+  border-radius: 4px;
+  background: #f0f2f9;
+}
+.ld-chart i {
+  display: block;
+  width: 100%;
+  border-radius: 4px;
+  background: #f0b664;
+}
+.ld-chart [aria-pressed="true"] i {
+  background: var(--wait);
+}
+.ld-sample {
+  padding: 18px;
+  background: #f6f7fc;
+  border-radius: 10px;
+}
+.ld-sample strong {
+  display: block;
+  font-size: 1rem;
+  margin-top: 5px;
+}
+.ld-sample dl {
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 0;
+}
+.ld-panel footer {
+  padding-top: 12px;
+  border-top: 1px solid var(--edge);
+}
+.ld-panel footer a {
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 600;
+}
+@media (max-width: 850px) {
+  .ld-panel {
+    padding: 0 14px;
+  }
+  .ld-layout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .ld-times {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ld-metrics,
+  .ld-levels {
+    gap: 4px;
+  }
+  .ld-metrics b {
+    font-size: 1rem;
+  }
+  .ld-metrics small,
+  .ld-levels span {
+    font-size: 0.72rem;
+  }
+  .rg .ld-levels button {
+    font-size: 0.85rem;
+  }
+  .ld-chart {
+    gap: 2px;
+  }
+  .rg .ld-chart button {
+    padding: 3px 1px;
+    font-size: 0.68rem;
+  }
+  .ld-sample {
+    padding: 14px;
+  }
+}

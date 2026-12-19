@@ -1735,3 +1735,108 @@ test("show a missed evaluation timing target without applying it to completion",
   await expect(panel).toContainText("2회차 접수 목표 충족");
   await expect(panel).toContainText("p99 16.961 ms · 목표 20 ms 이하");
 });
+
+test("inspect concurrency snapshots and follow a request without generating load", async ({
+  page,
+}, info) => {
+  let posts = 0;
+  let reads = 0;
+  page.on("request", (r) => {
+    if (r.method() === "POST" && r.url().endsWith("/v1/evaluations")) posts++;
+    if (r.url().endsWith("/v1/experiments/load")) reads++;
+  });
+  await navigate(page, "버전 관리");
+  const summary = page.locator(".ld-panel summary");
+  await expect(summary).toBeVisible();
+  expect(reads).toBe(0);
+  const response = page.waitForResponse((r) =>
+    r.url().endsWith("/v1/experiments/load"),
+  );
+  await summary.click();
+  const report = await (await response).json();
+  const panel = page.getByRole("region", { name: "동시 요청 분석" });
+  const group = panel.getByRole("group", { name: "동시 클라이언트" });
+  const bars = panel
+    .getByRole("group", { name: "구간별 최장 대기" })
+    .getByRole("button");
+  await expect(group.getByRole("button")).toHaveCount(5);
+  await expect(
+    group.getByRole("button", { pressed: true }),
+  ).toHaveAccessibleName("클라이언트 20개");
+  await expect(bars).toHaveCount(10);
+  if (process.env.RR_CAPTURE)
+    await page.locator(".ld-panel").screenshot({
+      path: process.env.RR_CAPTURE + "/load-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  for (const clients of [100, 1, 5, 50, 20]) {
+    await group
+      .getByRole("button", {
+        name: "클라이언트 " + clients + "개",
+        exact: true,
+      })
+      .click();
+    const index = report.info.stages.findIndex(
+      (s: { clients: number }) => s.clients === clients,
+    );
+    const stage = report.info.stages[index];
+    const profile = report.profiles[index];
+    await expect(panel.locator(".ld-metrics b")).toHaveText([
+      stage.verified.toLocaleString("ko-KR") + "건",
+      stage.db_peak + "개",
+      (profile.worker_busy_us / 3000000).toFixed(1) + "%",
+    ]);
+    await bars.first().press("Enter");
+    await expect(bars.first()).toHaveAttribute("aria-pressed", "true");
+    const record = profile.timeline[0].longest_wait;
+    await expect(panel.locator(".ld-sample strong")).toHaveText(
+      "클라이언트 " +
+        record.client +
+        " · 요청 #" +
+        record.sequence.toLocaleString("ko-KR"),
+    );
+    const fmt = (n: number) =>
+      (n / 1000).toLocaleString("ko-KR", {
+        minimumFractionDigits: 3,
+        maximumFractionDigits: 3,
+      }) + " ms";
+    await expect(panel.locator(".ld-sample dd")).toHaveText(
+      [
+        record.response_us - record.start_us,
+        record.worker_us - record.response_us,
+        record.finish_us - record.worker_us,
+        record.finish_us - record.start_us,
+      ].map(fmt),
+    );
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBeTruthy();
+  }
+  const file = page.waitForEvent("download");
+  await panel.getByRole("link", { name: "전체 단계 CSV" }).click();
+  expect((await file).suggestedFilename()).toBe("rule-replay-load.csv");
+  await summary.click();
+  await expect(panel).toHaveCount(0);
+  expect(posts).toBe(0);
+  expect(reads).toBe(1);
+});
+
+test("retry concurrency snapshots independently from API timing", async ({
+  page,
+}) => {
+  await navigate(page, "버전 관리");
+  await page.getByText("평가 API 응답 시간").click();
+  const timing = page.getByRole("region", { name: "평가 응답 시간 분석" });
+  await timing.getByRole("combobox").selectOption("2");
+  const path = "**/v1/experiments/load";
+  await page.route(path, (r) => r.fulfill({ status: 503, body: "{}" }));
+  await page.locator(".ld-panel summary").click();
+  const panel = page.getByRole("region", { name: "동시 요청 분석" });
+  await expect(panel.getByRole("alert")).toContainText("부하 기록");
+  await page.unroute(path);
+  await panel.getByRole("button", { name: "다시 시도" }).click();
+  await expect(panel).toContainText("평균 워커 대기");
+  await expect(timing.getByRole("combobox")).toHaveValue("2");
+});
