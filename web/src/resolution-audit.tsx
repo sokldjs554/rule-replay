@@ -1,11 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  ChevronRight,
-  ExternalLink,
-  MessagesSquare,
-  Database,
-  Workflow,
-} from "lucide-react";
+import { ChevronRight, ExternalLink } from "lucide-react";
 import {
   request,
   faults,
@@ -16,14 +10,17 @@ import {
 } from "./api";
 import { labels } from "./resolution";
 import { labels as claimLabels } from "./grounding";
+import {
+  steps,
+  ResolutionMetrics,
+  matchesGroup,
+  selectionLabel,
+  type AuditMetrics,
+  type Selection,
+} from "./resolution-metrics";
 import "./resolution-audit.css";
 
 type Status = TicketOutcome["status"];
-const steps = [
-  ["conversation", "대화만", MessagesSquare],
-  ["tools", "도구 기록 추가", Workflow],
-  ["verified", "원장·정책 검증", Database],
-] as const;
 const toolNames = {
   idle: "대기",
   success: "성공",
@@ -53,7 +50,7 @@ type Row = {
   verdict: keyof typeof verdictLabels;
   claim_labels: AnswerClaim["label"][];
 };
-type Report = { rows: Row[]; suite_digest: string };
+type Report = AuditMetrics & { rows: Row[]; suite_digest: string };
 const differs = (r: Row) => new Set(Object.values(r.predictions)).size > 1;
 
 function Detail({ row }: { row: Row }) {
@@ -158,7 +155,9 @@ export function ResolutionAudit() {
   const [data, setData] = useState<Report>();
   const [error, setError] = useState(false);
   const [revision, retry] = useState(0);
-  const [changed, setChanged] = useState(false);
+  const [filter, setFilter] = useState<"all" | "differences" | Selection>(
+    "all",
+  );
   const [id, select] = useState("");
   useEffect(() => {
     let live = true;
@@ -194,12 +193,23 @@ export function ResolutionAudit() {
       </section>
     );
   const differences = data.rows.filter(differs);
-  const rows = changed ? differences : data.rows;
+  const selection = typeof filter === "object" ? filter : undefined;
+  const rows = selection
+    ? data.rows.filter((r) =>
+        matchesGroup(
+          r.reference.expected,
+          r.predictions[selection.method],
+          selection.group,
+        ),
+      )
+    : filter === "differences"
+      ? differences
+      : data.rows;
   const row = rows.find((r) => r.reference.id === id) ?? rows[0];
-  function show(next: boolean) {
-    if (next !== changed) {
+  function show(next: typeof filter = "all") {
+    if (next !== filter) {
       select("");
-      setChanged(next);
+      setFilter(next);
     }
   }
   return (
@@ -208,17 +218,35 @@ export function ResolutionAudit() {
         반품 접수 요청 {data.rows.length}건을 비교합니다. 답변의 마지막 문장,
         접수 도구의 결과, 실제 저장과 동의·인계·정책 기록을 차례로 확인합니다.
       </p>
+      <ResolutionMetrics
+        metrics={data.metrics}
+        statuses={data.statuses}
+        selection={selection}
+        onSelect={show}
+      />
+      {selection && (
+        <div className="cm-selected" role="status">
+          {selectionLabel(selection)} · {rows.length}건{" "}
+          <button onClick={() => show()}>선택 해제</button>
+        </div>
+      )}
       <div className="va-grid">
         <section className="va-list">
           <div className="va-filters">
-            <button aria-pressed={!changed} onClick={() => show(false)}>
+            <button aria-pressed={filter === "all"} onClick={() => show()}>
               전체 {data.rows.length}
             </button>
-            <button aria-pressed={changed} onClick={() => show(true)}>
+            <button
+              aria-pressed={filter === "differences"}
+              onClick={() => show("differences")}
+            >
               판정 차이 {differences.length}
             </button>
           </div>
-          <div className="va-rows ra-rows" key={String(changed)}>
+          <div
+            className="va-rows ra-rows"
+            key={selection ? selectionLabel(selection) : String(filter)}
+          >
             {rows.map((r) => (
               <button
                 key={r.reference.id}

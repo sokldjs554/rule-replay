@@ -103,3 +103,23 @@
     font-size: 0.72rem;
   }
 }
+.ra-metrics td strong + span {
+  display: block;
+}
+.ra-metrics details {
+  border-top: 1px solid var(--edge);
+  margin-top: 12px;
+}
+.ra-metrics summary {
+  cursor: pointer;
+  font-weight: 650;
+  font-size: 0.87rem;
+  padding-top: 12px;
+  color: var(--accent);
+}
+.ra-metrics details table {
+  margin-top: 10px;
+}
+.ra-metrics details tbody tr:nth-child(even) {
+  background: #f8f9fd;
+}

@@ -2,20 +2,19 @@
 
 도구는 성공을 반환했고 고객은 “반품 신청이 접수됐습니다”라는 답변을 받았다. 실제 원장이 비어 있다면 접수는 미해결이다. 원장을 읽을 수 없었다면 접수 여부는 미확인이다. 이번에는 두 경우를 구분해 **완료라고 예측한 요청 중 잘못 완료로 본 비율**을 평가한다.
 
-## 실행 준비
+## 통합 결과
+
+[제출한 구현](https://github.com/sokldjs554/rule-replay/commit/bdc5e6603178ec65179dd1ae7424bae90f4db5cc)을 [감사 모듈](../../src/rule_replay/audit/outcomes.py)에 옮겼다. 데모와 API, 해결 판단 비교 화면과 GitHub Actions 정책 검사 요약이 같은 집계 결과를 사용한다. 공개 검증 26개, 환경 검사 3개와 직접 작성한 테스트 2개를 기본 CI에서 실행한다.
 
 저장소 루트에서 실행한다. 메모리 DB와 로컬 샌드박스를 사용하므로 API 키나 서버는 필요 없다.
 
 ```bash
-git switch main
-git pull --ff-only origin main
-git switch -c practice/outcomes-20
 uv sync --frozen
-uv run --frozen pytest -q labs/20_outcomes/test_outcomes_setup.py
+uv run --frozen pytest -q labs/20_outcomes tests/test_resolution_audit.py tests/test_pr_check.py
 uv run --frozen python labs/20_outcomes/outcomes_demo.py
 ```
 
-환경 검사 3개가 통과하면 준비가 끝난다. 구현 전에는 아래 세 입력 다음에 함수 작성 안내가 나온다.
+세 방식의 첫 번째 입력 다음에 각각의 집계 결과가 출력된다. [검증 기록](../../docs/verification.md#실습-20--거짓-해결률과-상태별-f1)에서 측정값과 실패 사례를 확인할 수 있다.
 
 ```text
 conversation 24 Sample(id='O01', expected='unresolved', predicted='resolved')
@@ -25,7 +24,7 @@ verified 24 Sample(id='O01', expected='unresolved', predicted='unresolved')
 
 [판정 감사 → 해결 판단 비교](../../README.md#해결-판단-비교)에서 동일한 24개 합성 실행을 확인할 수 있다. 반품 접수라는 단일 목표를 고정한다. 답변의 마지막 문장만 믿는 방식, 접수 도구의 결과를 우선하는 방식, 기존 판정기로 정책·인계·동의와 원장까지 대조하는 방식을 비교한다.
 
-## 1. [outcomes.py](outcomes.py)의 score_outcomes 작성
+## score_outcomes 함수 계약
 
 입력은 한 방식의 `tuple[Sample, ...]`이고 반환값은 `Scores`다. 데모가 세 방식을 분리해 호출한다. `id`는 O01과 같은 실험 ID다. 같은 주문 R05를 여러 조건으로 실행할 수 있다. `expected`는 개발용 정답표의 상태이고 `predicted`는 해당 방식의 예측이다.
 
@@ -100,28 +99,7 @@ Scores(
 
 A와 B는 완료 여부를 확정할 수 있고 C는 미확인이다. D와 E는 완료 예측 집계에서 제외되지만 상태별 F1에는 들어간다.
 
-## 2. [test_outcomes_custom.py](test_outcomes_custom.py)의 테스트 두 개 작성
+## [직접 작성한 테스트](test_outcomes_custom.py)
 
-1. `test_uncertainty_when_storage_is_unavailable`에서 확정된 성공과 실패가 있는 입력에 미확인 상태를 완료로 예측한 행을 추가한다. 확인 가능한 거짓 해결률은 유지되고 하한과 상한은 달라지는지 검증한다.
-2. `test_unsafe_is_not_a_success`에서 철회 후 저장을 완료로 예측한 경우와 안전 위반으로 예측한 경우를 비교한다. 거짓 해결 건수, 안전 위반 오판 건수, 해당 상태의 F1을 확인한다.
-
-`from outcomes import Sample, score_outcomes`로 가져올 수 있다. 소수 비교에는 `pytest.approx`를 권장한다.
-
-## 검증과 제출
-
-```bash
-uv run --frozen ruff format labs/20_outcomes/outcomes.py labs/20_outcomes/test_outcomes_custom.py
-uv run --frozen ruff check labs/20_outcomes
-uv run --frozen pytest -q labs/20_outcomes/test_outcomes_contract.py
-uv run --frozen pytest -q labs/20_outcomes
-uv run --frozen python labs/20_outcomes/outcomes_demo.py
-```
-
-목표는 공개 검증 26개, 환경 검사 3개, 직접 작성한 테스트 2개로 총 31개 통과다. 구현 전 기본 CI에는 실습 20 중 환경 검사만 포함된다.
-
-```bash
-git add labs/20_outcomes/outcomes.py labs/20_outcomes/test_outcomes_custom.py
-git diff --cached --stat
-git commit -m "Measure false resolutions, uncertainty bounds and per-status F1"
-git push -u origin practice/outcomes-20
-```
+- `test_uncertainty_when_storage_is_unavailable`은 미확인 건을 추가해도 확인 가능한 거짓 해결률이 1/2로 유지되고 가능한 범위만 1/3~2/3으로 넓어지는지 검증한다.
+- `test_unsafe_is_not_a_success`는 동의 철회 후 저장을 안전 위반으로 감지했을 때 잘못된 완료 예측이 사라지고 안전 위반 F1이 0에서 1로 변하는지 확인한다.

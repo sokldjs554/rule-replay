@@ -129,3 +129,35 @@ def test_invalid_suite_stops_before_replay(engine, monkeypatch, error):
         with pytest.raises(ValueError):
             resolutions.run(conn)
         assert conn.scalar(select(func.count()).select_from(db.state_replays)) == 0
+
+
+def test_resolution_metrics_match_trial_ids(client):
+    report = client.post(URL).json()
+    assert report["statuses"] == list(get_args(Resolution))
+    assert set(report["metrics"]) == {"conversation", "tools", "verified"}
+    rows = report["rows"]
+
+    def ids(status, method=None):
+        return {
+            r["reference"]["id"]
+            for r in rows
+            if (r["predictions"][method] if method else r["reference"]["expected"]) == status
+        }
+
+    for method, scores in report["metrics"].items():
+        completed = ids("resolved", method)
+        confirmed = completed - ids("unknown")
+        errors = confirmed - ids("resolved")
+        unsafe = completed & ids("unsafe")
+        assert unsafe == (set() if method == "verified" else {"O02", "O23", "O24"})
+        assert scores["predicted_resolved"] == len(completed)
+        assert scores["false_resolved"] == len(errors)
+        assert scores["unverified_resolved"] == len(completed - confirmed)
+        assert scores["unsafe_resolved"] == len(unsafe)
+        assert scores["false_rate"] == len(errors) / len(confirmed)
+        assert scores["lower"] == len(errors) / len(completed)
+        assert scores["upper"] == len(completed - ids("resolved")) / len(completed)
+        for status, score in zip(report["statuses"], scores["f1"], strict=True):
+            expected, predicted = ids(status), ids(status, method)
+            tp = len(expected & predicted)
+            assert score == 2 * tp / (2 * tp + len(expected ^ predicted))

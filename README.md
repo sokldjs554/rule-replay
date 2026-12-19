@@ -241,7 +241,15 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 같은 R05 주문의 O01~O04는 모두 접수 완료 안내와 도구 성공 기록이 남아 있다. 원장과 동의 기록을 확인하면 각각 미해결, 안전 위반, 미확인, 접수 완료로 구분된다. 접수 중복과 허위 환불 안내는 요청 해결과 분리해 함께 표시한다.
 
-판정 차이 필터로 합성 실행 24건 중 세 방식이 서로 다른 결과를 낸 10건을 확인할 수 있다. 개발용 기대 상태는 8가지에 각 3건씩 배정했다. 실제 고객 문의의 발생 빈도를 반영하지 않는다. 거짓 해결률과 상태별 F1은 실습 20에서 직접 집계한다.
+판정 차이 필터로 합성 실행 24건 중 세 방식이 서로 다른 결과를 낸 10건을 확인할 수 있다. 개발용 기대 상태는 8가지에 각 3건씩 배정했다. 실제 고객 문의의 발생 빈도를 반영하지 않는다. 거짓 해결·안전 위반 오판·미확인 건수를 선택하면 해당 실행과 근거를 볼 수 있다. 필터를 바꿔도 상태별 F1은 24건 전체를 기준으로 한다.
+
+| 방식 | 완료 예측 | 미확인 | 거짓 해결 / 확인 가능 | 미확인에 따른 범위 | 거짓 해결 중 안전 위반 |
+|---|---:|---:|---:|---:|---:|
+| 대화만 | 10 | 3 | 5/7 (71.4%) | 50.0%–80.0% | 3 |
+| 도구 기록 추가 | 11 | 3 | 5/8 (62.5%) | 45.5%–72.7% | 3 |
+| 원장·정책 검증 | 3 | 0 | 0/3 (0.0%) | 0.0% | 0 |
+
+도구 기록으로 O05의 실제 접수를 추가로 확인했다. 두 방식에서 잘못 완료로 본 5건은 같다. 원장·정책 검증은 완료 예측이 3건뿐이므로 운영 환경의 거짓 해결률을 추정하기 어렵다. 범위의 양 끝은 미확인 건을 전부 성공 또는 전부 실패로 가정한 값이다.
 
 [데스크톱](docs/outcomes-desktop.png) · [모바일](docs/outcomes-mobile.png) · [실습 20](labs/20_outcomes/) · [실행별 기대 상태](src/rule_replay/data/resolution_audit.json)
 
@@ -327,7 +335,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | POST /v1/evaluations · GET /v1/evaluations/{id} | trace_id로 채점을 접수하고 202와 status_url을 받는다. 상태는 queued, completed, failed 중 하나다. |
 | GET /v1/evaluations/{id}/findings | 채점 완료 후 판정기 버전, 두 버전의 위반과 미확인 항목, 회귀 판정을 반환한다. |
 | POST /v1/checks/error-review | expected(통과 pass, 차단 block, 정답 없음 null), observed(pass, block, hold)와 선택적 retrieval_fixed, tool_fixed, joint_fixed(참·거짓·null)로 오류와 원인 후보를 판정한다. |
-| POST /v1/audits/resolutions | 본문 없이 요청한다. 반품 접수 24건의 세 방식별 상태, 동의와 저장 기록, 별도 답변·회귀 판정과 원본 실행 ID를 반환한다. |
+| POST /v1/audits/resolutions | 본문 없이 요청한다. 반품 접수 24건의 세 방식별 상태, 동의와 저장 기록, 별도 답변·회귀 판정과 원본 실행 ID를 반환한다. `metrics`에 방식별 거짓 해결 통계와 `statuses` 순서의 F1을 담는다. |
 | POST /v1/audits/claims | 본문 없이 요청한다. 주장별 판정, 원문 위치, 출처, 분류 예문, 원본 실행 ID와 검사별 집계(`metrics.rules`, `metrics.model`, `metrics.hybrid`)를 반환한다. |
 | POST /v1/audits/verdicts | 본문 없이 요청한다. 실행 24건과 판정 순서 `labels`, 구정책 고정 `metrics.previous`, 판본별 `metrics.versioned`를 반환한다. 각 집계에는 혼동행렬, 판정별 F1, macro F1, 정상 변경 수와 오차단 건수 및 비율이 들어간다. |
 | POST /v1/audits/returns | 본문 없이 요청한다. 합성 실행을 저장하거나 재사용해 5개 방식의 판정, 교체 실험 결과 및 오류 집계를 반환한다. |
