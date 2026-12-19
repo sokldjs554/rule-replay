@@ -2094,3 +2094,80 @@ test("recovery evidence displays a missed target for a slow tail", async ({
   await page.getByRole("button", { name: "DB 연결 단절" }).click();
   await expect(stats).toContainText("목표 충족");
 });
+
+test("rollout evidence compares responses across five scenarios without writing releases", async ({
+  page,
+}, info) => {
+  await navigate(page, "배포 관제");
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (/\/v1\/(releases|experiments\/rollout)/.test(request.url()))
+      requests.push(request.method());
+  });
+  await page.locator(".ro-panel summary").click();
+  const region = page.getByRole("region", { name: "배포 차단 및 복구 기록" });
+  const steps = region.locator(".ro-steps button");
+  const versions = region.locator(".ro-probes strong");
+  const scenario = region.getByRole("group", { name: "실험 조건" });
+  const round = region.getByRole("combobox", { name: "실험 회차" });
+  await expect(round.locator("option")).toHaveCount(20);
+  await expect(steps.last()).toContainText("409 거부");
+  await expect(versions).toHaveText(["v7", "v7"]);
+  await expect(region.locator(".ro-event")).toContainText(
+    "자동 복구 · 접수 누락",
+  );
+  if (process.env.RR_CAPTURE)
+    await page.locator(".ro-panel").screenshot({
+      path: process.env.RR_CAPTURE + "/rollout-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  await steps.nth(2).click();
+  await expect(versions).toHaveText(["v8", "v7"]);
+  await round.selectOption("2");
+  await expect(region.locator(".ro-window")).toContainText("2번 구간");
+  await expect(versions).toHaveText(["v7", "v7"]);
+  await scenario.getByText("관측 중단").click();
+  await round.selectOption("16");
+  await expect(region.locator(".ro-event")).toContainText("관측 자료 없음");
+  await steps.nth(3).click();
+  await expect(region.locator(".ro-event")).toContainText("성능 저하");
+  await expect(region.locator(".ro-window")).toContainText("3136 / 6841");
+  await scenario.getByText("승인 후 SHA 변경").click();
+  await expect(region.locator(".ro-event")).toContainText("승인 대상 변경");
+  await expect(steps.nth(1)).toContainText("200");
+  await expect(steps.last()).toContainText("409 거부");
+  await scenario.getByText("검증 실패").click();
+  await expect(steps.nth(1)).toContainText("409 거부");
+  await expect(versions).toHaveText(["v7", "v7"]);
+  await scenario.getByText("정상 전환").click();
+  await round.selectOption("1");
+  await expect(versions).toHaveText(["v8", "v8"]);
+  await expect(steps.last()).toContainText("100%");
+  await round.selectOption("4");
+  await expect(steps.last()).toContainText("5%");
+  await expect(versions).toHaveText(["v8", "v7"]);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  const download = page.waitForEvent("download");
+  await region.getByRole("link", { name: "전체 기록 JSON" }).click();
+  expect((await download).suggestedFilename()).toBe("rule-replay-rollout.json");
+  expect([...new Set(requests)]).toEqual(["GET"]);
+});
+
+test("rollout evidence retries after an unavailable response", async ({
+  page,
+}) => {
+  await navigate(page, "배포 관제");
+  await page.route("**/v1/experiments/rollout", (route) =>
+    route.fulfill({ status: 503, body: "unavailable" }),
+  );
+  await page.locator(".ro-panel summary").click();
+  const panel = page.locator(".ro-panel");
+  await expect(panel.getByRole("alert")).toContainText("불러올 수 없습니다");
+  await page.unroute("**/v1/experiments/rollout");
+  await panel.getByRole("button", { name: "다시 시도" }).click();
+  await expect(panel.locator(".ro-probes strong")).toHaveText(["v7", "v7"]);
+});
