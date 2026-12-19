@@ -2273,6 +2273,18 @@ test("grader reliability holds the replay fixed across all five mutations", asyn
 }, info) => {
   await navigate(page, "판정 감사");
   await page.getByRole("button", { name: "평가기 신뢰성" }).click();
+  const tabs = page
+    .getByRole("group", { name: "감사 대상" })
+    .getByRole("button");
+  await expect(tabs).toHaveCount(6);
+  expect(
+    await tabs.evaluateAll((items) =>
+      items.every(
+        (b) =>
+          b.scrollWidth <= b.clientWidth && b.offsetTop === items[0].offsetTop,
+      ),
+    ),
+  ).toBeTruthy();
   const panel = page.getByRole("region", { name: "평가기 신뢰성" });
   const rows = panel.getByRole("group", { name: "고정 실행" });
   const mode = panel.getByRole("group", { name: "채점 조건" });

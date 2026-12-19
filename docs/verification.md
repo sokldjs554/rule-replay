@@ -641,3 +641,7 @@ uv run --frozen python scripts/freeze_reliability.py --output .cache/reliability
 uv run --frozen pytest -q tests/test_reliability.py labs/27_reliability/test_reliability_setup.py
 uv run --frozen python labs/27_reliability/reliability_demo.py
 ```
+
+### 모바일 회귀 수정
+
+여섯 번째 감사 항목을 넣으면서 메뉴를 두 줄로 배치했더니 390×844 화면에서 기존 주장 근거 비교의 첫 선택 C06이 화면 밖으로 밀려났다. 메뉴의 마지막 열에 더 넓은 폭을 할당해 한 줄로 복원했다. 기존 C06 가시성 검사를 유지하고 여섯 항목의 줄 위치와 가로 넘침도 검사한다.
