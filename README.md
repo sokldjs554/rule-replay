@@ -330,6 +330,14 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 [데스크톱](docs/load-desktop.png) · [모바일](docs/load-mobile.png) · [실습 24](labs/24_load/) · [측정 방법](docs/verification.md#실습-24--동시-요청-분석)
 
+### 장애 복구 분석
+
+**버전 관리 → 장애 복구 분석**에서 워커 종료, DB 연결 단절, 응답 시간 초과, 중복 콜백을 선택한다. 막대 하나는 장애를 주입한 시점부터 원장 대조가 끝날 때까지의 한 회차다. 선택한 회차의 탐지 시각, 작업 재획득 또는 기존 상태 확인 시각, 최종 확인 시각을 나란히 볼 수 있다. 각 시각은 장애 주입 시점 기준이다.
+
+워커 종료 1회차에서는 탐지 직후 평가 결과가 0건이었지만 별도 원장에는 반품이 이미 1건 접수돼 있었다. 복구 후 평가 결과만 1건으로 바뀌었다. **전체 기록 JSON**에는 120회분의 작업 ID, 접수 키와 관측값이 들어 있다. 화면과 조회 API는 저장된 로컬 실험을 읽기만 한다. 운영 장애 주입이나 배포 승인에 사용하지 않는다.
+
+[데스크톱](docs/recovery-desktop.png) · [모바일](docs/recovery-mobile.png) · [실습 25](labs/25_recovery/) · [측정 방법](docs/verification.md#실습-25--장애-복구-분석)
+
 ### 평가 입력 분할 검사
 
 **버전 관리 → 분할 간 누출 검사**에서 합성 예시로 교차 오염을 확인한다.
@@ -415,6 +423,8 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | GET /v1/experiments/margins | B·E의 주문별 두 조항 점수와 차이, 기대 조항과 1위 조항, 모델별 전체 회차 집계 `curves`를 반환한다. |
 | GET /v1/experiments/api-timing | 로컬 평가 API의 측정 조건, 회차별 분포와 백분위수(`round_stats`), 접수 목표(`submit_targets_us`), 백분위수별 표본(`series[].examples`)을 반환한다. |
 | GET /v1/experiments/api-timing.csv | 검증한 전체 측정 기록을 마이크로초 단위 CSV로 내려받는다. |
+| GET /v1/experiments/recovery | 로컬 장애 주입 실험의 120개 기록, 목표 시간과 배포 증거 사용 여부를 반환한다. |
+| GET /v1/experiments/recovery.json | 동일한 측정 조건과 원장 대조 기록을 JSON으로 내려받는다. |
 | GET /v1/experiments/load | 동시 요청 실험의 측정 조건, DB 대조 결과, 단계별 처리량과 오류율(`stats`), 최초 최대 대기 요청 목록(`peak_requests`), 단계별 시간과 구간별 최장 대기 요청을 반환한다. |
 | GET /v1/experiments/load.csv | 클라이언트, 요청 순번, 상태 코드와 단계 시작 기준 시각을 CSV로 내려받는다. |
 | POST /v1/experiments/quote | 고정 사례에 두 모델을 적용하는 가상 견적. 3·5회 반복, 실행당 1~4회 호출, 호출당 재시도 0~3회. 단가는 토큰당 나노달러, 반환액은 마이크로달러 단위다. 선택 항목 `budget`을 보내면 가용 예산도 확인한다. |

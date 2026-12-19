@@ -1942,3 +1942,96 @@ test("concurrency snapshots handle missing responses and the strict 5xx threshol
     );
   }
 });
+
+test("inspect recorded recovery evidence without starting an experiment", async ({
+  page,
+}, info) => {
+  const path = "/v1/experiments/recovery";
+  const calls: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith(path) || r.method() === "POST")
+      calls.push(r.method() + " " + new URL(r.url()).pathname);
+  });
+  await navigate(page, "버전 관리");
+  const toggle = page.locator(".rc-panel summary");
+  await expect(toggle).toBeVisible();
+  expect(calls).toEqual([]);
+  const pending = page.waitForResponse((r) => r.url().endsWith(path));
+  await toggle.click();
+  const { capture } = await (await pending).json();
+  const panel = page.getByRole("region", { name: "장애 복구 분석" });
+  const faults = panel
+    .getByRole("group", { name: "장애 종류" })
+    .getByRole("button");
+  const bars = panel
+    .getByRole("group", { name: "실험 회차" })
+    .getByRole("button");
+  await expect(faults).toHaveCount(4);
+  await expect(bars).toHaveCount(30);
+  await expect(panel.locator(".rc-evidence")).toContainText(
+    "워커 종료 · 1회차",
+  );
+  if (process.env.RR_CAPTURE)
+    await page.locator(".rc-panel").screenshot({
+      path: process.env.RR_CAPTURE + "/recovery-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  const fmt = (value: number) =>
+    (value / 1000).toLocaleString("ko-KR", {
+      minimumFractionDigits: 3,
+      maximumFractionDigits: 3,
+    }) + " ms";
+  for (const i of [1, 2, 3, 0]) {
+    await faults.nth(i).click();
+    await expect(faults.nth(i)).toHaveAttribute("aria-pressed", "true");
+    await bars.nth(29).press("Enter");
+    await expect(bars.nth(29)).toHaveAttribute("aria-pressed", "true");
+    const row = capture.rows[116 + i];
+    await expect(panel.locator(".rc-evidence li strong")).toHaveText(
+      [0, row.detected_us, row.ready_us, row.checked_us].map(fmt),
+    );
+    await expect(panel.locator(".rc-line strong")).toHaveText([
+      "완료",
+      "1건",
+      "1건",
+    ]);
+    await expect(panel.locator(".rc-ledger")).toContainText(
+      row.job.slice(0, 12),
+    );
+    await expect(panel.locator(".rc-ledger")).toContainText(
+      row.operation.slice(0, 12),
+    );
+    await expect(panel.locator(".rc-ledger")).toContainText(
+      "이전 완료 신호 차단",
+    );
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBeTruthy();
+    await bars.first().click();
+  }
+  expect(calls).toEqual(["GET " + path]);
+  const download = page.waitForEvent("download");
+  await panel.getByRole("link", { name: "전체 기록 JSON" }).click();
+  expect((await download).suggestedFilename()).toBe(
+    "rule-replay-recovery.json",
+  );
+  await toggle.click();
+  await expect(panel).toHaveCount(0);
+});
+
+test("retry recovery evidence after an unavailable capture", async ({
+  page,
+}) => {
+  await navigate(page, "버전 관리");
+  const path = "**/v1/experiments/recovery";
+  await page.route(path, (route) => route.fulfill({ status: 503, body: "{}" }));
+  await page.locator(".rc-panel summary").click();
+  const panel = page.getByRole("region", { name: "장애 복구 분석" });
+  await expect(panel.getByRole("alert")).toContainText("복구 기록");
+  await expect(panel.getByRole("link")).toHaveCount(0);
+  await page.unroute(path);
+  await panel.getByRole("button", { name: "다시 시도" }).click();
+  await expect(panel.getByRole("button", { name: "워커 종료" })).toBeVisible();
+});
