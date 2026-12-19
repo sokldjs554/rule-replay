@@ -162,3 +162,105 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+.cause-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--edge);
+  padding: 18px 0 12px;
+  border-radius: 14px;
+  background: white;
+  font-variant-numeric: tabular-nums;
+}
+.cause-summary > div {
+  padding: 0 20px;
+  font-size: 0.87rem;
+  font-weight: 600;
+}
+.cause-summary > div + div {
+  border-left: 1px solid var(--edge);
+}
+.cause-summary strong {
+  display: block;
+  color: var(--accent);
+  font-size: 1.45rem;
+  letter-spacing: -0.02em;
+  margin: 3px 0;
+}
+.cause-summary > small {
+  grid-column: 1/-1;
+  border-top: 1px solid var(--edge);
+  margin: 14px 20px 0;
+  padding-top: 10px;
+}
+.cause-tabs,
+.cause-finding {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 16px 0;
+}
+.cause-tabs button,
+.cause-finding button {
+  font-size: 0.83rem;
+  min-height: 38px;
+}
+.cause-tabs button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+.cause-finding {
+  background: #f3f5ff;
+  color: #35488e;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 0.86rem;
+}
+.cause-finding[data-status="unknown"],
+.cause-finding[data-status="inconsistent"] {
+  background: #fff5e2;
+  color: #855415;
+}
+.cause-finding button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  padding: 4px 9px;
+}
+.cause-finding button[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+@media (max-width: 700px) {
+  .cause-summary {
+    padding-top: 12px;
+  }
+  .cause-summary > div {
+    padding: 0 4px;
+    text-align: center;
+    font-size: clamp(0.68rem, 3vw, 0.84rem);
+  }
+  .cause-summary strong {
+    font-size: 1.18rem;
+  }
+  .cause-summary small {
+    font-size: 0.75rem;
+  }
+  .cause-summary > small {
+    margin: 12px 12px 0;
+  }
+  .cause-tabs {
+    gap: 5px;
+    margin: 12px 0;
+  }
+  .cause-tabs button,
+  .cause-finding button {
+    min-height: 44px;
+    font-size: 0.78rem;
+    padding: 6px 9px;
+  }
+  .cause-finding {
+    padding: 8px 10px;
+  }
+}

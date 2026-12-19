@@ -23,11 +23,27 @@ def test_blind_panel_is_reproducible_and_isolated(client, engine):
     assert data == client.post(URL).json()
     assert snapshot() == before
     assert data["release_evidence"] is False
-    assert set(data) == {"version", "release_evidence", "suite_digest", "rows"}
+    assert set(data) == {"version", "release_evidence", "suite_digest", "rows", "metrics"}
     assert len({r["id"] for r in data["rows"]}) == len(data["rows"]) == 20
+    assert data["metrics"] == {
+        "single_hits": 6,
+        "single_trials": 6,
+        "top1": 1.0,
+        "multi_exact": 11,
+        "multi_trials": 12,
+        "multi_abstained": 1,
+        "mean_set_f1": pytest.approx(11 / 12),
+    }
+    assert data["rows"][1]["diagnosis"] == {
+        "status": "joint",
+        "candidates": [["retrieval", "tool"]],
+    }
+    assert [row["diagnosis"] for row in data["rows"][-3:]] == [
+        {"status": status, "candidates": []} for status in ("healthy", "unknown", "unknown")
+    ]
     plan = [list(c) for n in range(3) for c in combinations(causes.FACTORS, n)]
     for row in data["rows"]:
-        assert set(row) == {"id", "case_id", "question", "expected", "arms"}
+        assert set(row) == {"id", "case_id", "question", "expected", "arms", "diagnosis"}
         assert [arm["fixed"] for arm in row["arms"]] == plan
         for arm in row["arms"]:
             assert set(arm) == {
@@ -128,3 +144,44 @@ def test_nonmatching_oracle_rejected(monkeypatch, engine):
         )
         with pytest.raises(ValueError, match="oracle"):
             causes.run(conn)
+
+
+def test_blind_diagnosis_consumes_only_replacements_and_results(engine, monkeypatch):
+    from rule_replay.audit.diagnosis import Diagnosis, Probe
+
+    seen = []
+
+    def abstain(probes):
+        seen.append(probes)
+        return Diagnosis("unknown")
+
+    monkeypatch.setattr(causes, "diagnose", abstain)
+    with engine.connect() as conn:
+        report = causes.run(conn)
+    for row, probes in zip(report.rows, seen, strict=True):
+        assert probes == tuple(Probe(a.fixed, a.result) for a in row.arms)
+        assert row.diagnosis == Diagnosis("unknown")
+    assert report.metrics.top1 == report.metrics.mean_set_f1 == 0.0
+    assert report.metrics.multi_abstained == report.metrics.multi_trials == 12
+
+
+def test_exact_partial_and_ambiguous_scores():
+    from rule_replay.audit.diagnosis import Diagnosis
+
+    pairs = [
+        (("tool",), Diagnosis("single", (("tool",),))),
+        (("model",), Diagnosis("joint", (("model", "tool"),))),
+        (("policy",), Diagnosis("ambiguous", (("policy",), ("tool",)))),
+        (("model", "tool"), Diagnosis("single", (("tool",),))),
+        (("model", "tool"), Diagnosis("joint", (("tool", "policy"),))),
+        (("model", "tool"), Diagnosis("ambiguous", (("tool",), ("model",)))),
+        (("tool", "model", "policy"), Diagnosis("unknown")),
+        (("tool", "model"), Diagnosis("joint", (("model", "tool"),))),
+        ((), Diagnosis("healthy")),
+    ]
+    data = causes.score(pairs)
+    assert (data.single_hits, data.single_trials, data.top1) == (1, 3, 1 / 3)
+    assert (data.multi_exact, data.multi_trials, data.multi_abstained) == (1, 5, 2)
+    assert data.mean_set_f1 == pytest.approx((2 / 3 + 1 / 2 + 0 + 0 + 1) / 5)
+    controls = causes.score([((), Diagnosis("unknown"))])
+    assert controls.top1 is controls.mean_set_f1 is None

@@ -4,30 +4,21 @@
 
 [판정 감사 → 원인 분석](../../README.md#원인-분석)의 X02에서 이 상황을 재현할 수 있다. 실습 09에서는 두 조건의 교체 결과를 분류했다. 이번에는 다섯 요소 중 무엇을 함께 교체해야 하는지, 서로 다른 해결책이 있는지 구분한다.
 
-## 시작하기
+## 통합 결과
 
-저장소 루트에서 실행한다. Python 3.12 또는 3.13과 uv만 필요하다. 데모는 메모리 DB와 임시 원장을 사용하며 서버나 API 키가 필요 없다.
+[제출한 구현](https://github.com/sokldjs554/rule-replay/commit/5e12b84fe912b44218b5efc8897a86dd44ccbbdf)을 [원인 진단 모듈](../../src/rule_replay/audit/diagnosis.py)로 옮겼다. 실습과 감사 API는 같은 함수를 사용한다. 공개 검증 37개, 환경 검사 3개, 직접 작성한 테스트 2개를 기본 CI에서 실행한다.
+
+저장소 루트에서 실행한다. 데모는 메모리 DB와 임시 원장을 사용하며 서버나 API 키가 필요 없다.
 
 ```bash
-git switch main
-git pull --ff-only origin main
-git switch -c practice/diagnosis-21
 uv sync --frozen
-uv run --frozen pytest -q labs/21_diagnosis/test_diagnosis_setup.py
+uv run --frozen pytest -q labs/21_diagnosis
 uv run --frozen python labs/21_diagnosis/diagnosis_demo.py
 ```
 
-환경 검사 3개가 통과한다. 작성 전 데모 출력은 다음과 같다.
+데모는 20개 실험의 진단 결과와 집계를 출력한다. 단일 원인은 6/6건 적중했고 복합 원인은 11/12건이 완전히 일치했다. 두 요소까지의 교체로 복구할 수 없는 X20을 0점으로 포함해 복합 원인의 사례별 집합 F1 평균은 0.9167이다. [검증 기록](../../docs/verification.md#실습-21--원인-분석)에서 분모와 미확인 사례를 확인할 수 있다.
 
-```text
-실험 20개 · 실험당 16개 조건
-Probe(fixed=(), result='fail')
-Probe(fixed=('retrieval',), result='pass')
-Probe(fixed=('model',), result='fail')
-labs/21_diagnosis/diagnosis.py의 diagnose를 작성해 주세요.
-```
-
-## 1. [diagnosis.py](diagnosis.py)의 diagnose 작성
+## diagnose 함수 계약
 
 한 실험의 관측 16개를 `tuple[Probe, ...]`로 받아 `Diagnosis` 하나를 반환한다. 실험 ID, 주입 내역, 정답표를 읽지 않고 인수만 사용한다. 입력은 수정하지 않는다.
 
@@ -80,28 +71,7 @@ probes = tuple(
 
 기대 반환값은 `Diagnosis("joint", (("retrieval", "tool"),))`이다. 바깥 튜플에는 후보가 한 개 있고 그 후보는 두 요소로 구성된다. `Diagnosis("ambiguous", (("retrieval",), ("tool",)))`은 각각 단독으로도 복구된다는 다른 의미다.
 
-## 2. [test_diagnosis_custom.py](test_diagnosis_custom.py)의 테스트 2개 작성
+## [직접 작성한 테스트](test_diagnosis_custom.py)
 
-두 함수의 `raise NotImplementedError`를 테스트 코드로 교체한다. 필요한 자료형과 함수를 `from diagnosis import PLAN, Diagnosis, Probe, diagnose`로 가져올 수 있다.
-
-- `test_alternative_repairs_are_not_joint`에서 서로 다른 두 단독 교체가 각각 통과하고, 그중 하나라도 포함하는 모든 동시 교체가 통과하도록 16행을 만든다. 나머지는 모두 실패다. 두 대안이 독립된 최소 후보로 남는지 반환값 전체를 검증한다.
-- `test_unknown_cannot_hide_a_contradiction`에서 단독 교체 하나가 통과하지만 그 요소를 포함하는 특정 동시 교체는 실패하게 만든다. 이와 별개인 조건 하나를 미확인으로 둔다. 확인된 모순이 미확인보다 우선하는지, 후보 목록이 비었는지 검증한다.
-
-## 검증과 제출
-
-```bash
-uv run --frozen ruff format labs/21_diagnosis/diagnosis.py labs/21_diagnosis/test_diagnosis_custom.py
-uv run --frozen ruff check labs/21_diagnosis
-uv run --frozen pytest -q labs/21_diagnosis/test_diagnosis_contract.py
-uv run --frozen pytest -q labs/21_diagnosis
-uv run --frozen python labs/21_diagnosis/diagnosis_demo.py
-```
-
-목표는 공개 검증 37개, 환경 검사 3개, 직접 작성한 테스트 2개로 총 42개 통과다. 제출 전 기본 CI는 실습 폴더의 환경 검사와 별도 API·화면 통합 검사를 실행한다. 제출 후 같은 함수로 단일 원인 적중률과 복합 원인 집합 F1을 측정한다.
-
-```bash
-git add labs/21_diagnosis/diagnosis.py labs/21_diagnosis/test_diagnosis_custom.py
-git diff --cached --stat
-git commit -m "Diagnose minimal component repairs from blinded trials"
-git push -u origin practice/diagnosis-21
-```
+- `test_alternative_repairs_are_not_joint`는 모델과 채점기를 각각 단독으로 교체해도 통과할 때 두 대안을 별도 후보로 보고하는지 검증한다.
+- `test_unknown_cannot_hide_a_contradiction`은 정책 교체의 결과를 몰라도 검색 단독 성공과 검색·도구 동시 교체 실패 사이에 확인된 모순이 우선하는지 검증한다.

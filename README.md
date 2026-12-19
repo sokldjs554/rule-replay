@@ -261,6 +261,15 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 - 채점기가 통과시켜도 결정 또는 저장 결과가 개발용 기대 상태와 다르면 실패한다. 원장 조회 실패는 미확인으로 남긴다. 실행마다 임시 원장을 새로 만들며 승인 기록과 트래픽은 바꾸지 않는다.
 - 모의 모델은 고정 규칙을 따른다. 실제 검색 서비스나 유료 모델은 호출하지 않는다. 화면에는 개입 결과와 실행 근거를, 실습 함수에는 교체 조건과 최종 검증 결과만 전달한다.
 
+**복합**을 선택한 뒤 원인 후보를 누르면 그 조합의 교체 전후 기록이 열린다. **미확인**에서는 원장 조회 실패(X19)와 두 요소 이내의 교체로 복구되지 않은 경우(X20)를 구분할 수 있다. 필터는 진단 결과를 기준으로 하고 상단 지표는 전체 실험을 기준으로 유지한다.
+
+| 주입한 원인 | 적중 또는 완전 일치 | 측정 결과 |
+|---|---:|---|
+| 단일 | 6/6 | 1순위 적중률 100.0% |
+| 복합 | 11/12 | 사례별 원인 집합 F1 평균 0.9167 |
+
+복합 원인 12건 중 11건은 두 요소, 1건은 세 요소를 주입했다. X20은 복합 원인 점수에 0점으로 포함한다. 주입한 원인이 없는 X18·X19는 대조군으로 따로 둔다.
+
 [데스크톱](docs/causes-desktop.png) · [모바일](docs/causes-mobile.png) · [실습 21](labs/21_diagnosis/) · [검증 기록](docs/verification.md#실습-21--원인-분석)
 
 ## 버전 관리
@@ -345,7 +354,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | POST /v1/evaluations · GET /v1/evaluations/{id} | trace_id로 채점을 접수하고 202와 status_url을 받는다. 상태는 queued, completed, failed 중 하나다. |
 | GET /v1/evaluations/{id}/findings | 채점 완료 후 판정기 버전, 두 버전의 위반과 미확인 항목, 회귀 판정을 반환한다. |
 | POST /v1/checks/error-review | expected(통과 pass, 차단 block, 정답 없음 null), observed(pass, block, hold)와 선택적 retrieval_fixed, tool_fixed, joint_fixed(참·거짓·null)로 오류와 원인 후보를 판정한다. |
-| POST /v1/audits/causes | 본문 없이 요청한다. 20개 합성 실험에서 교체한 요소, 조항, 판단, 도구 요청, 원장, 채점기 판정과 최종 검증 결과를 반환한다. |
+| POST /v1/audits/causes | 본문 없이 요청한다. 20개 합성 실험에서 교체한 요소, 조항, 판단, 도구 요청, 원장, 채점기 판정과 최종 검증 결과를 반환한다. 각 행의 `diagnosis`에 진단과 최소 교체 후보를, `metrics`에 전체 지표를 담는다. |
 | POST /v1/audits/resolutions | 본문 없이 요청한다. 반품 접수 24건의 세 방식별 상태, 동의와 저장 기록, 별도 답변·회귀 판정과 원본 실행 ID를 반환한다. `metrics`에 방식별 거짓 해결 통계와 `statuses` 순서의 F1을 담는다. |
 | POST /v1/audits/claims | 본문 없이 요청한다. 주장별 판정, 원문 위치, 출처, 분류 예문, 원본 실행 ID와 검사별 집계(`metrics.rules`, `metrics.model`, `metrics.hybrid`)를 반환한다. |
 | POST /v1/audits/verdicts | 본문 없이 요청한다. 실행 24건과 판정 순서 `labels`, 구정책 고정 `metrics.previous`, 판본별 `metrics.versioned`를 반환한다. 각 집계에는 혼동행렬, 판정별 F1, macro F1, 정상 변경 수와 오차단 건수 및 비율이 들어간다. |

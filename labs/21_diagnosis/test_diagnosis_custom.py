@@ -1,9 +1,22 @@
-"""README의 두 상황에 대한 테스트를 직접 작성하세요."""
+from diagnosis import PLAN, Diagnosis, Probe, diagnose
 
 
 def test_alternative_repairs_are_not_joint():
-    raise NotImplementedError("서로 다른 단독 교체가 각각 성공하는 입력을 검증하세요.")
+    probes = tuple(
+        Probe(fixed, "pass" if "model" in fixed or "grader" in fixed else "fail") for fixed in PLAN
+    )
+    assert diagnose(probes) == Diagnosis("ambiguous", (("model",), ("grader",)))
 
 
 def test_unknown_cannot_hide_a_contradiction():
-    raise NotImplementedError("관측 누락과 확인된 모순이 함께 있는 입력을 검증하세요.")
+    probes = []
+    for fixed in PLAN:
+        if fixed == ("policy",):
+            result = "unknown"
+        elif "retrieval" in fixed and fixed != ("retrieval", "tool"):
+            result = "pass"
+        else:
+            result = "fail"
+        probes.append(Probe(fixed, result))
+
+    assert diagnose(tuple(probes)) == Diagnosis("inconsistent", ())

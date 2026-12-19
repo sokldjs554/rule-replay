@@ -36,5 +36,8 @@ def test_ci_exit_status(tmp_path, fault, code, count):
     assert "| Verified | 3 | 0/3 (0.0%) | 0 | 0 | 0.0%–0.0% |" in run.stdout
     assert "| resolved | 0.3077 | 0.4286 | 1.0000 |" in run.stdout
     assert "| unsafe | 0.0000 | 0.0000 | 1.0000 |" in run.stdout
+    assert "| Single | 6/6 | 100.0% |" in run.stdout
+    assert "| Multiple | 11/12 | 0.9167 | 1 |" in run.stdout
+    assert "Unresolved trials: X19, X20" in run.stdout
     if code:
         assert "FAIL" in next(line for line in run.stdout.splitlines() if "| R10 |" in line)
