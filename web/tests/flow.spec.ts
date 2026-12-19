@@ -1564,3 +1564,89 @@ test("inspect measured clause margins across all repeats and select a change poi
     ),
   ).toBeTruthy();
 });
+
+test("inspect evaluation timing by round and follow one request", async ({
+  page,
+}, info) => {
+  await navigate(page, "버전 관리");
+  const response = page.waitForResponse((r) =>
+    r.url().endsWith("/v1/experiments/api-timing"),
+  );
+  await page.getByText("평가 API 응답 시간").click();
+  const report = await (await response).json();
+  const panel = page.getByRole("region", { name: "평가 응답 시간 분석" });
+  const bars = panel
+    .getByRole("group", { name: "시간 구간별 요청 수" })
+    .getByRole("button");
+  await expect(bars).toHaveCount(8);
+  await expect(panel).toContainText("1회차 · #");
+  await expect(panel).toContainText("평가 접수 분포");
+  await panel
+    .getByRole("button", { name: "완료 확인까지", exact: true })
+    .click();
+  await panel.getByRole("combobox").selectOption("3");
+  await expect(panel).toContainText("완료 확인까지 분포");
+  await expect(panel).toContainText("3회차 · #");
+  const bins = report.series.find(
+    (s: { round_id: number; metric: string }) =>
+      s.round_id === 3 && s.metric === "completion_us",
+  ).buckets;
+  const ix = bins.findLastIndex((b: { count: number }) => b.count > 0);
+  await bars.nth(ix).press("Enter");
+  await expect(bars.nth(ix)).toHaveAttribute("aria-pressed", "true");
+  const row = bins[ix].slowest;
+  await expect(panel).toContainText(
+    "3회차 · #" + row.sequence.toLocaleString("ko-KR"),
+  );
+  await expect(panel.locator("dd")).toHaveText(
+    [
+      row.submit_us,
+      row.completion_us - row.submit_us - row.status_us,
+      row.status_us,
+      row.completion_us,
+    ].map((us) => (us / 1000).toFixed(3) + " ms"),
+  );
+  await expect(panel.locator("dd").last()).toHaveAttribute(
+    "data-active",
+    "true",
+  );
+  if (process.env.RR_CAPTURE)
+    await page.locator(".at-panel").screenshot({
+      path:
+        process.env.RR_CAPTURE + "/api-timing-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  await panel.getByRole("button", { name: "상태 조회", exact: true }).click();
+  await expect(panel).toContainText("상태 조회 분포");
+  await expect(panel.locator("dd").nth(2)).toHaveAttribute(
+    "data-active",
+    "true",
+  );
+  const download = page.waitForEvent("download");
+  await panel.getByRole("link", { name: "전체 회차 CSV" }).click();
+  expect((await download).suggestedFilename()).toBe(
+    "rule-replay-api-timing.csv",
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+});
+
+test("retry evaluation timing without editing the version form", async ({
+  page,
+}) => {
+  await navigate(page, "버전 관리");
+  const input = page.getByRole("textbox", { name: "프롬프트 템플릿" });
+  await input.fill("{policy} {question} {limit} 재시도 예시");
+  const path = "**/v1/experiments/api-timing";
+  await page.route(path, (r) => r.fulfill({ status: 503, body: "{}" }));
+  await page.getByText("평가 API 응답 시간").click();
+  const panel = page.getByRole("region", { name: "평가 응답 시간 분석" });
+  await expect(panel.getByRole("alert")).toContainText("측정 기록");
+  await page.unroute(path);
+  await panel.getByRole("button", { name: "다시 시도" }).click();
+  await expect(panel).toContainText("평가 접수 분포");
+  await expect(input).toHaveValue("{policy} {question} {limit} 재시도 예시");
+});

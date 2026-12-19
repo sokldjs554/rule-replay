@@ -1,0 +1,21 @@
+{
+  "schema": "evaluation-loopback-v1",
+  "rounds": 3,
+  "warmup_seconds": 60,
+  "warmup_cycles": [
+    2954,
+    2931,
+    2961
+  ],
+  "count": 10000,
+  "rpm": 200000,
+  "python": "3.12.14",
+  "os": "Linux",
+  "machine": "x86_64",
+  "sqlite": "3.53.1",
+  "fastapi": "0.168.1",
+  "uvicorn": "0.57.0",
+  "sqlalchemy": "2.0.59",
+  "trace": "4330c6769482b4133a1fa73a8d6e73d2361ee830796fbce3fa2d822e6158750c",
+  "digest": "632aef4bf84ed509d6c8bd85d60d42577a6766294f94fb9cc03cde9b43e554b8"
+}
