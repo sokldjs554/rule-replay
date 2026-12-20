@@ -48,7 +48,9 @@ import { ReviewDesk } from "./reviews";
 import { AuditPanel } from "./audit";
 import { Releases } from "./releases";
 import { Experiments } from "./experiments";
-import { TravelPanel, DomainSwitch } from "./travel";
+import { TravelPanel } from "./travel";
+import { ConsentPanel } from "./consent";
+import { DomainSwitch, type Domain } from "./evidence";
 import { ReplayPanel } from "./replay";
 import { TransitionPanel } from "./transition";
 import { CaseDialog, Diff, Documents, Editor } from "./policy";
@@ -384,7 +386,7 @@ function ImpactMap({
   );
 }
 function App({ workspace: w }: { workspace: Workspace }) {
-  const [travel, setTravel] = useState(false);
+  const [domain, setDomain] = useState<Domain>("returns");
   const [replayId, setReplayId] = useState("F72");
   const [tab, setTab] = useState(0);
   const [page, setPage] = useState(0);
@@ -415,7 +417,7 @@ function App({ workspace: w }: { workspace: Workspace }) {
   function select(t: number) {
     menu.current?.close();
     pick("all");
-    setTravel(false);
+    setDomain("returns");
     setTab(t);
     window.scrollTo(0, 0);
   }
@@ -476,7 +478,11 @@ function App({ workspace: w }: { workspace: Workspace }) {
           </button>
           <span className="crumb">
             <GitBranch />
-            {travel ? "예약 모의 에이전트" : w.agent}
+            {domain === "consent"
+              ? "추천 모의 에이전트"
+              : domain === "travel"
+                ? "예약 모의 에이전트"
+                : w.agent}
             <ChevronRight />
           </span>
           <strong>{nav[tab][0]}</strong>
@@ -500,7 +506,9 @@ function App({ workspace: w }: { workspace: Workspace }) {
                     <span className="barsep" />
                     합성 데이터
                   </>
-                ) : travel ? (
+                ) : domain === "consent" ? (
+                  "합성 기록 1건 · 고객 정보와 외부 발송 없이 실행합니다."
+                ) : domain === "travel" ? (
                   "합성 예약 1건 · 실제 발권, 숙박 예약, 결제는 발생하지 않습니다."
                 ) : (
                   note
@@ -578,8 +586,10 @@ function App({ workspace: w }: { workspace: Workspace }) {
               </section>
             ) : (
               <>
-                <DomainSwitch travel={travel} change={setTravel} />
-                {travel ? (
+                <DomainSwitch domain={domain} change={setDomain} />
+                {domain === "consent" ? (
+                  <ConsentPanel />
+                ) : domain === "travel" ? (
                   <TravelPanel />
                 ) : (
                   <ReplayPanel rows={rows} initial={replayId} />

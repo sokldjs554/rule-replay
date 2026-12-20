@@ -2706,3 +2706,58 @@ test("retry travel supplier evidence after an error", async ({ page }) => {
     page.getByRole("region", { name: "공급사 원장 대조" }),
   ).toContainText("기대와 일치");
 });
+
+test("consent evidence separates usage history from recovery paths", async ({
+  page,
+}, info) => {
+  await navigate(page, "실행 분석");
+  await page.getByRole("button", { name: "기억·동의" }).click();
+  const panel = page.getByRole("region", { name: "동의 실행 분석" });
+  const trace = panel.getByRole("region", { name: "동의와 사용 이력" });
+  const proof = panel.getByRole("region", { name: "삭제 후 확인 경로" });
+  const modes = panel.getByRole("group", { name: "동의 실행 조건" });
+  await expect(proof.locator("dd")).toHaveText(Array(8).fill("없음"));
+  await trace.getByRole("button", { name: /정보 조회.*추천/ }).click();
+  await expect(trace.locator(".travel-detail")).toContainText("6번째 사건");
+  await expect(trace.locator(".travel-detail")).toContainText(
+    "추천 · 작업에 기록된 버전 v1",
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  if (process.env.RR_CAPTURE)
+    await panel.screenshot({
+      path: process.env.RR_CAPTURE + "/consent-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  await modes.getByRole("button", { name: "철회 후 차단" }).click();
+  await expect(
+    trace.getByRole("button", { name: /정보 조회.*추천/ }),
+  ).toHaveCount(0);
+  await expect(proof.locator("dd")).toHaveText(Array(8).fill("없음"));
+  for (const [title, area, expected] of [
+    ["캐시 잔존", "추천 캐시", "발견"],
+    ["재생 시 재등장", "대기 작업 재생", "발견"],
+    ["복원 시 재등장", "백업 복원", "발견"],
+    ["공급사 응답 대기", "공급사 확인", "미확인"],
+    ["공급사 취소 확인", "공급사 확인", "없음"],
+  ]) {
+    await modes.getByRole("button", { name: title }).click();
+    await expect(
+      proof.locator("dl > div").filter({ hasText: area }).locator("dd"),
+    ).toHaveText(expected);
+  }
+  const wait = page.waitForEvent("download");
+  await panel.getByRole("button", { name: "기록 저장" }).click();
+  const file = await wait;
+  expect(file.suggestedFilename()).toBe("rule-replay-consent.json");
+  const json = await readFile(await file.path(), "utf8");
+  expect(json).not.toContain("synthetic-only");
+  expect(JSON.parse(json).runs).toHaveLength(9);
+  await page.getByRole("button", { name: "항공·호텔 예약" }).click();
+  await expect(
+    page.getByRole("region", { name: "예약 실행 분석" }),
+  ).toBeVisible();
+});
