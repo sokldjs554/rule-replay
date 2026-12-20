@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Check,
   X,
@@ -14,19 +14,13 @@ import {
   type ExperimentReport,
   type Metrics,
 } from "./api";
+import { FamilyComparison, labels } from "./inference";
 import { ModelLatency } from "./latency";
 import { MarginPanel } from "./margins";
 import { QuotePreview } from "./quote";
 import { ExperimentRuns } from "./experiment-runs";
 import "./experiments.css";
 
-const pairs: Record<Pair, [ArmCode, ArmCode]> = {
-  BE: ["B", "E"],
-  AB: ["A", "B"],
-  BC: ["B", "C"],
-  BD: ["B", "D"],
-};
-const labels = { BE: "모델", AB: "정책", BC: "프롬프트", BD: "검색 방식" };
 const titles = {
   A: "이전 정책",
   B: "기준 설정",
@@ -123,6 +117,8 @@ function ExperimentTable({ report: r }: { report: ExperimentReport }) {
   const [pair, setPair] = useState<Pair>("BE");
   const [id, choose] = useState("");
   const [onlyDiff, filter] = useState(false);
+  const detail = useRef<HTMLElement>(null);
+  const pairs = r.inference.pairs;
   const [base, candidate] = pairs[pair];
   const result = r.comparisons[pair];
   const paired = r.paired_families[pair];
@@ -255,6 +251,19 @@ function ExperimentTable({ report: r }: { report: ExperimentReport }) {
           각 비교의 p값은 다중 비교 보정 전입니다.
         </small>
       </section>
+      <FamilyComparison
+        report={r}
+        pair={pair}
+        change={change}
+        inspect={(caseId) => {
+          filter(false);
+          choose(caseId);
+          requestAnimationFrame(() => {
+            detail.current?.focus({ preventScroll: true });
+            detail.current?.scrollIntoView({ block: "center" });
+          });
+        }}
+      />
       {pair === "BE" && <ModelLatency report={r} />}
       {pair === "BE" && <MarginPanel cases={r.cases} />}
       {pair === "BE" && <QuotePreview cases={r.cases.length} />}
@@ -275,7 +284,12 @@ function ExperimentTable({ report: r }: { report: ExperimentReport }) {
         </button>
       </div>
       {active && (
-        <section className="bench-detail" aria-label="선택한 사례 상세">
+        <section
+          ref={detail}
+          tabIndex={-1}
+          className="bench-detail"
+          aria-label="선택한 사례 상세"
+        >
           <div>
             <small>
               {active.id} · 정답 {clause(active.expected)}

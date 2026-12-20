@@ -80,7 +80,60 @@ class Case(Contract):
     expected: Key
 
 
+class FamilyEvidence(Contract):
+    family: Key
+    case_ids: tuple[Key, ...]
+    attempts_per_arm: int
+    hits: dict[Code, int]
+
+    def passed(self, arm: Code) -> bool:
+        return self.hits[arm] == self.attempts_per_arm
+
+
+class Inference(Contract):
+    pairs: dict[str, tuple[Code, Code]]
+    families: tuple[FamilyEvidence, ...]
+    protocol_digest: str
+    alpha: float = Field(gt=0, lt=1)
+    rule: Literal["all-correct"]
+    test: Literal["mcnemar-two-sided-exact"]
+    release_evidence: Literal[False] = False
+
+
+def _inference(source: str, cases: dict[str, Case], arms: dict[str, Arm]) -> Inference:
+    """Group the validated full grid once, before selecting a contrast or filtering the UI."""
+    members: dict[str, list[str]] = {}
+    for case in sorted(cases.values(), key=lambda c: c.id):
+        members.setdefault(case.family, []).append(case.id)
+    pairs = {a + b: (a, b) for a, b in PAIRS}
+    # Bind the analysis definition to the input snapshot, independently of observed outcomes.
+    settings = dict(test="mcnemar-two-sided-exact", rule="all-correct", alpha=0.05)
+    protocol = dict(
+        source=source,
+        pairs=PAIRS,
+        members=members,
+        repeats=REPEATS,
+        **settings,
+    )
+    hits = {family: dict.fromkeys(arms, 0) for family in members}
+    for code, arm in arms.items():
+        for run in arm.runs:
+            hits[run.family][code] += int(run.success)
+    return Inference(
+        pairs=pairs,
+        families=tuple(
+            FamilyEvidence(
+                family=f, case_ids=tuple(ids), attempts_per_arm=len(ids) * REPEATS, hits=hits[f]
+            )
+            for f, ids in sorted(members.items())
+        ),
+        protocol_digest=digest(protocol),
+        **settings,
+    )
+
+
 class Report(Contract):
+    inference: Inference
     capture: Capture
     configs: dict[Code, dict[str, str]]
     models: dict[str, tuple[str, str]]
@@ -133,17 +186,19 @@ def score_capture(raw: dict) -> Report:
         raise ValueError("Missing observations")
     arms = {k: Arm(mode="live", **config, runs=tuple(rows[k])) for k, config in CONFIGS.items()}
     draws, seed = 2000, 42
-    results = {a + b: compare(arms[a], arms[b], draws=draws, seed=seed) for a, b in PAIRS}
-    # One trial per family. Every observation in the family must be correct.
-    families = sorted({c.family for c in cases.values()})
-    failures = {k: {r.family for r in arm.runs if not r.success} for k, arm in arms.items()}
+    inference = _inference(source, cases, arms)
+    results = {
+        key: compare(arms[a], arms[b], draws=draws, seed=seed)
+        for key, (a, b) in inference.pairs.items()
+    }
     paired = {
-        a + b: compare_pairs(
-            tuple(Pair(f, f not in failures[a], f not in failures[b]) for f in families)
+        key: compare_pairs(
+            tuple(Pair(f.family, f.passed(a), f.passed(b)) for f in inference.families)
         )
-        for a, b in PAIRS
+        for key, (a, b) in inference.pairs.items()
     }
     return Report(
+        inference=inference,
         capture=capture,
         configs=CONFIGS,
         models=MODELS,
