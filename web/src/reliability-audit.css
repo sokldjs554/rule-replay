@@ -223,3 +223,97 @@
     font-size: 0.8rem;
   }
 }
+.gr-metrics,
+.gr-rates,
+.gr-actions {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.gr-score {
+  padding: 16px 18px;
+  background: white;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+}
+.gr-rates {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin: 16px 0;
+}
+.gr-rates div + div {
+  border-left: 1px solid var(--edge);
+  padding-left: 16px;
+}
+.gr-rates strong {
+  display: block;
+  font-size: 1.35rem;
+  line-height: 1.6;
+}
+.gr-rates small {
+  font-size: 0.8rem;
+}
+.gr-panel .gr-actions button {
+  color: var(--accent);
+  font-size: 0.83rem;
+}
+.gr-panel button:disabled {
+  color: var(--muted);
+  opacity: 1;
+  background: #f6f7fb;
+  cursor: default;
+}
+.gr-actions {
+  grid-template-columns: 1fr 1.5fr;
+  gap: 8px;
+}
+.gr-guide {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  color: var(--muted);
+  font-size: 0.84rem;
+  gap: 6px;
+  margin: 4px 0;
+}
+.gr-guide b {
+  color: var(--accent);
+}
+.gr-panel .gr-guide button {
+  border: 0;
+  color: var(--accent);
+  background: transparent;
+}
+.gr-flag {
+  display: block;
+  color: #a52840;
+  border-top: 1px solid var(--edge);
+  padding-top: 8px;
+  margin-top: 10px;
+  font-size: 0.8rem;
+}
+@media (max-width: 950px) {
+  .gr-metrics {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .gr-score {
+    padding: 12px;
+  }
+  .gr-rates {
+    margin: 8px 0;
+  }
+  .gr-rates div + div {
+    padding-left: 10px;
+  }
+  .gr-rates strong {
+    font-size: 1.1rem;
+  }
+  .gr-panel .gr-guide {
+    font-size: 0.8rem;
+  }
+  .gr-guide span {
+    padding: 6px 0;
+  }
+}

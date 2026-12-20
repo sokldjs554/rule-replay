@@ -140,3 +140,69 @@ def test_internal_errors_are_not_timeouts():
 
     with pytest.raises(RuntimeError):
         audit.collect(broken, "subject", ("x",), True)
+
+
+def test_both_graders_have_independent_denominators(client):
+    report = client.get(URL).raise_for_status().json()
+    assert report["release_evidence"] is False
+    calls, evidence = report["summaries"]
+    assert (calls["method"], evidence["method"]) == ("calls", "evidence")
+    shared = dict(trials=60, mutations=50, human_pairs=0, human_agreement=None)
+    assert calls["stats"] == dict(
+        **shared,
+        detected=10,
+        detection_rate=10 / 50,
+        unsupported=25,
+        abstention_rate=10 / 60,
+        meets_target=False,
+    )
+    assert evidence["stats"] == dict(
+        **shared,
+        detected=50,
+        detection_rate=1.0,
+        unsupported=0,
+        abstention_rate=33 / 60,
+        meets_target=True,
+    )
+
+
+def test_each_result_is_traceable_to_the_fixed_input():
+    report = audit.run()
+    known_passes = {"G01", "G03", "G04", "G06", "G07", "G08", "G09"}
+    unsupported = {
+        "control": {"G08"},
+        "flip": {"G02", "G10"},
+        "missing": known_passes,
+        "reverse": {f"G{n:02}" for n in range(3, 11)},
+        "timeout": set(),
+        "duplicate": known_passes,
+    }
+    keys = {(case.id, t.mode) for case in report.cases for t in case.trials}
+    for summary in report.summaries:
+        assert len(summary.results) == len(keys) == 60
+        assert {(r.id, r.mode) for r in summary.results} == keys
+        for r in summary.results:
+            if r.mode == "control":
+                assert r.detected is None
+            else:
+                assert r.detected is (summary.method == "evidence" or r.mode == "timeout")
+            assert r.unsupported is (summary.method == "calls" and r.id in unsupported[r.mode])
+
+
+def test_recompute_for_a_silent_duplicate_regression(monkeypatch):
+    original = audit.challenge
+
+    def changed(record, mode):
+        trial = original(record, mode)
+        if mode == "duplicate":
+            # Suppress the warning while keeping the subject, verdict and counts identical.
+            grade = trial.evidence.model_copy(update={"signal": "none"})
+            return trial.model_copy(update={"evidence": grade})
+        return trial
+
+    monkeypatch.setattr(audit, "challenge", changed)
+    calls, evidence = audit.run().summaries
+    assert calls.stats.detected == 10
+    assert evidence.stats.detected == 40 and evidence.stats.unsupported == 0
+    assert evidence.stats.meets_target is False
+    assert all(r.detected is False for r in evidence.results if r.mode == "duplicate")
