@@ -2,22 +2,7 @@
 
 [실습 33](../33_review/)은 두 실행이 같은 상황인지 비교했다. 이번에는 **한 실행의 기대 결과**를 두 사람이 각각 판단한 뒤 어떤 항목만 조정할지 결정한다. 동의 위반 번호에 합의했다면 삭제 결과가 달라도 위반 번호는 보존한다.
 
-## 시작
-
-저장소 루트에서 실행한다. 공개 예시만으로 실습할 수 있다.
-
-```bash
-git switch main
-git pull --ff-only origin main
-git switch -c practice/key-34
-uv sync --frozen
-uv run --frozen pytest -q labs/34_key/test_key_setup.py
-uv run --frozen python labs/34_key/key_demo.py
-```
-
-환경 검사 3개가 통과한다. [데모](key_demo.py)는 가상 사례 3건의 응답 4행을 보여 준다. [공개 양식](../../docs/holdout.md#실습-34-분할-고정과-독립-정답표)은 별도 예시다.
-
-**수정할 파일은 [answer_key.py](answer_key.py)와 [test_key_custom.py](test_key_custom.py) 두 개다.** 각 함수의 `NotImplementedError`를 지우고 본문을 작성한다. 제공된 [자료형](../../src/rule_replay/holdout/trace_key.py)은 그대로 사용한다. 실제 검토표 파일을 읽거나 기존 평가기의 예측을 가져올 필요가 없다.
+[제출본](https://github.com/sokldjs554/rule-replay/commit/c53dbeda317fa2d2815bc23fe91d4e67abd5163e)의 두 함수를 [실제 패키지](../../src/rule_replay/holdout/answer_key.py)에 그대로 옮겼다. [실습 모듈](answer_key.py)은 같은 구현을 불러온다. [자료형](../../src/rule_replay/holdout/trace_key.py)과 [운영 절차](../../docs/holdout.md#독립-응답-대조와-정답표-확정)를 참고한다.
 
 ## 1. audit_labels(rows)
 
@@ -78,23 +63,24 @@ assert build_key(rows, rulings) == (
 )
 ```
 
-## 3. 직접 작성할 테스트
+## 3. 직접 작성한 테스트
 
-[test_key_custom.py](test_key_custom.py)에 필요한 import와 아래 두 테스트의 본문을 작성한다. [제공 테스트](test_key_contract.py)와 다른 입력을 선택한다.
+[제출 테스트](test_key_custom.py)는 [계약 테스트](test_key_contract.py)와 별도 입력을 사용한다.
 
 - 두 사람이 위반 사건이 없다고 합의하고 삭제 결과에서만 한 사람이 보류한 사례를 만든다. 조정 대상과 최종 정답표를 모두 검사한다. 빈 튜플과 출처까지 비교한다.
 - 조정 대상이 여러 개인 상황에서 조정 건수는 맞지만 대상 하나가 빠지고 이미 합의한 항목이 대신 들어간 경우를 만든다. `pytest.raises(ValueError)`로 거부 여부를 검사한다.
 
-## 검증과 제출
+## 검증
 
 ```bash
-uv run --frozen ruff format labs/34_key
+uv sync --frozen
+uv run --frozen ruff format --check labs/34_key
 uv run --frozen ruff check labs/34_key
 uv run --frozen pytest -q labs/34_key
 uv run --frozen python labs/34_key/key_demo.py --resolve
 ```
 
-시작 상태는 3개 통과와 미구현 64개다. 목표는 환경 3개, 계약 62개, 직접 작성한 테스트 2개까지 **67개 통과**다. 제출 전 기본 CI에는 실습 34의 환경 검사만 포함한다. 데모의 예상 출력은 아래와 같다.
+환경 3개, 계약 62개, 제출 테스트 2개를 모두 기본 CI에 포함한다. [공개 데모](key_demo.py)는 가상 사례 3건을 사용한다.
 
 ```text
 조정 대상
@@ -105,11 +91,4 @@ Cell(case_id='C1', field='erasure', value='verified', source='agreement')
 Cell(case_id='C1', field='uses', value=(4,), source='ruling')
 Cell(case_id='T1', field='trip', value='pending', source='ruling')
 Cell(case_id='T2', field='trip', value='unknown', source='agreement')
-```
-
-```bash
-git add labs/34_key/answer_key.py labs/34_key/test_key_custom.py
-git diff --cached --stat
-git commit -m "Audit independent labels and apply rulings only to unresolved fields"
-git push -u origin practice/key-34
 ```

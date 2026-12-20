@@ -418,6 +418,8 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 중복 검토를 마친 입력은 원래 분할에 고정한다. 두 검토자가 예약 처리 상태, 동의 조건을 어긴 사건 번호, 삭제 결과를 각각 판단한다. 중간 저장과 이어쓰기를 지원한다. 실제 정답표와 분할 정보는 로컬에서만 관리한다.
 
+**버전 관리 → 독립 정답표**에서 가상 응답 4개를 대조한다. ‘예시 조정 적용’을 누르면 합의한 두 답은 유지하고 보류와 불일치에 해당하는 두 답의 조정 근거를 표시한다.
+
 [실습 34](labs/34_key/) · [예약 화면](docs/key-trip-mobile.png) · [동의 화면](docs/key-consent-desktop.png) · [운영 절차](docs/holdout.md#실습-34-분할-고정과-독립-정답표)
 
 ### Python SDK
@@ -517,6 +519,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | GET /healthz | DB와 시드 일관성 검사. 실패 시 503 |
 | GET /v1/workspace | 기본 정책, 사례 및 독립 정답표, 변경 근거와 후보 관계 |
 | POST /v1/policy-diffs | before, after 두 정책을 받아 전체 연결, 빠른 검증 대상과 검색 경로별 근거를 계산한다. 저장이나 정답표 조회 없이 응답한다. 잘못된 입력 형식은 422 |
+| GET /v1/experiments/trace-key | 공개 예시의 보류와 불일치를 반환한다. `resolve=true`로 예시 조정 근거와 최종 답을 함께 본다. |
 | GET /v1/experiments/trace-review | 가상 사례 9건의 쌍별 판정과 검토 묶음을 반환한다. A와 C에 관한 두 의견 `a`, `b`는 각각 `same`, `different`(기본값), `unsure` 중 하나다. |
 | GET /v1/experiments/trace-overlap | 공개 이력 6건과 분할 간 정확 일치 그룹, 유사도 기준 이상의 쌍을 반환한다. `threshold`는 1~100 사이 정수이며 기본값은 90이다. |
 | GET /v1/experiments/consent | 목적별 동의 이력, 사용 위반 사건 번호(violations), 삭제 후 8개 경로의 관측, 삭제 판정(erasure)과 검증 해시를 반환한다. |

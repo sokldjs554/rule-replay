@@ -275,3 +275,26 @@ uv run --frozen python -m rule_replay.holdout.trace_key check .cache/holdouts/tr
 ```
 
 양식의 해시에는 화면과 판정 기준이 포함된다. 회수와 검증에는 배포한 양식을 만든 커밋을 사용한다. 잠금 평가의 입력과 응답은 모델 선택이나 프롬프트 조정에 사용하지 않는다.
+
+### 독립 응답 대조와 정답표 확정
+
+두 최종 응답을 받은 뒤 저장소 루트에서 실행한다. 공개 연습 양식의 응답에는 `--draft`를 생략하고 다른 출력 폴더를 쓴다.
+
+```bash
+root=.cache/holdouts/trace-32
+out="$root/key-audit"
+uv run --frozen python -m rule_replay.holdout.key_resolution audit \
+  "$root/trace-key-a.json" "$root/trace-key-b.json" --draft "$root" --output "$out"
+```
+
+합의 수와 불일치·보류 수를 확인한다. 한 사람이라도 보류하면 보류로 한 번 집계한다. `trace-key-review.json`에는 조정이 필요한 항목의 증거와 선택 가능한 사건 번호만 제시한다. 조정자는 [원래 판정 기준](../src/rule_replay/holdout/form/key.html)을 적용한다. 검토자 답과 분할 정보는 제공하지 않는다.
+
+조정이 필요하면 이 파일을 같은 폴더에 `trace-key-rulings.json`으로 복사한다. 각 항목의 `value`와 `reason`만 채운다. 예약은 `resolved`, `pending`, `unknown`, `violation` 중 하나, 삭제는 `verified`, `unknown`, `violation` 중 하나다. 위반 번호는 `eligible`에서 골라 중복 없이 오름차순 배열로 기록한다. 위반 없음은 `[]`다. 근거에 개인 정보를 적지 않는다. 조정자가 판단을 내릴 수 없으면 확정을 중단한다.
+
+```bash
+uv run --frozen python -m rule_replay.holdout.key_resolution resolve \
+  "$root/trace-key-a.json" "$root/trace-key-b.json" --draft "$root" --output "$out" \
+  --rulings "$out/trace-key-rulings.json"
+```
+
+전부 합의한 경우 마지막 `--rulings` 옵션과 경로를 생략한다. 확정 시 분할과 원본 응답을 다시 읽고 양식과 판정 내용에 맞는 조정표인지 검증한다. 해시는 검토자 신원을 보증하지 않는다. 합의 덮어쓰기, 조정 누락·중복 및 잘못된 근거 자료가 있으면 쓰기를 중단한다. `trace-key-final.json`에는 모든 답과 출처, 조정 근거를 보관한다. 기존 출력과 달라진 경우 새 출력 폴더를 쓴다. 전체 자료를 비공개로 보관한다. 정답표의 확정 자체로는 배포를 승인하지 않는다.
