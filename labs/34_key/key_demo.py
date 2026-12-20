@@ -4,18 +4,7 @@ import argparse
 
 from answer_key import audit_labels, build_key
 
-from rule_replay.holdout.trace_key import Ruling, Votes
-
-ROWS = (
-    Votes("T2", "trip", "unknown", "unknown"),
-    Votes("C1", "uses", (4,), (), (3, 4, 7)),
-    Votes("T1", "trip", "pending", None),
-    Votes("C1", "erasure", "verified", "verified"),
-)
-RULINGS = (
-    Ruling("T1", "trip", "pending", "원장은 맞지만 취소 확인 알림이 없음"),
-    Ruling("C1", "uses", (4,), "철회한 목적의 이전 버전으로 4번에서 조회함"),
-)
+from rule_replay.holdout.key_demo import ROWS, RULINGS
 
 
 def main():

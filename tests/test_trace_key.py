@@ -225,3 +225,123 @@ def test_incomplete_or_invalid_sheets_are_rejected(tmp_path, bad):
         a.write_text(json.dumps(raw))
     with pytest.raises(ValueError):
         key.read(batch, (a, b))
+
+
+def filled(path):
+    obj = json.loads(path.read_bytes())
+    for item in obj["items"]:
+        item.update(value=[] if item["field"] == "uses" else "unknown", reason="fixture only")
+    obj["items"].reverse()
+    return obj
+
+
+def test_frozen_synthetic_round_to_complete_key(tmp_path):
+    from rule_replay.holdout import key_resolution as resolution
+
+    reviewed(tmp_path)
+    key.trace_split.checked(tmp_path, seal=True)
+    batch = key.load(tmp_path)
+    files = answers(tmp_path, batch)
+    before = [p.read_bytes() for p in files]
+    out = tmp_path / "review"
+    report = resolution.run(files, out, draft=tmp_path)
+    assert report["fields"] == 85 and report["deferred"] == 25
+    assert report["agreed"] + report["deferred"] + report["disagreed"] == 85
+    template = out / resolution.TEMPLATE
+    assert not any(case in template.read_text() for case in batch.cases)
+    obj = filled(template)
+    assert all(i["field"] != "erasure" for i in obj["items"])
+    assert len(obj["items"]) == 85 - report["agreed"]
+    decisions = tmp_path / "decisions.json"
+    decisions.write_text(json.dumps(obj))
+    resolution.run(files[::-1], out, draft=tmp_path, resolve=True, rulings=decisions)
+    path = out / resolution.FINAL
+    result = json.loads(path.read_bytes())
+    assert not result["release_evidence"] and result["split"] == batch.source
+    assert result["source"] == obj["source"]
+    assert len(result["cells"]) == 85
+    assert sum(c["source"] == "agreement" for c in result["cells"]) == report["agreed"]
+    assert len(result["rulings"]) == len(obj["items"])
+    assert all(c["value"] == "verified" for c in result["cells"] if c["field"] == "erasure")
+    assert path.stat().st_mode & 0o077 == 0
+    assert before == [p.read_bytes() for p in files]
+
+
+def test_incomplete_or_stale_rulings_never_publish(tmp_path):
+    from rule_replay.holdout import key_resolution as resolution
+
+    files = answers(tmp_path, key.load())
+    out = tmp_path / "output"
+    resolution.run(files, out)
+    template = out / resolution.TEMPLATE
+    final = out / resolution.FINAL
+    path = tmp_path / "decisions.json"
+
+    def finish():
+        return resolution.run(files, out, resolve=True, rulings=path)
+
+    with pytest.raises(ValueError):
+        resolution.run(files, out, resolve=True)
+    for change in (
+        lambda items: items.pop(),
+        lambda items: items.append(items[0]),
+        lambda items: items[0].update(reason="  "),
+        lambda items: items[0].update(value=None),
+        lambda items: items[0].update(value=[True]),
+        lambda items: items[0].update(value=[9999]),
+        lambda items: items[0]["evidence"].update(domain="changed"),
+        lambda items: items[0].update(field="erasure"),
+    ):
+        data = filled(template)
+        change(data["items"])
+        path.write_text(json.dumps(data))
+        with pytest.raises(ValueError):
+            finish()
+        assert not final.exists()
+
+    obj = filled(template)
+    path.write_text(json.dumps(obj))
+    original = files[0].read_bytes()
+    files[0].write_bytes(original.replace(b'"unknown"', b'"pending"'))
+    with pytest.raises(ValueError):
+        finish()
+    assert not final.exists()
+    files[0].write_bytes(original)
+    finish()
+    frozen = final.read_bytes()
+    finish()
+    obj["items"][0]["reason"] = "changed"
+    path.write_text(json.dumps(obj))
+    with pytest.raises(ValueError):
+        finish()
+    assert final.read_bytes() == frozen
+
+
+def test_unanimous_sheets_need_no_rulings(tmp_path):
+    from rule_replay.holdout import key_resolution as resolution
+
+    files = answers(tmp_path, key.load())
+    for p in files:
+        data = json.loads(p.read_bytes())
+        for row in data["answers"]:
+            if "uses" in row:
+                row["uses"] = []
+            else:
+                row["trip"] = "unknown"
+        p.write_text(json.dumps(data))
+    summary = resolution.run(files, tmp_path, resolve=True)
+    assert summary["agreed"] == summary["fields"] == 6
+    assert not json.loads((tmp_path / resolution.FINAL).read_bytes())["rulings"]
+
+
+def test_trace_key_public_only(client, monkeypatch):
+    monkeypatch.setattr(key, "load", lambda *_: pytest.fail("read private ballots"))
+    url = "/v1/experiments/trace-key"
+    before = client.get(url).json()
+    assert before["scope"] == "public-exercise" and not before["release_evidence"]
+    assert not before["cells"] and not before["rulings"]
+    assert [i["reason"] for i in before["issues"]] == ["disagree", "deferred"]
+    after = client.get(url, params={"resolve": True}).json()
+    assert [c["source"] for c in after["cells"]] == ["agreement", "ruling", "ruling", "agreement"]
+    assert after["cells"][1]["value"] == [4]
+    assert client.get(url).json() == before

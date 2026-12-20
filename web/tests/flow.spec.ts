@@ -2924,3 +2924,49 @@ test("paired review propagates conflicts without changing other groups", async (
     ),
   ).toBeTruthy();
 });
+
+test("answer key keeps agreed fields when resolving fictional ballots", async ({
+  page,
+}, info) => {
+  await navigate(page, "버전 관리");
+  const panel = page.getByRole("region", { name: "독립 정답표" });
+  const result = panel.getByRole("group", { name: "조정 내역" });
+  const last = (item: string) =>
+    panel
+      .getByRole("row", { name: new RegExp(item) })
+      .locator("td")
+      .last();
+  await expect(result).toContainText("합의 유지 2개 · 조정 필요 2개");
+  await expect(last("C1 삭제")).toHaveText("합의");
+  await expect(last("C1 위반")).toHaveText("불일치");
+  await expect(last("T1 예약")).toHaveText("보류");
+  await expect(last("T2 예약")).toHaveText("합의");
+  await panel.getByRole("button", { name: "예시 조정 적용" }).click();
+  await expect(result).toContainText("조정 완료 2개");
+  await expect(last("T2 예약")).toHaveText("확인 불가");
+  await expect(last("T1 예약")).toHaveText("처리 중");
+  await expect(last("C1 위반")).toHaveText("4번");
+  await expect(last("C1 삭제")).toHaveText("확인됨");
+  await expect(result).toContainText("취소 확인 알림");
+  if (process.env.RR_CAPTURE)
+    await panel.screenshot({
+      path:
+        process.env.RR_CAPTURE + "/answer-key-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  await page.route(
+    "**/v1/experiments/trace-key?*",
+    (route) => route.fulfill({ status: 503, json: { detail: "오류" } }),
+    { times: 1 },
+  );
+  await panel.getByRole("button", { name: "조정 전 보기" }).click();
+  await expect(panel.getByRole("alert")).toBeVisible();
+  await expect(result).toHaveCount(0);
+  await panel.getByRole("button", { name: "다시 시도" }).click();
+  await expect(result).toContainText("조정 필요 2개");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+});
