@@ -404,6 +404,12 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 [데스크톱](docs/overlap-desktop.png) · [모바일](docs/overlap-mobile.png) · [실습 32](labs/32_overlap/) · [비공개 후보 생성](docs/holdout.md#항공과-동의-실행-후보)
 
+### 실행 이력의 개별 검토
+
+서로 닮은 두 실행을 각자 비교할 수 있도록 네트워크 연결 없이 여는 HTML 양식을 만든다. 검토자는 평가 분할과 유사도 점수를 보지 않고, 두 기록에서 확인해야 할 조건이 같은지 판단한다. 정보가 부족하면 보류할 수 있다. 공개 연습과 비공개 회차는 구분해서 검증한다.
+
+[데스크톱](docs/trace-review-desktop.png) · [모바일](docs/trace-review-mobile.png) · [양식 생성과 응답 확인](docs/holdout.md#실행-이력-비교표) · [실습 33](labs/33_review/)
+
 ### Python SDK
 
 API를 실행한 상태에서 별도 터미널로 저장소 루트에서 실행한다. SDK는 표준 라이브러리만 사용하는 독립 패키지다.
