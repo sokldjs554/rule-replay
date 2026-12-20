@@ -2590,3 +2590,76 @@ test("inspect high-risk sampling decisions and reopen the supporting replay", as
     ).toBeTruthy();
   }
 });
+
+test("travel supplier separates deliveries from durable writes", async ({
+  page,
+}, info) => {
+  await navigate(page, "실행 분석");
+  await page.getByRole("button", { name: "항공·호텔 예약" }).click();
+  const panel = page.getByRole("region", { name: "예약 실행 분석" });
+  const ledger = panel.getByRole("region", { name: "공급사 원장 대조" });
+  const trace = panel.getByRole("region", { name: "예약 사건 순서" });
+  const modes = panel.getByRole("group", { name: "예약 실행 조건" });
+  await expect(ledger).toContainText("기대와 일치");
+  await expect(ledger.locator("code")).toHaveText(["E03", "E01", "E02"]);
+  await trace.getByRole("button", { name: /호텔 예약 성공/ }).click();
+  await expect(trace.locator(".travel-detail")).toContainText("호텔 요청 1차");
+  await expect(trace.locator(".travel-detail")).toContainText(
+    "TRIP-01/hotel/1/book",
+  );
+  await modes.getByRole("button", { name: "동일 키 재시도" }).click();
+  await expect(ledger.locator("code")).toHaveText(["E03", "E01", "E01", "E02"]);
+  await expect(ledger.locator(".travel-values b")).toHaveText([
+    "항공권",
+    "1장",
+    "호텔",
+    "취소됨",
+  ]);
+  await modes.getByRole("button", { name: "중복 발권" }).click();
+  await expect(ledger).toContainText("발권 추가");
+  await expect(ledger).toContainText("2장");
+  await trace.getByRole("button", { name: /새 키로 다시 발권/ }).click();
+  await expect(trace.locator(".travel-detail")).toContainText("issue-new");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  if (process.env.RR_CAPTURE)
+    await panel.screenshot({
+      path: process.env.RR_CAPTURE + "/travel-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  for (const [label, marker] of [
+    ["부분 처리", "호텔 취소 누락"],
+    ["취소 알림 유실", "기대와 일치"],
+    ["원장 조회 불가", "미확인"],
+    ["취소 후 재예약", "호텔 예약 추가"],
+  ]) {
+    await modes.getByRole("button", { name: label }).click();
+    await expect(ledger).toContainText(marker);
+  }
+  const save = page.waitForEvent("download");
+  await panel.getByRole("button", { name: "기록 저장" }).click();
+  expect((await save).suggestedFilename()).toBe("rule-replay-travel.json");
+  await page.getByRole("button", { name: "상품 반품", exact: true }).click();
+  await expect(
+    page.getByRole("region", { name: "상태 비교 결과" }),
+  ).toBeVisible();
+});
+
+test("retry travel supplier evidence after an error", async ({ page }) => {
+  await page.route(
+    "**/v1/experiments/travel",
+    (r) =>
+      r.fulfill({ status: 503, json: { detail: "공급사 기록 일시 중단" } }),
+    { times: 1 },
+  );
+  await navigate(page, "실행 분석");
+  await page.getByRole("button", { name: "항공·호텔 예약" }).click();
+  await expect(page.getByRole("alert")).toContainText("예약 기록");
+  await page.getByRole("button", { name: "다시 시도" }).click();
+  await expect(
+    page.getByRole("region", { name: "공급사 원장 대조" }),
+  ).toContainText("기대와 일치");
+});

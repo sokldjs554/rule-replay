@@ -1,0 +1,238 @@
+.travel-switch,
+.travel-modes,
+.travel-title,
+.travel-line,
+.travel h3,
+.travel-pills,
+.travel-request {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.travel-switch {
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--edge);
+  gap: 18px;
+}
+.travel-switch button {
+  padding: 9px 4px;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+}
+.travel-switch button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.travel-switch svg,
+.travel svg {
+  width: 17px;
+  height: 17px;
+}
+.travel-title,
+.travel-line {
+  justify-content: space-between;
+}
+.travel h2 {
+  font-size: 1.15rem;
+}
+.travel-title button,
+.travel-modes button {
+  font-size: 0.86rem;
+  padding: 8px 12px;
+}
+.travel-request {
+  background: var(--bg);
+  border-radius: 10px;
+  margin: 15px 0;
+  padding: 14px 16px;
+  font-size: 0.91rem;
+}
+.travel-request span {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.travel-request svg {
+  margin: 0 7px;
+  color: var(--accent);
+}
+.travel-modes button[aria-pressed="true"] {
+  color: white;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.travel-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  align-items: start;
+  gap: 16px;
+  margin: 16px 0;
+}
+.travel-grid section {
+  min-width: 0;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  padding: 18px;
+}
+.travel-ledger {
+  grid-column: 2;
+  grid-row: 1;
+}
+.travel-trace {
+  grid-column: 1;
+  grid-row: 1;
+}
+.travel h3 {
+  font-size: 1rem;
+}
+.travel h4 {
+  margin: 18px 0 8px;
+  font-size: 0.91rem;
+}
+.travel p {
+  font-size: 0.84rem;
+  color: var(--muted);
+  line-height: 1.65;
+}
+.travel-line b {
+  font-size: 0.79rem;
+  border-radius: 20px;
+  padding: 4px 10px;
+}
+.travel .trip-same {
+  color: #11654b;
+  background: #e6f7ee;
+}
+.travel .trip-changed {
+  color: #ac3041;
+  background: #ffedef;
+}
+.travel .trip-unknown {
+  color: #8d5200;
+  background: #fff3dc;
+}
+.travel-values {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  margin-top: 16px;
+  font-size: 0.88rem;
+}
+.travel-values > * {
+  padding: 10px 6px;
+  border-bottom: 1px solid var(--edge);
+}
+.travel-values > *:nth-child(-n + 3) {
+  font-size: 0.81rem;
+  color: var(--muted);
+  background: var(--bg);
+}
+.travel-pills {
+  margin-bottom: 10px;
+  font-size: 0.85rem;
+}
+.travel-pills > * {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--bg);
+  font-weight: 600;
+}
+.travel-pills code {
+  background: var(--lilac);
+  color: #3444b4;
+}
+.travel-trace ol {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
+.travel-trace li button {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  grid-template-columns: 24px 68px 1fr auto;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid transparent;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+.travel-trace button[aria-pressed="true"] {
+  border-color: #c7d0fa;
+  background: #f2f5ff;
+}
+.travel-trace button:hover {
+  background: var(--bg);
+}
+.travel-trace code,
+.travel-trace button span {
+  color: var(--muted);
+  font-size: 0.79rem;
+}
+.travel-trace button .intent,
+.travel-trace button .callback {
+  color: #3b4dca;
+}
+.travel-trace button .timeout {
+  color: #aa4a10;
+}
+.travel-trace button b {
+  font-weight: 550;
+}
+.travel-detail {
+  display: grid;
+  gap: 5px;
+  background: #192846;
+  color: white;
+  padding: 14px 16px;
+  border-radius: 10px;
+  font-size: 0.86rem;
+}
+.travel-detail code,
+.travel-detail span {
+  color: #cbd8ff;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1020px) {
+  .travel-grid {
+    grid-template-columns: 1fr;
+  }
+  .travel-grid section {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+@media (max-width: 650px) {
+  .travel-request {
+    display: grid;
+    gap: 4px;
+  }
+  .travel-request svg {
+    display: none;
+  }
+  .travel-request span:nth-of-type(2) {
+    margin-top: 6px;
+  }
+  .travel-grid section {
+    padding: 14px;
+  }
+  .travel-trace li button {
+    grid-template-columns: 19px 57px 1fr auto;
+    gap: 4px;
+    padding: 9px 5px;
+  }
+  .travel-trace button span {
+    font-size: 0.75rem;
+  }
+  .travel-modes {
+    gap: 5px;
+  }
+  .travel-modes button {
+    padding: 8px;
+    font-size: 0.81rem;
+  }
+  .travel-values > * {
+    padding: 9px 3px;
+  }
+}

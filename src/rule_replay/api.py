@@ -12,7 +12,7 @@ from rule_replay.audit import report as audit
 from rule_replay.audit.review import Finding as ErrorFinding
 from rule_replay.checks.answer import AnswerReport, GroundingRequest, check_answer
 from rule_replay.checks.outcomes import ResolutionReport, ResolutionRequest, check_goals
-from rule_replay.compare import replay
+from rule_replay.compare import replay, travel
 from rule_replay.compare.sandbox import SimulationRequest, UnsupportedSimulation
 from rule_replay.experiments import (
     ablation,
@@ -182,6 +182,11 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         """Create synthetic replays and compare evaluators on the same evidence."""
         with database.begin() as conn:
             return audit.run(conn)
+
+    @api.get("/v1/experiments/travel")
+    def travel_report() -> travel.TravelReport:
+        """Run isolated travel scenarios. No external calls or release evidence."""
+        return travel.report()
 
     @api.get("/v1/experiments/returns")
     def benchmark() -> Report:

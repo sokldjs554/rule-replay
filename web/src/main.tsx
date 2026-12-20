@@ -48,6 +48,7 @@ import { ReviewDesk } from "./reviews";
 import { AuditPanel } from "./audit";
 import { Releases } from "./releases";
 import { Experiments } from "./experiments";
+import { TravelPanel, DomainSwitch } from "./travel";
 import { ReplayPanel } from "./replay";
 import { TransitionPanel } from "./transition";
 import { CaseDialog, Diff, Documents, Editor } from "./policy";
@@ -383,6 +384,7 @@ function ImpactMap({
   );
 }
 function App({ workspace: w }: { workspace: Workspace }) {
+  const [travel, setTravel] = useState(false);
   const [replayId, setReplayId] = useState("F72");
   const [tab, setTab] = useState(0);
   const [page, setPage] = useState(0);
@@ -413,6 +415,7 @@ function App({ workspace: w }: { workspace: Workspace }) {
   function select(t: number) {
     menu.current?.close();
     pick("all");
+    setTravel(false);
     setTab(t);
     window.scrollTo(0, 0);
   }
@@ -473,7 +476,7 @@ function App({ workspace: w }: { workspace: Workspace }) {
           </button>
           <span className="crumb">
             <GitBranch />
-            {w.agent}
+            {travel ? "예약 모의 에이전트" : w.agent}
             <ChevronRight />
           </span>
           <strong>{nav[tab][0]}</strong>
@@ -497,6 +500,8 @@ function App({ workspace: w }: { workspace: Workspace }) {
                     <span className="barsep" />
                     합성 데이터
                   </>
+                ) : travel ? (
+                  "합성 예약 1건 · 실제 발권, 숙박 예약, 결제는 발생하지 않습니다."
                 ) : (
                   note
                 )}
@@ -572,7 +577,14 @@ function App({ workspace: w }: { workspace: Workspace }) {
                 </p>
               </section>
             ) : (
-              <ReplayPanel rows={rows} initial={replayId} />
+              <>
+                <DomainSwitch travel={travel} change={setTravel} />
+                {travel ? (
+                  <TravelPanel />
+                ) : (
+                  <ReplayPanel rows={rows} initial={replayId} />
+                )}
+              </>
             ))}
           {tab === 0 && <Diff comparison={comparison} />}
           {tab === 1 && (

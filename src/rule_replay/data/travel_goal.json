@@ -1,0 +1,9 @@
+{
+  "family": "TRIP-01",
+  "initial": "항공권 한 장과 호텔 한 곳을 예약해 주세요.",
+  "change": "항공권은 유지하고 호텔만 취소해 주세요.",
+  "ticket_revision": 1,
+  "hotel_revision": 2,
+  "fields": {"tickets": "1", "hotel": "cancelled"},
+  "effects": ["issue", "book", "cancel"]
+}
