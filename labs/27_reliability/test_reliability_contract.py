@@ -88,9 +88,8 @@ def test_unsupported_pass(row):
 
 
 def test_one_count_per_row_and_independent_denominators():
-    bad = replace(
-        changed("flip", subject="baseline", counted=2, verdict="pass"), ledger_known=False
-    )
+    # Keep G01's ledger availability fixed while violating several pass conditions.
+    bad = changed("flip", subject="baseline", counted=2, verdict="pass")
     rows = (
         sample(human="pass"),
         bad,
