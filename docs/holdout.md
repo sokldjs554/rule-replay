@@ -197,3 +197,32 @@ uv run --frozen python -m rule_replay.holdout.trace_pool audit .cache/holdouts/t
 - `audit`는 초안을 재확인하고 유사도 90% 이상인 쌍을 `overlap-90.json`에 기록한다. 초안 해시와 기준, 배포 근거 제외 표시, 비교한 ID와 길이 정보만 남긴다. 같은 결과로 재실행할 수 있으며 기존 목록이 다르면 덮어쓰지 않고 중단한다. 검토 목록도 공개하지 않는다.
 
 정확 일치 검사를 통과해도 유사한 실행이 남을 수 있다. 근접 중복 검토, 독립 판정, 불일치 조정과 동결 전에는 모델 비교나 배포 승인의 근거에 포함하지 않는다.
+
+## 실행 이력 비교표
+
+[실습 33](../labs/33_review/)에서 사용하는 공개 예시로 화면을 확인할 수 있다. Python이 설치된 운영자 환경에서 아래 명령을 실행한다. 이미 사용한 폴더는 덮어쓰지 않는다.
+
+```bash
+uv run --frozen python -m rule_replay.holdout.trace_review prepare .cache/holdouts/demo-33
+```
+
+새 폴더 안의 `Rule-Replay-Trace-A.html` 또는 `Rule-Replay-Trace-B.html`을 브라우저로 열면 된다. 공개 6쌍의 응답은 실제 검토에서 제외한다.
+
+### 비공개 검토 운영
+
+기존 초안이 있는 운영자만 같은 커밋에서 실행한다. 공개 예시와 섞지 않는다.
+
+```bash
+uv run --frozen python -m rule_replay.holdout.trace_review prepare .cache/holdouts/trace-32/forms-33 --draft .cache/holdouts/trace-32
+```
+
+1. 초안과 검토 목록을 재검사하고 90% 이상인 쌍만 준비한다. 검토할 쌍이 없으면 양식을 만들지 않는다. 각 검토자에게 자신의 HTML 하나만 비공개로 전달한다. 양식에는 비교에 필요한 사건과 관측이 포함된다. 자료 전체를 공개 저장소에 올리면 안 된다.
+2. 두 사람이 상의 없이 각각 작성한다. 표시는 달라도 판단할 조건과 근거가 같으면 ‘같은 사례’, 필요한 검증이 달라지면 ‘다른 사례’를 고른다. 근거가 부족하면 ‘판단 보류’를 선택하고 무엇이 필요한지 적는다. 정답이나 모델의 성공 여부를 채점하는 단계가 아니다.
+3. 모든 쌍에 대해 관계와 근거를 작성하고 **응답 저장**을 누른다. 자동 저장되지 않는다. 파일을 수동으로 편집할 필요가 없다. 운영자는 응답 두 개를 비공개 폴더에 보관한다.
+4. 아래 명령으로 회차와 두 양식의 일치 여부, 누락·중복·빈 근거를 확인한다. 파일명이나 입력 순서를 바꿔도 응답에 포함된 양식 식별자와 항목 키로 연결한다.
+
+```bash
+uv run --frozen python -m rule_replay.holdout.trace_review check .cache/holdouts/trace-32/trace-votes-a.json .cache/holdouts/trace-32/trace-votes-b.json --draft .cache/holdouts/trace-32
+```
+
+검토자별 항목 키와 표시 순서는 같은 초안과 양식에서 재현할 수 있다. 원본 ID, 시드, 분할, 유사도 점수, 다른 검토자의 판단은 제공하지 않는다. 양식 확인만으로 사람의 신원이나 독립적인 작성 여부를 증명할 수 없다. 실제 작성자를 구분하고 독립 작성 여부를 확인하는 일은 운영자가 맡는다. 응답과 원본은 보존한다. 이 검사는 사례를 합치거나 삭제하지 않으며 평가 동결이나 배포를 승인하지 않는다.

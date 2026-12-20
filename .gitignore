@@ -47,3 +47,7 @@ progress-*.json
 .cache/recovery/
 .cache/rollout/
 .cache/reliability/
+
+# Offline trace review forms and returned votes
+Rule-Replay-Trace-*.html
+trace-votes-*.json

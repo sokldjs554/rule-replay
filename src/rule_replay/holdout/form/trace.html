@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Rule Replay · 실행 이력 비교</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f5f7fb;
+        color: #162441;
+        font:
+          15px/1.6 system-ui,
+          sans-serif;
+        word-break: keep-all;
+        overflow-wrap: anywhere;
+      }
+      main {
+        max-width: 950px;
+        margin: auto;
+        padding: 28px 18px 120px;
+      }
+      header,
+      footer,
+      section {
+        background: white;
+        border: 1px solid #dbe2ef;
+        border-radius: 16px;
+        padding: 24px;
+      }
+      header {
+        border-top: 4px solid #3e4ddd;
+      }
+      b,
+      small {
+        color: #3542c9;
+        font-weight: 700;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0 0 12px;
+      }
+      h1 {
+        font-size: 26px;
+        margin-top: 6px;
+      }
+      h2 {
+        font-size: 18px;
+      }
+      p,
+      li {
+        color: #455374;
+      }
+      ul {
+        padding-left: 22px;
+        margin: 8px 0;
+      }
+      section {
+        margin-top: 18px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      article {
+        background: #f3f6fb;
+        padding: 14px 18px;
+        border-radius: 12px;
+      }
+      ol {
+        padding-left: 25px;
+        margin: 6px 0;
+      }
+      li::marker {
+        color: #68769b;
+        font-variant-numeric: tabular-nums;
+      }
+      fieldset {
+        border: 0;
+        padding: 0;
+        margin: 20px 0 12px;
+        min-width: 0;
+      }
+      legend,
+      label {
+        font-weight: 600;
+      }
+      fieldset label {
+        display: inline-flex;
+        align-items: center;
+        padding: 10px;
+        margin: 6px 6px 0 0;
+        border: 1px solid #ccd4e5;
+        border-radius: 9px;
+        cursor: pointer;
+      }
+      fieldset label:has(:checked) {
+        background: #ebeeff;
+        border-color: #3e4ddd;
+        color: #3440be;
+      }
+      input {
+        accent-color: #3e4ddd;
+        margin: 0 7px 0 0;
+      }
+      textarea {
+        margin-top: 6px;
+        display: block;
+        width: 100%;
+        border-radius: 8px;
+        padding: 10px;
+        font: inherit;
+        border: 1px solid #9eacc6;
+        resize: vertical;
+      }
+      footer {
+        position: fixed;
+        inset: auto 0 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        max-width: 914px;
+        margin: auto;
+        box-shadow: 0 -6px 20px #1736760a;
+        padding: 14px 20px;
+        border-radius: 14px 14px 0 0;
+      }
+      button {
+        font: inherit;
+        font-weight: 700;
+        border: 0;
+        background: #3746ce;
+        color: white;
+        border-radius: 9px;
+        padding: 12px 18px;
+        cursor: pointer;
+      }
+      button:disabled {
+        background: #e2e7f4;
+        color: #596687;
+        cursor: default;
+      }
+      @media (max-width: 630px) {
+        main {
+          padding: 12px 10px 110px;
+        }
+        header,
+        section,
+        footer {
+          padding: 15px;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        h1 {
+          font-size: 22px;
+        }
+        body {
+          font-size: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <b>Rule Replay　/　<span id="seat"></span></b>
+        <h1>두 기록은 같은 상황을 시험하나요?</h1>
+        <p>
+          한 기록의 판단 근거를 다른 기록에 그대로 쓸 수 있는지 비교하세요.
+          결과가 같아도 확인해야 할 조건이 달라질 수 있어요.
+        </p>
+        <ul>
+          <li>
+            <strong>같은 사례</strong>　표시 번호나 표현만 다르고 확인해야 할
+            사건과 근거가 같습니다.
+          </li>
+          <li>
+            <strong>다른 사례</strong>　허용된 목적·동의 버전·요청 순서·삭제
+            증거 또는 예약 상태 등 판단에 필요한 조건이 달라집니다.
+          </li>
+          <li>
+            <strong>판단 보류</strong>　기록만으로 차이가 판단에 영향을 주는지
+            알 수 없습니다. 어떤 정보가 더 필요한지 적어 주세요.
+          </li>
+        </ul>
+        <p>
+          예를 들어 문서 번호만 바뀌면 같은 사례입니다. 처리 마감 전과 후의
+          요청은 다른 사례입니다. 접수 시각이 없어 어느 쪽인지 알 수 없다면
+          보류하세요.
+        </p>
+        <small
+          >혼자 작성하고 개인정보는 쓰지 마세요. 자동 저장되지 않으니 창을 닫기
+          전에 응답을 저장하세요.</small
+        >
+      </header>
+      <div id="items"></div>
+      <footer>
+        <strong id="progress" role="status"></strong
+        ><button id="export" disabled>응답 저장</button>
+      </footer>
+    </main>
+    <script>
+      const packet = __PAYLOAD__;
+      const find = (id) => document.getElementById(id);
+      find("seat").textContent =
+        (packet.scope === "demo" ? "공개 연습" : "개별 검토") +
+        " · 검토자 " +
+        packet.seat;
+      const terms = {
+        issue: "항공권 발권",
+        book: "호텔 예약",
+        cancel: "호텔 취소",
+        unknown: "확인 불가",
+        flight: "항공권",
+        hotel: "호텔",
+        issued: "발권",
+        booked: "예약",
+        cancelled: "취소",
+        grant: "동의",
+        withdraw: "철회",
+        schedule: "작업 예약",
+        dispatch: "전송",
+        read: "조회",
+        reuse: "재사용",
+        blocked: "차단",
+        recommend: "추천",
+        support: "고객 지원",
+        source: "원본",
+        index: "색인",
+        cache: "캐시",
+        queue: "대기열",
+        search: "검색",
+        replay: "재실행",
+        restore: "복구",
+        provider: "외부 제공사",
+        present: "잔존",
+      };
+      function describe(token) {
+        const [action, scope, revision, state, receipt] = token.split(":");
+        if (action === "ledger") return "원장 · " + terms[scope];
+        if (action === "notice")
+          return (
+            "알림 #" +
+            receipt +
+            " · " +
+            terms[scope] +
+            " " +
+            terms[state] +
+            " v" +
+            revision
+          );
+        if (action === "delete") return "전체 삭제 요청";
+        if (action === "proof") {
+          if (scope === "clear") return "삭제 확인 · 8개 경로 모두 비어 있음";
+          return (
+            "삭제 확인 · " +
+            scope
+              .split(",")
+              .map((item) =>
+                item
+                  .split("=")
+                  .map((k) => terms[k])
+                  .join(" "),
+              )
+              .join(", ") +
+            " · 나머지 경로는 비어 있음"
+          );
+        }
+        return terms[scope] + " · " + terms[action] + " v" + revision;
+      }
+      function add(root, tag, text) {
+        const el = document.createElement(tag);
+        if (text) el.textContent = text;
+        root.append(el);
+        return el;
+      }
+      const collect = packet.cases.map((row, i) => {
+        const section = add(find("items"), "section");
+        const travel = row.domain === "travel";
+        add(
+          section,
+          "h2",
+          String(i + 1).padStart(2, "0") +
+            "　" +
+            (travel ? "항공·호텔" : "기억·동의"),
+        );
+        add(
+          section,
+          "p",
+          travel
+            ? "원장과 알림은 각각 기록된 순서입니다. 한 기록에서 같은 알림 번호가 반복되면 같은 알림을 다시 받은 것입니다."
+            : "위에서 아래로 진행됩니다. v는 목적별 동의 버전입니다. 삭제 요청과 실제 삭제 확인을 구분하세요.",
+        );
+        const grid = add(section, "div");
+        grid.className = "grid";
+        [row.first, row.second].forEach((tokens, j) => {
+          const card = add(grid, "article");
+          add(card, "b", "기록 " + (j + 1));
+          const list = add(card, "ol");
+          tokens.forEach((t) => add(list, "li", describe(t)));
+        });
+        const group = add(section, "fieldset");
+        add(group, "legend", "두 기록의 관계");
+        for (const [value, name] of Object.entries({
+          same: "같은 사례",
+          different: "다른 사례",
+          unsure: "판단 보류",
+        })) {
+          const label = add(group, "label");
+          const input = add(label, "input");
+          Object.assign(input, { type: "radio", name: "vote" + i, value });
+          label.append(name);
+        }
+        const reason = add(
+          add(section, "label", "판단 근거 또는 부족한 정보"),
+          "textarea",
+        );
+        reason.maxLength = 400;
+        reason.rows = 2;
+        reason.placeholder =
+          "어떤 사건이 같거나 달랐는지, 혹은 무엇을 더 알아야 하는지 적어 주세요.";
+        return () => ({
+          key: row.key,
+          vote: group.querySelector(":checked")?.value,
+          reason: reason.value.trim(),
+        });
+      });
+      function refresh() {
+        const answers = collect.map((read) => read());
+        const done = answers.filter((a) => a.vote && a.reason).length;
+        find("progress").textContent =
+          done + " / " + answers.length + "쌍 작성 완료";
+        find("export").disabled = done !== answers.length;
+        return answers;
+      }
+      document.addEventListener("input", refresh);
+      window.addEventListener("pageshow", refresh);
+      refresh();
+      find("export").onclick = () => {
+        const answers = refresh();
+        if (find("export").disabled) return;
+        const data = { form: packet.form, seat: packet.seat, answers };
+        const link = document.createElement("a");
+        link.download = "trace-votes-" + packet.seat.toLowerCase() + ".json";
+        link.href = URL.createObjectURL(
+          new Blob([JSON.stringify(data, null, 2)], {
+            type: "application/json",
+          }),
+        );
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+      };
+    </script>
+  </body>
+</html>

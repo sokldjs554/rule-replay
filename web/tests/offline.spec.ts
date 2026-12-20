@@ -196,3 +196,72 @@ test("clarify relationships and adjudicate only disputed policies", async ({
   run("check-extra");
   expect(errors).toEqual([]);
 });
+
+test("blind trace ballots stay offline and join across reviewer order", async ({
+  page,
+}, info) => {
+  test.setTimeout(60000);
+  const root = info.outputPath("trace");
+  const run = (...args: string[]) =>
+    execFileSync(
+      "uv",
+      [
+        "run",
+        "--frozen",
+        "python",
+        "-m",
+        "rule_replay.holdout.trace_review",
+        ...args,
+      ],
+      { cwd: ".." },
+    ).toString();
+  run("prepare", root);
+  const requests: string[] = [];
+  const errors: string[] = [];
+  page.on("request", (req) => {
+    if (!req.isNavigationRequest()) requests.push(req.url());
+  });
+  page.on("pageerror", (err) => errors.push(err.message));
+  for (const seat of ["A", "B"]) {
+    await openForm(page, root, "Rule-Replay-Trace-" + seat + ".html");
+    await expect(page.locator("#seat")).toContainText("검토자 " + seat);
+    await expect(page.locator("section")).toHaveCount(6);
+    await expect(page.locator("#progress")).toContainText("0 / 6");
+    await expect(page.locator("body")).not.toContainText("undefined");
+    await expect(page.locator("input:checked")).toHaveCount(0);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    const cases = page.locator("section");
+    for (let i = 0; i < 6; i++) {
+      const row = cases.nth(i);
+      await row
+        .getByLabel(["같은 사례", "판단 보류", "다른 사례"][i % 3], {
+          exact: true,
+        })
+        .check();
+      const reason = row.locator("textarea");
+      await reason.fill("  ");
+      await expect(page.locator("#export")).toBeDisabled();
+      await reason.fill("공개 모의 응답 " + i);
+    }
+    await expect(page.locator("#progress")).toContainText("6 / 6");
+    await save(
+      page,
+      "export",
+      "trace-votes-" + seat.toLowerCase() + ".json",
+      root,
+    );
+  }
+  expect(
+    run(
+      "check",
+      join(root, "trace-votes-b.json"),
+      join(root, "trace-votes-a.json"),
+    ),
+  ).toContain("회차 일치");
+  expect(requests).toEqual([]);
+  expect(errors).toEqual([]);
+});
