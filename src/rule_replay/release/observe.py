@@ -13,7 +13,7 @@ def tick(engine, key):
     with engine.begin() as conn:
         events = service.history(conn, key)
         first = events[0]
-        proof = service.collect(conn, first.evidence, first.review_id, first.holdout_id)
+        proof = service.recollect(conn, first)
         now = service.now()
         release = service.view(key, events, proof, now)
         if not release.candidate_percent or not release.progress:

@@ -2502,3 +2502,46 @@ test("inspect inference inputs across filters and link back to observations", as
   await expect(details).toBeFocused();
   await expect(details).toContainText("R00");
 });
+
+test("high-risk sampling stays bound to the verified release", async ({
+  page,
+}, info) => {
+  await navigate(page, "배포 관제");
+  const policy = page.getByRole("combobox", { name: "표본 기준" });
+  const fault = page.getByRole("combobox", { name: "검증 조건" });
+  const verify = page.getByRole("button", { name: "새 검증 실행" });
+  const proof = page.getByRole("region", { name: "표본 검증 근거" });
+  const hero = page.getByRole("region", { name: "배포 판정" });
+  await policy.selectOption("high_risk");
+  await fault.selectOption("none");
+  await verify.click();
+  await expect(hero).toContainText("검증 표본 부족");
+  await expect(proof.locator("dd")).toHaveText(["11 / 11건", "미연결", "0건"]);
+  await expect(proof).toContainText("최소 299건");
+  await expect(page.getByRole("button", { name: "승인 검토" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "5% 전환 검토" })).toHaveCount(
+    0,
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  if (process.env.RR_CAPTURE)
+    await proof.screenshot({
+      path: process.env.RR_CAPTURE + "/sampling-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "일반 상품 반품 기한 연장" }),
+  ).toBeVisible();
+  await navigate(page, "배포 관제");
+  await expect(policy).toHaveValue("high_risk");
+  await policy.selectOption("standard");
+  await expect(page.getByText(/아래는 이전 결과/)).toBeVisible();
+  await expect(proof).toContainText("고위험 배포 기준");
+  await verify.click();
+  await expect(proof).toContainText("고정 사례 충족");
+  await expect(hero).not.toContainText("검증 표본 부족");
+});

@@ -3,6 +3,7 @@
 import re
 import subprocess
 from pathlib import Path
+from typing import Literal
 
 from sqlalchemy import Connection
 
@@ -26,7 +27,24 @@ class Finding(Contract):
     unknown: tuple[Reason, ...]
 
 
+SamplePolicy = Literal["standard", "high_risk"]
+
+
+class Sampling(Contract):
+    """Counts by provenance. Sandbox cases never certify independent operational risk."""
+
+    policy: SamplePolicy
+    fixed_cases: int
+    required_cases: int
+    fixed_families: int
+    calibration_cases: int | None
+    locked_cases: int | None
+    verified_independent: Literal[0] = 0
+    minimum_if_zero: Literal[299] = 299
+
+
 class Evidence(Contract):
+    sampling: Sampling
     bundle: str
     commit: str | None
     capture: str
@@ -99,6 +117,7 @@ def collect(
     ids: tuple[str, ...],
     review_id: str | None = None,
     holdout_id: str | None = None,
+    sample_policy: SamplePolicy = "standard",
 ) -> Evidence:
     ws = store.workspace(conn)
     confirmed, review_digest = release_check(conn, ws, review_id)
@@ -131,8 +150,11 @@ def collect(
         and {case.id for case in report.cases} == expected
     )
     passed = None
+    calibration = locked = None
     if holdout_id:
         snapshot = get(conn, "holdout", holdout_id)
+        calibration = snapshot["calibration"]["total"]
+        locked = (snapshot.get("locked") or {}).get("total")
         log = events(conn, "holdout/" + snapshot["draft"])
         reservations = events(conn, splits.STREAM)
         passed = bool(
@@ -148,6 +170,16 @@ def collect(
             and splits.inspect(conn)[0]["clear"]
         )
 
+    sampling = Sampling(
+        policy=sample_policy,
+        fixed_cases=len(seen & expected),
+        required_cases=len(expected),
+        fixed_families=len({c.family for c in ws.cases if c.id in seen & expected}),
+        calibration_cases=calibration,
+        locked_cases=locked,
+    )
+    # No source in this sandbox attests independent operational trials.
+    # Keep the existing sandbox bundle format for standard histories.
     bundle = digest(
         {
             "commit": commit,
@@ -157,6 +189,7 @@ def collect(
             "policy": ws.comparison.after.digest,
             "ids": ids,
             "scope": "sandbox-v3",
+            **({"sampling": sampling.model_dump()} if sample_policy == "high_risk" else {}),
             "holdout": [holdout_id, passed],
             "review": review_digest,
             "review_confirmed": confirmed,
@@ -171,7 +204,8 @@ def collect(
         findings=tuple(findings),
         lower_bound=comparison.ci95[0],
         complete=complete,
-        sufficient_sample=adequate,
+        sampling=sampling,
+        sufficient_sample=complete and adequate and sample_policy == "standard",
         review_id=review_id,
         review_confirmed=confirmed,
         review_digest=review_digest,
