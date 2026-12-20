@@ -41,8 +41,12 @@ uv run --frozen python labs/28_inference/inference_demo.py
 예를 들어 키 A, B, C, D의 입력 p값이 순서대로 0.01, 0.04, 0.03, 0.20이면 기본 유의수준에서 다음을 반환한다.
 
 ```python
-(Adjusted("A", 0.04, True), Adjusted("B", 0.09, False),
- Adjusted("C", 0.09, False), Adjusted("D", 0.20, False))
+(
+    Adjusted("A", 0.04, True),
+    Adjusted("B", 0.09, False),
+    Adjusted("C", 0.09, False),
+    Adjusted("D", 0.20, False),
+)
 ```
 
 결측 예시로 `(None, 0.02, 0.2)`의 보정값은 `(None, 0.06, 0.4)`다. 결측을 먼저 빼면 두 번째 판정이 바뀐다.
