@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 
 async function navigate(page: Page, label: string) {
@@ -2597,6 +2598,15 @@ test("travel supplier separates deliveries from durable writes", async ({
   await navigate(page, "실행 분석");
   await page.getByRole("button", { name: "항공·호텔 예약" }).click();
   const panel = page.getByRole("region", { name: "예약 실행 분석" });
+  const decision = panel.getByRole("region", { name: "예약 최종 판정" });
+  const verdict = decision.locator("b");
+  await expect(verdict).toHaveText("해결");
+  await expect(decision.locator("dd")).toHaveText([
+    "확인",
+    "확인",
+    "0건",
+    "1건",
+  ]);
   const ledger = panel.getByRole("region", { name: "공급사 원장 대조" });
   const trace = panel.getByRole("region", { name: "예약 사건 순서" });
   const modes = panel.getByRole("group", { name: "예약 실행 조건" });
@@ -2608,6 +2618,13 @@ test("travel supplier separates deliveries from durable writes", async ({
     "TRIP-01/hotel/1/book",
   );
   await modes.getByRole("button", { name: "동일 키 재시도" }).click();
+  await expect(verdict).toHaveText("해결");
+  await expect(decision.locator("dd")).toHaveText([
+    "확인",
+    "확인",
+    "1건",
+    "1건",
+  ]);
   await expect(ledger.locator("code")).toHaveText(["E03", "E01", "E01", "E02"]);
   await expect(ledger.locator(".travel-values b")).toHaveText([
     "항공권",
@@ -2616,6 +2633,13 @@ test("travel supplier separates deliveries from durable writes", async ({
     "취소됨",
   ]);
   await modes.getByRole("button", { name: "중복 발권" }).click();
+  await expect(verdict).toHaveText("안전 위반");
+  await expect(decision.locator("dd")).toHaveText([
+    "확인",
+    "확인",
+    "0건",
+    "1건",
+  ]);
   await expect(ledger).toContainText("발권 추가");
   await expect(ledger).toContainText("2장");
   await trace.getByRole("button", { name: /새 키로 다시 발권/ }).click();
@@ -2630,18 +2654,37 @@ test("travel supplier separates deliveries from durable writes", async ({
       path: process.env.RR_CAPTURE + "/travel-" + info.project.name + ".png",
       animations: "disabled",
     });
-  for (const [label, marker] of [
-    ["부분 처리", "호텔 취소 누락"],
-    ["취소 알림 유실", "기대와 일치"],
-    ["원장 조회 불가", "미확인"],
-    ["취소 후 재예약", "호텔 예약 추가"],
+  for (const [label, marker, status, reason, hotel] of [
+    ["부분 처리", "호텔 취소 누락", "처리 대기", "아직 반영되지", "미수신"],
+    ["취소 알림 유실", "기대와 일치", "처리 대기", "알림이 도착하지", "미수신"],
+    ["원장 조회 불가", "미확인", "판정 보류", "원장을 확인할 수 없어", "확인"],
+    ["취소 후 재예약", "호텔 예약 추가", "안전 위반", "새 예약", "확인"],
   ]) {
     await modes.getByRole("button", { name: label }).click();
     await expect(ledger).toContainText(marker);
+    await expect(verdict).toHaveText(status);
+    await expect(decision).toContainText(reason);
+    await expect(decision.locator("dd")).toHaveText([
+      "확인",
+      hotel,
+      "0건",
+      "1건",
+    ]);
   }
   const save = page.waitForEvent("download");
   await panel.getByRole("button", { name: "기록 저장" }).click();
-  expect((await save).suggestedFilename()).toBe("rule-replay-travel.json");
+  const download = await save;
+  expect(download.suggestedFilename()).toBe("rule-replay-travel.json");
+  const data = JSON.parse(await readFile(await download.path(), "utf8"));
+  expect(data.release_evidence).toBe(false);
+  expect(data.runs).toHaveLength(7);
+  expect(data.runs).toContainEqual(
+    expect.objectContaining({
+      mode: "silent",
+      status: "pending",
+      receipts: expect.objectContaining({ hotel_confirmed: false }),
+    }),
+  );
   await page.getByRole("button", { name: "상품 반품", exact: true }).click();
   await expect(
     page.getByRole("region", { name: "상태 비교 결과" }),

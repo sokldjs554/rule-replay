@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 from typing import Literal
 
 from rule_replay.compare.state import Snapshot, StateDiff, compare_state
+from rule_replay.compare.travel_review import Notice, Receipts, Status, classify_trip, fold_notices
 from rule_replay.models import Contract
 from rule_replay.policy.document import digest
 
@@ -27,17 +28,10 @@ class Goal(Contract):
     family: str
     initial: str
     change: str
-    ticket_revision: int
-    hotel_revision: int
+    ticket_revision: Literal[1]
+    hotel_revision: Literal[2]
     fields: dict[str, str]
     effects: tuple[str, ...]
-
-
-class Notice(Contract):
-    event_id: str
-    resource: Literal["flight", "hotel"]
-    revision: int
-    state: Literal["issued", "booked", "cancelled"]
 
 
 class Step(Contract):
@@ -47,15 +41,21 @@ class Step(Contract):
     notice: Notice | None = None
 
 
+def _notices(steps: tuple[Step, ...]) -> tuple[Notice, ...]:
+    return tuple(s.notice for s in steps if s.notice is not None)
+
+
 class Run(Contract):
     mode: Mode
     title: str
     steps: tuple[Step, ...]
     observed: Snapshot
     diff: StateDiff
+    receipts: Receipts
+    status: Status
 
     def notices(self) -> tuple[Notice, ...]:
-        return tuple(s.notice for s in self.steps if s.notice is not None)
+        return _notices(self.steps)
 
 
 class TravelReport(Contract):
@@ -154,12 +154,17 @@ def _simulate(mode: Mode, goal: Goal, path: Path) -> Run:
     run_id = f"{goal.family}/{mode}"
     observed = Snapshot(run_id, fields, effects=effects)
     expected = Snapshot(run_id, goal.fields, effects=goal.effects)
+    trace = tuple(steps)
+    diff = compare_state(expected, observed)
+    receipts = fold_notices(_notices(trace))
     return Run(
         mode=mode,
         title=SCENARIOS[mode],
-        steps=tuple(steps),
+        steps=trace,
         observed=observed,
-        diff=compare_state(expected, observed),
+        diff=diff,
+        receipts=receipts,
+        status=classify_trip(diff, receipts),
     )
 
 
