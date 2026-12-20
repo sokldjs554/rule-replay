@@ -345,3 +345,105 @@ def test_trace_key_public_only(client, monkeypatch):
     assert [c["source"] for c in after["cells"]] == ["agreement", "ruling", "ruling", "agreement"]
     assert after["cells"][1]["value"] == [4]
     assert client.get(url).json() == before
+
+
+@pytest.fixture
+def calibration_round(tmp_path):
+    from rule_replay.holdout import key_resolution as resolution
+
+    draft = reviewed(tmp_path)
+    trace_split.checked(tmp_path, seal=True)
+    files = tuple(
+        p.rename(tmp_path / f"trace-key-{seat}.json")
+        for p, seat in zip(answers(tmp_path, key.load(tmp_path)), ("a", "b"), strict=True)
+    )
+    out = tmp_path / "key-audit"
+    resolution.run(files, out, draft=tmp_path)
+    decisions = out / "trace-key-rulings.json"
+    decisions.write_text(json.dumps(filled(out / resolution.TEMPLATE)))
+    resolution.run(files, out, draft=tmp_path, resolve=True, rulings=decisions)
+    return draft
+
+
+def test_only_calibration_evidence_reaches_predictor(
+    calibration_round, tmp_path, monkeypatch, capsys
+):
+    import sys
+
+    from rule_replay.holdout import trace_calibration as calibration
+
+    before = {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+    items = sorted(
+        (c for c in calibration_round.candidates if c.split == "calibration"), key=lambda c: c.id
+    )
+    assert len(items) == 20
+    original = calibration.predict
+    seen = []
+
+    def spy(item):
+        seen.append(item)
+        return original(item)
+
+    monkeypatch.setattr(calibration, "predict", spy)
+    rows = calibration.prepare(tmp_path)
+    assert seen == [c.evidence for c in items]
+    assert {r.case_id for r in rows} == {c.id for c in items}
+    assert len(rows) == 30
+    assert all(r.expected == "unknown" for r in rows if r.field == "trip")
+    assert all(r.expected == () for r in rows if r.field == "uses")
+    assert all(r.expected == "verified" for r in rows if r.field == "erasure")
+    monkeypatch.setattr(sys, "argv", ["trace_calibration", "--draft", str(tmp_path)])
+    calibration.main()
+    stdout = capsys.readouterr()
+    assert stdout.err == ""
+    assert json.loads(stdout.out) == {
+        "split": "calibration",
+        "cases": 20,
+        "fields": {"trip": 10, "uses": 10, "erasure": 10},
+        "release_evidence": False,
+    }
+    assert {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()} == before
+
+
+@pytest.mark.parametrize("target", ["final", "ballot", "ruling", "split", "absent"])
+def test_reject_stale_key_before_prediction(calibration_round, tmp_path, monkeypatch, target):
+    from rule_replay.holdout import key_resolution as resolution
+    from rule_replay.holdout import trace_calibration as calibration
+
+    monkeypatch.setattr(calibration, "predict", lambda *_: pytest.fail("unverified data"))
+    out = tmp_path / "key-audit"
+    path = {
+        "final": out / resolution.FINAL,
+        "ballot": tmp_path / "trace-key-a.json",
+        "ruling": out / "trace-key-rulings.json",
+        "split": tmp_path / trace_split.MANIFEST,
+        "absent": out / resolution.FINAL,
+    }[target]
+    raw = json.loads(path.read_bytes())
+    if target == "final":
+        raw["cells"][0]["value"] = "changed"
+    elif target == "ballot":
+        next(a for a in raw["answers"] if "trip" in a)["trip"] = "pending"
+    elif target == "ruling":
+        raw["items"][0]["reason"] = "replaced"
+    elif target == "split":
+        raw["assignments"][0]["split"] = "dev"
+    if target == "absent":
+        path.rename(tmp_path / "held-out.json")
+    else:
+        path.write_text(json.dumps(raw, ensure_ascii=False, sort_keys=True, indent=2) + "\n")
+    with pytest.raises((ValueError, FileNotFoundError)):
+        calibration.prepare(tmp_path)
+    assert path.exists() == (target != "absent")
+
+
+def test_prediction_matches_existing_public_runs():
+    from rule_replay.compare import consent, travel
+    from rule_replay.holdout.trace_calibration import predict
+
+    for r in travel.report().runs:
+        item = key.traces.Booking(effects=r.observed.effects, notices=r.notices())
+        assert predict(item) == {"trip": r.status}
+    for r in consent.report().runs:
+        item = key.traces.Memory(events=r.events, proof=r.proof)
+        assert predict(item) == {"uses": r.violations, "erasure": r.erasure}
