@@ -11,6 +11,7 @@ from pydantic import Field
 
 from rule_replay.compare.consent_review import Event, Proof
 from rule_replay.compare.travel_review import Notice
+from rule_replay.holdout.trace_overlap import Pair, review_pairs
 from rule_replay.holdout.traces import (
     Booking,
     Evidence,
@@ -186,22 +187,52 @@ def check(folder: Path) -> Draft:
     return draft
 
 
+class ReviewQueue(Contract):
+    """Private pointers into the verified draft and public references. No votes or outcomes."""
+
+    draft_hash: str
+    threshold: Literal[90] = 90
+    pairs: tuple[Pair, ...]
+    release_evidence: Literal[False] = False
+
+
+def audit(folder: Path) -> ReviewQueue:
+    draft = check(folder)
+    rows = development(references()) + tuple(c.trace() for c in draft.candidates)
+    queue = ReviewQueue(
+        draft_hash=digest(draft.model_dump(mode="json")), pairs=review_pairs(rows, 90)
+    )
+    path = folder / "overlap-90.json"
+    payload = (queue.model_dump_json(indent=2) + "\n").encode()
+    try:
+        with path.open("xb") as output:
+            output.write(payload)
+    except FileExistsError:
+        if path.read_bytes() != payload:
+            raise ValueError("기존 검토 목록이 현재 회차의 검사 결과와 다릅니다.") from None
+    return queue
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("create", "check"))
+    parser.add_argument("action", choices=("create", "check", "audit"))
     parser.add_argument("folder", type=Path)
     args = parser.parse_args()
     try:
+        if args.action == "audit":
+            queue = audit(args.folder)
+            print("검토 대상", len(queue.pairs), "쌍 · 90% 이상 · 독립 검토 전 · 배포 근거 제외")
+            return
         draft = (create if args.action == "create" else check)(args.folder)
     except (OSError, ValueError):
-        parser.error("새 폴더 사용 여부와 기존 후보 파일, 개발 기준을 확인하세요.")
+        parser.error("새 폴더 사용 여부와 기존 후보 파일, 검토 목록과 개발 기준을 확인하세요.")
     for domain, split in product(QUOTAS, ("calibration", "locked")):
         print(
             domain,
             split,
             sum(r.evidence.domain == domain and r.split == split for r in draft.candidates),
         )
-    print("미검수 합성 후보 · 근접 중복 검사와 독립 검토 전 · 배포 근거 제외")
+    print("미검수 합성 후보 · 독립 검토 전 · 배포 근거 제외")
 
 
 if __name__ == "__main__":

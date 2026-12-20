@@ -102,3 +102,55 @@
     padding: 8px 11px;
   }
 }
+.overlap-controls > div {
+  margin-right: auto;
+}
+.overlap-controls label + label {
+  margin-left: 10px;
+}
+.overlap-summary,
+.overlap-pairs > div > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.overlap-summary {
+  margin: 19px 0 10px;
+}
+.overlap-pairs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.overlap-pairs > div {
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 13px;
+}
+.overlap-pairs b {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.overlap-pairs code {
+  font-weight: 600;
+  font-size: 0.87rem;
+}
+.overlap-pairs small {
+  display: block;
+  margin-top: 7px;
+  font-size: 0.8rem;
+}
+@media (max-width: 940px) {
+  .overlap-pairs {
+    grid-template-columns: 1fr;
+  }
+  .overlap-controls > div {
+    width: 100%;
+  }
+  .overlap-controls label + label {
+    margin-left: 0;
+  }
+}

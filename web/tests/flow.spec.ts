@@ -2819,7 +2819,12 @@ test("public trace overlap preserves receipt order and isolates the draft", asyn
 }, info) => {
   await navigate(page, "버전 관리");
   const panel = page.getByRole("region", { name: "실행 이력 중복 검사" });
+  const pairs = panel.getByRole("group", { name: "유사도 검토 후보" });
+  const limit = panel.getByLabel("이력 유사도 기준");
   await expect(panel).toContainText("T-01 · T-02");
+  await expect(pairs).toContainText("검토 후보 3쌍");
+  await expect(pairs).toContainText("92.31%");
+  await expect(pairs).toContainText("공통 수열 6개 · 두 이력 합계 13개");
   await expect(
     panel.getByRole("article", { name: "T-01" }).locator("li"),
   ).toHaveText([
@@ -2840,14 +2845,34 @@ test("public trace overlap preserves receipt order and isolates the draft", asyn
       path: process.env.RR_CAPTURE + "/overlap-" + info.project.name + ".png",
       animations: "disabled",
     });
+  await limit.selectOption("93");
+  await expect(pairs).toContainText("검토 후보 1쌍");
+  await expect(pairs).not.toContainText("T-03");
   await panel.getByRole("button", { name: "기억·동의" }).click();
   await expect(panel).toContainText("C-01 · C-02");
+  await expect(pairs).toContainText("검토 후보 3쌍");
+  await expect(pairs).toContainText("94.12%");
   await expect(panel).not.toContainText("T-01");
   const sample = panel.getByRole("article", { name: "C-03" });
   await expect(sample.locator("li")).toHaveCount(8);
   await expect(sample).not.toContainText("상담 조회");
   await panel.getByLabel("토큰 원문").check();
   await expect(sample).toContainText("withdraw:recommend:2");
+  await limit.selectOption("95");
+  await expect(pairs).toContainText("검토 후보 1쌍");
+  await expect(pairs).not.toContainText("C-03");
+  await expect(sample).toContainText("withdraw:recommend:2");
+  await page.route(
+    "**/v1/experiments/trace-overlap?threshold=100",
+    (route) => route.fulfill({ status: 503, json: { detail: "오류" } }),
+    { times: 1 },
+  );
+  await limit.selectOption("100");
+  await expect(panel.getByRole("alert")).toBeVisible();
+  await expect(pairs).toHaveCount(0);
+  await panel.getByRole("button", { name: "다시 시도" }).click();
+  await expect(pairs).toContainText("유사도 100% 이상");
+  await expect(pairs).toContainText("C-01 ↔ C-02");
   await panel.getByRole("button", { name: "항공·호텔" }).click();
   await expect(panel).toContainText("notice:hotel:2:cancelled:1");
   expect(

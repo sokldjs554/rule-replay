@@ -15,7 +15,9 @@ def test_only_public_traces_are_served(client):
     body = client.get(path).json()
     assert client.get(path).json() == body
     assert body["scope"] == "public-exercise" and not body["release_evidence"]
-    assert body["digest"] == digest([body["traces"], body["exact_groups"]])
+    assert body["digest"] == digest(
+        [body["traces"], body["exact_groups"], body["threshold"], body["pairs"]]
+    )
     assert body["exact_groups"] == [["C-01", "C-02"], ["T-01", "T-02"]]
     assert [len(t["tokens"]) for t in body["traces"]] == [7, 7, 6, 9, 9, 8]
     for row in body["traces"]:

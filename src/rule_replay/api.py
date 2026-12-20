@@ -1,7 +1,8 @@
 from contextlib import asynccontextmanager
+from typing import Annotated
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException, Path, Request
+from fastapi import FastAPI, HTTPException, Path, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy import Engine, exc
@@ -185,9 +186,9 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return audit.run(conn)
 
     @api.get("/v1/experiments/trace-overlap")
-    def trace_overlap() -> traces.Demo:
+    def trace_overlap(threshold: Annotated[int, Query(ge=1, le=100)] = 90) -> traces.Demo:
         """Show fixed public examples only. No private packet can be supplied."""
-        return traces.demo()
+        return traces.demo(threshold)
 
     @api.get("/v1/experiments/consent")
     def consent_report() -> consent.Report:

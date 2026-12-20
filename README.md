@@ -400,6 +400,8 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 **버전 관리 → 실행 이력 중복 검사**에서 항공·호텔과 기억·동의를 전환한다. T-01과 T-02는 알림 ID만 달라 정규화 후 정확히 일치한다. T-03은 마지막 예약 확인이 빠졌다. **토큰 원문**을 켜면 반복 알림과 동의 버전이 어떤 입력으로 변환되는지 확인할 수 있다. 화면의 세 분할은 모두 공개 연습용이다.
 
+**유사도 기준**을 90%에서 93%로 올리면 예약 확인이 빠진 두 쌍(92.31%)이 제외된다. 95%에서는 동의 사건이 빠진 두 쌍(94.12%)도 제외된다. 두 업무를 합치면 검토 후보는 6쌍에서 4쌍, 다시 2쌍으로 줄어든다. 각 쌍은 사람이 검토하며 유사도만으로 배포를 승인하지 않는다.
+
 [데스크톱](docs/overlap-desktop.png) · [모바일](docs/overlap-mobile.png) · [실습 32](labs/32_overlap/) · [비공개 후보 생성](docs/holdout.md#항공과-동의-실행-후보)
 
 ### Python SDK
@@ -499,7 +501,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | GET /healthz | DB와 시드 일관성 검사. 실패 시 503 |
 | GET /v1/workspace | 기본 정책, 사례 및 독립 정답표, 변경 근거와 후보 관계 |
 | POST /v1/policy-diffs | before, after 두 정책을 받아 전체 연결, 빠른 검증 대상과 검색 경로별 근거를 계산한다. 저장이나 정답표 조회 없이 응답한다. 잘못된 입력 형식은 422 |
-| GET /v1/experiments/trace-overlap | 공개 연습 이력 6건과 분할 간 정확 일치 그룹을 반환한다. 비공개 후보를 받지 않는다. |
+| GET /v1/experiments/trace-overlap | 공개 이력 6건과 분할 간 정확 일치 그룹, 유사도 기준 이상의 쌍을 반환한다. `threshold`는 1~100 사이 정수이며 기본값은 90이다. |
 | GET /v1/experiments/consent | 목적별 동의 이력, 사용 위반 사건 번호(violations), 삭제 후 8개 경로의 관측, 삭제 판정(erasure)과 검증 해시를 반환한다. |
 | GET /v1/experiments/travel | 합성 예약 1건을 7가지 조건으로 격리 실행하고 알림과 원장, 상태 차이, 수신 집계(receipts), 최종 판정(status), 검증 해시를 반환한다. |
 | POST /v1/state-replays | case_id와 선택한 baseline_fault, fault로 두 정책을 격리 실행한다. 증거를 저장하고 evaluation에 상태 회귀 판정, grounding에 두 답변의 주장별 판정, resolution에 접수 목표별 판정을 반환한다. |

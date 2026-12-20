@@ -179,12 +179,13 @@ uv run --frozen python -m rule_replay.holdout.reviewer_audit .cache/holdouts/pai
 
 ## 항공과 동의 실행 후보
 
-실습 32는 비공개 검수에 앞서 합성 입력만 만든다. 구매일 평가와 별개이며 기존 판정표를 재사용하지 않는다. 다음 명령은 새 회차의 후보를 로컬에 생성한다. 공개 실습을 위해 실행할 필요는 없다.
+실습 32는 합성 입력을 만들고 평가 분할을 가로지르는 유사한 실행을 찾는다. 구매일 평가와 별개이며 기존 판정표를 재사용하지 않는다. 다음 명령은 새 회차의 후보를 로컬에 생성한다. 공개 실습을 위해 실행할 필요는 없다.
 
 ```bash
 uv run --frozen python -m rule_replay.holdout.trace_pool create .cache/holdouts/trace-32
 uv run --frozen python -m rule_replay.holdout.trace_pool check .cache/holdouts/trace-32
-uv run --frozen python labs/32_overlap/overlap_demo.py --draft .cache/holdouts/trace-32
+uv run --frozen python labs/32_overlap/overlap_demo.py --draft .cache/holdouts/trace-32 --score
+uv run --frozen python -m rule_replay.holdout.trace_pool audit .cache/holdouts/trace-32
 ```
 
 - create는 새 폴더만 허용한다. 기존 회차는 check로 확인한다. 같은 커밋과 Python 환경에서 저장된 시드로 생성한 내용, 분할 및 공개 기준을 대조한다. 이 검사는 파일의 작성자를 인증하지 않는다.
@@ -192,6 +193,7 @@ uv run --frozen python labs/32_overlap/overlap_demo.py --draft .cache/holdouts/t
 - 예약은 원장과 알림, 동의는 사건과 삭제 관측만 사용한다. 추천 판정과 정답은 넣지 않는다. 후보는 기록 조합으로 만든 합성 입력이며 공급사를 새로 호출한 결과가 아니다.
 - 예약의 가족 키에는 원장 이력과 서로 다른 알림 ID별 상태를 사용한다. 알림 도착 순서를 바꾸거나 동일 알림을 다시 보내도 같은 가족이다. 동의는 사건 종류와 목적의 순서로 묶는다. 버전이나 삭제 관측만 바꾼 기록을 새 가족으로 세지 않는다.
 - 두 도메인의 공개 실행 16건에 실습에서 사건을 뺀 예시 2건을 더해 개발 기준으로 삼는다. 각 회차는 이 기준과 같은 회차 내부에서만 검사한다. 서로 다른 회차의 표본을 그대로 합산하지 않는다.
-- 원본과 시드는 Git에서 제외한 폴더 안에 보관한다. 웹 API는 공개 예시만 반환한다. 두 함수를 작성한 뒤 위 데모에 `--score`를 더하면 후보 ID와 원문 없이 검토할 쌍의 수를 확인할 수 있다.
+- 원본과 시드는 Git에서 제외한 폴더 안에 보관한다. 웹 API는 공개 예시만 반환한다. 위 데모는 후보 ID와 원문 없이 검토할 쌍의 수를 출력한다.
+- `audit`는 초안을 재확인하고 유사도 90% 이상인 쌍을 `overlap-90.json`에 기록한다. 초안 해시와 기준, 배포 근거 제외 표시, 비교한 ID와 길이 정보만 남긴다. 같은 결과로 재실행할 수 있으며 기존 목록이 다르면 덮어쓰지 않고 중단한다. 검토 목록도 공개하지 않는다.
 
 정확 일치 검사를 통과해도 유사한 실행이 남을 수 있다. 근접 중복 검토, 독립 판정, 불일치 조정과 동결 전에는 모델 비교나 배포 승인의 근거에 포함하지 않는다.
