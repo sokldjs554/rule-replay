@@ -272,3 +272,98 @@ test("blind trace ballots stay offline and join across reviewer order", async ({
   expect(requests).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test("independent trace key keeps abstentions distinct and resumes per reviewer", async ({
+  page,
+}, info) => {
+  test.setTimeout(90000);
+  const root = info.outputPath("key34");
+  const run = (...args: string[]) =>
+    execFileSync(
+      "uv",
+      [
+        "run",
+        "--frozen",
+        "python",
+        "-m",
+        "rule_replay.holdout.trace_key",
+        ...args,
+      ],
+      { cwd: ".." },
+    ).toString();
+  run("prepare", root);
+  const remote: string[] = [],
+    errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("request", (r) => {
+    if (!r.isNavigationRequest()) remote.push(r.url());
+  });
+  for (const seat of ["A", "B"]) {
+    const name = "Rule-Replay-Key-" + seat + ".html";
+    await openForm(page, root, name);
+    const output = page.locator("#save");
+    await expect(page.locator("#seat")).toContainText("검토자 " + seat);
+    await expect(page.locator("#count")).toHaveText("0 / 4건 작성");
+    await expect(output).toBeDisabled();
+    await expect(page.locator("input:checked")).toHaveCount(0);
+    if (seat === "B") {
+      await page
+        .locator("#file")
+        .setInputFiles(join(root, "progress-key-a.json"));
+      await expect(page.locator("#status")).toContainText(
+        "이 양식의 중간 저장 파일",
+      );
+    }
+    if (seat === "A" && process.env.RR_CAPTURE)
+      await page.screenshot({
+        path:
+          process.env.RR_CAPTURE + "/key-trip-" + info.project.name + ".png",
+        fullPage: true,
+      });
+    await page.getByLabel("확인 불가", { exact: true }).check();
+    await page.locator("#next").click();
+    const backup = "progress-key-" + seat.toLowerCase() + ".json";
+    await save(page, "backup", backup, root);
+    await page.reload();
+    await page.locator("#file").setInputFiles(join(root, backup));
+    await expect(page.locator("#count")).toHaveText("1 / 4건 작성");
+    await expect(page.locator("#number")).toHaveText("사례 2");
+    await page.getByLabel("판단 보류", { exact: true }).check();
+    await page.locator("#missing").click();
+    await expect(page.locator("#title")).toContainText("동의 이력");
+    if (seat === "A" && process.env.RR_CAPTURE)
+      await page.screenshot({
+        path:
+          process.env.RR_CAPTURE + "/key-consent-" + info.project.name + ".png",
+        fullPage: true,
+      });
+    await page.getByLabel("위반 사건 선택", { exact: true }).check();
+    await page.getByLabel("삭제 확인", { exact: true }).check();
+    await expect(page.locator("#count")).toHaveText("2 / 4건 작성");
+    await page.locator("#numbers input").first().check();
+    await expect(page.locator("#count")).toHaveText("3 / 4건 작성");
+    await expect(page.locator("body")).not.toContainText("undefined");
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBeTruthy();
+    await page.locator("#next").click();
+    await page.getByLabel("위반 없음", { exact: true }).check();
+    await page
+      .getByRole("group", { name: "삭제 결과", exact: true })
+      .getByLabel("판단 보류")
+      .check();
+    await expect(output).toBeEnabled();
+    await save(page, "save", "trace-key-" + seat.toLowerCase() + ".json", root);
+  }
+  expect(
+    run(
+      "check",
+      join(root, "trace-key-b.json"),
+      join(root, "trace-key-a.json"),
+    ),
+  ).toContain("6 항목");
+  expect(errors).toEqual([]);
+  expect(remote).toEqual([]);
+});

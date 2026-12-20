@@ -238,3 +238,40 @@ uv run --frozen python -m rule_replay.holdout.trace_review resolve .cache/holdou
 - 콘솔에는 쌍별 판정과 묶음의 사유별 개수만 표시한다. 공개 연습에서는 `--draft`를 생략한다. 연습 결과는 저장하지 않는다.
 - 비공개 회차의 `trace-resolution.json`에는 초안과 응답 해시, 각 쌍의 ID·의견·판정과 검토 묶음을 기록한다. 원문과 자유 서술 근거는 복사하지 않는다. 원본 검토표는 따로 보존한다. 파일 순서나 응답 항목 순서가 달라도 재현된다. 기존 결과와 다르면 덮어쓰지 않는다.
 - 모순과 보류는 추가 확인이 필요하다. 동일하다는 합의가 있어도 원본은 보존한다. 이 단계에서는 데이터 분할을 옮기거나 표본 독립성을 확정하지 않는다. 모든 기록은 배포 근거에서 제외한다.
+
+## 실습 34 분할 고정과 독립 정답표
+
+중복 검토와 정답 검토는 별개다. `trace-split-v1.json`은 검토를 마친 입력과 분할을 기록한다. 정답 및 검토자 신원을 보증하거나 배포를 허용하지 않는다.
+
+### 공개 연습
+
+```bash
+uv run --frozen python -m rule_replay.holdout.trace_key prepare .cache/holdouts/key-demo
+```
+
+각 HTML에는 예약 2건과 동의 2건이 있다. 이 화면과 [실습 34의 가상 응답](../labs/34_key/key_demo.py)은 서로 다른 예시다. 양식을 직접 작성하지 않아도 코딩 실습을 할 수 있다.
+
+### 운영자용 분할 고정
+
+실습 32와 33을 진행한 비공개 폴더를 그대로 사용한다. 먼저 기존 초안, 개발 기준, 가족 중복과 90% 이상 비교 목록을 재검사한다. 대상이 있으면 보관된 양쪽 응답과 판정 기록을 대조한다. 모든 쌍이 다른 사례로 합의된 경우에만 진행한다. 대상이 하나도 없는 회차는 응답을 생성하지 않는다.
+
+```bash
+uv run --frozen python -m rule_replay.holdout.trace_key seal --draft .cache/holdouts/trace-32
+uv run --frozen python -m rule_replay.holdout.trace_key verify --draft .cache/holdouts/trace-32
+uv run --frozen python -m rule_replay.holdout.trace_key prepare .cache/holdouts/trace-32/key-34 --draft .cache/holdouts/trace-32
+```
+
+`seal`은 원래 ID, 업무, 가족, 배정과 증거 해시를 고정한다. 동일한 기록은 재확인할 수 있다. 다른 기록은 덮어쓰지 않는다. `verify`와 양식 생성·응답 검사는 누락된 고정 기록을 새로 만들지 않는다. 해시는 우발적인 변경을 검출하는 용도이며 파일 전체를 다시 작성할 권한이 있는 사람의 변경을 막지는 못한다.
+
+### 검토자별 전달과 회수
+
+- `Rule-Replay-Key-A.zip`과 `Rule-Replay-Key-B.zip`을 각자에게 하나씩 비공개로 전달한다. 두 양식 모두 모든 입력을 담되, 업무 안에서 항목 순서와 표시용 키를 검토자별로 정한다. 원본 ID, 분할, 기존 판단과 예측은 숨긴다. 담당자가 두 사람의 독립적인 작성을 확인한다.
+- 항공·호텔은 원장과 알림으로 처리 상태 하나를 고른다. 기억·동의는 위반한 사용 번호 전부와 삭제 결과를 별도로 선택한다. 위반이 없으면 ‘위반 없음’을 명시한다. 관측이 부족한 ‘확인 불가’와 사람이 결론을 유보하는 ‘판단 보류’는 구분한다.
+- 쉬기 전 **중간 저장**을 누른다. 같은 HTML을 열어 **이어서 작성**으로 `progress-key-a.json` 또는 `progress-key-b.json`을 불러온다. 모두 작성한 뒤 **최종 응답 저장**으로 내려받은 `trace-key-a.json`과 `trace-key-b.json`만 운영자가 회수한다.
+- 아래 명령은 제출된 두 양식의 회차와 항목, 입력 형식 및 선택한 사건 번호를 검사한다. 보류한 값은 유지한다. 형식 검사를 통과한 응답은 [실습 34](../labs/34_key/)의 합의 검증과 별도 조정을 거쳐야 한다.
+
+```bash
+uv run --frozen python -m rule_replay.holdout.trace_key check .cache/holdouts/trace-32/trace-key-a.json .cache/holdouts/trace-32/trace-key-b.json --draft .cache/holdouts/trace-32
+```
+
+양식의 해시에는 화면과 판정 기준이 포함된다. 회수와 검증에는 배포한 양식을 만든 커밋을 사용한다. 잠금 평가의 입력과 응답은 모델 선택이나 프롬프트 조정에 사용하지 않는다.

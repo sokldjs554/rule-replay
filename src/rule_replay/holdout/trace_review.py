@@ -56,6 +56,10 @@ def load(folder: Path | None = None) -> Round:
     queue = trace_pool.audit(folder)
     if digest(draft.model_dump(mode="json")) != queue.draft_hash:
         raise ValueError("검토 중 초안이 변경됐습니다.")
+    return private_round(draft, queue)
+
+
+def private_round(draft: trace_pool.Draft, queue: trace_pool.ReviewQueue) -> Round:
     rows = traces.development(traces.references()) + tuple(c.trace() for c in draft.candidates)
     return Round("private", queue.draft_hash, rows, queue.pairs)
 
@@ -127,26 +131,33 @@ def _validated(
     return rows, {seat: evidence[seat] for seat in SEATS}
 
 
-def resolve(data: Round, files: tuple[Path, Path], folder: Path | None = None) -> None:
-    """Report aggregate totals. Keep original case IDs and decisions in the local draft only."""
+def assessment(data: Round, files: tuple[Path, Path]) -> dict:
+    """Recompute the complete record without reading or writing any previous decision."""
     rows, evidence = _validated(data, files)
     decisions = [pair_decision(row.a, row.b) for row in rows]
     blocks = review_blocks(rows)
+    return {
+        "protocol": "trace-review-v1",
+        "draft_hash": data.source,
+        "ballot_hashes": evidence,
+        "pairs": [dict(asdict(row), decision=d) for row, d in zip(rows, decisions, strict=True)],
+        "blocks": [asdict(block) for block in blocks],
+        "release_evidence": False,
+    }
+
+
+def resolution_bytes(record: dict) -> bytes:
+    return (json.dumps(record, indent=2, ensure_ascii=False) + "\n").encode()
+
+
+def resolve(data: Round, files: tuple[Path, Path], folder: Path | None = None) -> None:
+    """Report aggregate totals. Keep original case IDs and decisions in the local draft only."""
+    record = assessment(data, files)
     if data.scope == "private":
         if folder is None or data != load(folder):
             raise ValueError("현재 초안과 일치하지 않습니다.")
-        record = {
-            "protocol": "trace-review-v1",
-            "draft_hash": data.source,
-            "ballot_hashes": evidence,
-            "pairs": [
-                dict(asdict(row), decision=d) for row, d in zip(rows, decisions, strict=True)
-            ],
-            "blocks": [asdict(block) for block in blocks],
-            "release_evidence": False,
-        }
         path = folder / "trace-resolution.json"
-        payload = (json.dumps(record, indent=2, ensure_ascii=False) + "\n").encode()
+        payload = resolution_bytes(record)
         try:
             with path.open("xb") as stream:
                 stream.write(payload)
@@ -155,8 +166,8 @@ def resolve(data: Round, files: tuple[Path, Path], folder: Path | None = None) -
                 raise ValueError(
                     "기존 판정과 달라 저장하지 않았습니다. 원본 응답과 회차를 확인하세요."
                 ) from None
-    counts = Counter(decisions)
-    groups = Counter(b.reason for b in blocks)
+    counts = Counter(p["decision"] for p in record["pairs"])
+    groups = Counter(b["reason"] for b in record["blocks"])
     print(
         "쌍별 판정 · 동일",
         counts["same"],

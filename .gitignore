@@ -53,3 +53,9 @@ Rule-Replay-Trace-*.html
 trace-votes-*.json
 trace-resolution.json
 Rule-Replay-Trace-*.zip
+
+# Reviewed inputs and independent outcome labels
+trace-split-v1.json
+Rule-Replay-Key-*.html
+Rule-Replay-Key-*.zip
+trace-key-*.json
