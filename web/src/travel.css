@@ -76,7 +76,10 @@
   border-radius: 14px;
   padding: 18px;
 }
-.travel-ledger {
+.travel-summary {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
   grid-column: 2;
   grid-row: 1;
 }
@@ -101,10 +104,12 @@
   border-radius: 20px;
   padding: 4px 10px;
 }
+.travel .trip-resolved,
 .travel .trip-same {
   color: #11654b;
   background: #e6f7ee;
 }
+.travel .trip-violation,
 .travel .trip-changed {
   color: #ac3041;
   background: #ffedef;
@@ -112,6 +117,35 @@
 .travel .trip-unknown {
   color: #8d5200;
   background: #fff3dc;
+}
+.travel .trip-pending {
+  color: #3444b4;
+  background: var(--lilac);
+}
+.travel-decision p {
+  margin: 10px 0 14px;
+  color: inherit;
+}
+.travel-decision dl {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 0;
+  padding: 10px 0;
+  border-radius: 9px;
+  background: var(--bg);
+  text-align: center;
+}
+.travel-decision dl > div + div {
+  border-left: 1px solid var(--edge);
+}
+.travel-decision dt {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+.travel-decision dd {
+  font-size: 0.88rem;
+  font-weight: 650;
+  margin: 4px 0 0;
 }
 .travel-values {
   display: grid;
@@ -198,7 +232,7 @@
   .travel-grid {
     grid-template-columns: 1fr;
   }
-  .travel-grid section {
+  .travel-grid > * {
     grid-column: auto;
     grid-row: auto;
   }

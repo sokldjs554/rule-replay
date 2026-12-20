@@ -83,7 +83,7 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 [데스크톱](docs/travel-desktop.png) · [모바일](docs/travel-mobile.png) · [실습 30](labs/30_travel/)
 
-합성 예약 1건의 조건을 바꿔 실습 03의 상태 비교를 적용한다. 현재 화면은 원장 차이까지만 계산한다. 외부 예약과 결제는 발생하지 않으며 배포 심사 표본에서 제외한다.
+실습 03의 원장 대조와 실습 30의 알림 집계로 최종 상태를 판정한다. 지연 응답, 원장 조회 불가, 취소 후 재예약은 같은 알림을 받지만 각각 해결, 판정 보류, 안전 위반이다. 합성 예약 한 건의 변형이다. 외부 예약과 결제는 발생하지 않으며 배포 심사 표본에서 제외한다.
 
 ## 답변 근거
 
@@ -485,7 +485,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | GET /healthz | DB와 시드 일관성 검사. 실패 시 503 |
 | GET /v1/workspace | 기본 정책, 사례 및 독립 정답표, 변경 근거와 후보 관계 |
 | POST /v1/policy-diffs | before, after 두 정책을 받아 전체 연결, 빠른 검증 대상과 검색 경로별 근거를 계산한다. 저장이나 정답표 조회 없이 응답한다. 잘못된 입력 형식은 422 |
-| GET /v1/experiments/travel | 합성 예약 1건을 7가지 조건으로 격리 실행하고 알림과 원장, 상태 차이, 검증 해시를 반환한다. |
+| GET /v1/experiments/travel | 합성 예약 1건을 7가지 조건으로 격리 실행하고 알림과 원장, 상태 차이, 수신 집계(receipts), 최종 판정(status), 검증 해시를 반환한다. |
 | POST /v1/state-replays | case_id와 선택한 baseline_fault, fault로 두 정책을 격리 실행한다. 증거를 저장하고 evaluation에 상태 회귀 판정, grounding에 두 답변의 주장별 판정, resolution에 접수 목표별 판정을 반환한다. |
 | GET /v1/state-replays/{id} | 해시를 확인한 뒤 저장된 증거만 재채점하고 회귀 판정을 반환한다. 없는 ID는 404다. |
 | POST /v1/checks/grounding | 제공한 증거만 사용한다. 원문을 저장하지 않고 각 주장의 위치, 판정, 근거 ID와 이유 코드를 반환한다. 위치는 유니코드 코드 포인트 기준이며 끝 위치는 제외한다. |

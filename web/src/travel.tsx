@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
+  ClipboardCheck,
   Database,
   Download,
   Plane,
@@ -33,7 +34,20 @@ type Step = {
     state: string;
   } | null;
 };
+const statuses = {
+  resolved: "해결",
+  violation: "안전 위반",
+  pending: "처리 대기",
+  unknown: "판정 보류",
+};
 type Run = {
+  status: keyof typeof statuses;
+  receipts: {
+    flight_confirmed: boolean;
+    hotel_confirmed: boolean;
+    duplicates: number;
+    stale: number;
+  };
   mode: string;
   title: string;
   steps: Step[];
@@ -157,8 +171,8 @@ function TravelReport({ report }: { report: Report }) {
       </div>
       <Evidence key={run.mode} run={run} goal={report.goal} />
       <p className="travel-scope">
-        같은 예약의 {report.runs.length}가지 실행 조건입니다. 원장 차이는 실습
-        03의 상태 비교로 계산합니다. 알림까지 반영한 최종 판정과 배포 승인은
+        같은 예약의 {report.runs.length}가지 실행 조건입니다. 실습 03의 원장
+        대조와 실습 30의 알림 판정을 함께 표시합니다. 배포 승인 근거에는
         포함하지 않습니다.
       </p>
     </section>
@@ -183,6 +197,67 @@ function hotel(value?: string) {
       : "미확인";
 }
 
+function explanation({ status, diff, receipts }: Run) {
+  switch (status) {
+    case "violation":
+      if (diff.extra_effects.includes("issue"))
+        return "항공권이 두 번 발권됐습니다. 같은 알림을 다시 받은 경우와 구분해야 합니다.";
+      if (diff.extra_effects.includes("book"))
+        return "호텔 취소 알림이 왔지만 원장에는 그 뒤에 새 예약이 남았습니다.";
+      return "원장에서 허용되지 않은 변경을 확인했습니다.";
+    case "unknown":
+      return "원장을 확인할 수 없어 알림만으로는 처리를 확정할 수 없습니다.";
+    case "pending":
+      if (diff.missing_effects.includes("cancel"))
+        return "호텔 취소가 원장에 아직 반영되지 않았습니다.";
+      if (!receipts.hotel_confirmed)
+        return "원장에는 취소가 반영됐지만 호텔 취소 알림이 도착하지 않았습니다.";
+      return "저장 결과와 확인 알림을 모두 기다리고 있습니다.";
+    case "resolved":
+      return receipts.duplicates
+        ? "같은 발권 알림을 다시 받았지만 원장에는 항공권이 한 장만 있습니다."
+        : "항공권 한 장을 유지하고 호텔을 취소했습니다. 늦게 온 이전 예약 알림은 제외했습니다.";
+  }
+}
+
+function TravelDecision({ run }: { run: Run }) {
+  const { receipts, status } = run;
+  return (
+    <section
+      aria-label="예약 최종 판정"
+      aria-live="polite"
+      className="travel-decision"
+    >
+      <div className="travel-line">
+        <h3>
+          <ClipboardCheck />
+          최종 판정
+        </h3>
+        <b className={"trip-" + status}>{statuses[status]}</b>
+      </div>
+      <p>{explanation(run)}</p>
+      <dl>
+        <div>
+          <dt>발권 알림</dt>
+          <dd>{receipts.flight_confirmed ? "확인" : "미수신"}</dd>
+        </div>
+        <div>
+          <dt>취소 알림</dt>
+          <dd>{receipts.hotel_confirmed ? "확인" : "미수신"}</dd>
+        </div>
+        <div>
+          <dt>중복 수신</dt>
+          <dd>{receipts.duplicates}건</dd>
+        </div>
+        <div>
+          <dt>이전 요청</dt>
+          <dd>{receipts.stale}건</dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+
 function Evidence({ run, goal }: { run: Run; goal: Report["goal"] }) {
   const [selected, choose] = useState(run.steps.length - 1);
   const { observed, diff } = run;
@@ -199,59 +274,62 @@ function Evidence({ run, goal }: { run: Run; goal: Report["goal"] }) {
   const events = run.steps.filter((s) => s.notice !== null);
   return (
     <div className="travel-grid">
-      <section aria-label="공급사 원장 대조" className="travel-ledger">
-        <div className="travel-line">
-          <h3>
-            <Database />
-            공급사 원장
-          </h3>
-          <b className={"trip-" + tone}>
+      <div className="travel-summary">
+        <TravelDecision run={run} />
+        <section aria-label="공급사 원장 대조">
+          <div className="travel-line">
+            <h3>
+              <Database />
+              공급사 원장
+            </h3>
+            <b className={"trip-" + tone}>
+              {tone === "unknown"
+                ? "조회 불가"
+                : tone === "changed"
+                  ? "차이 발견"
+                  : "기대와 일치"}
+            </b>
+          </div>
+          <div className="travel-values">
+            <span>항목</span>
+            <span>변경 후 기대</span>
+            <span>원장 관측</span>
+            <b>항공권</b>
+            <span>{goal.fields.tickets}장</span>
+            <b>
+              {observed.fields.tickets === undefined
+                ? "미확인"
+                : observed.fields.tickets + "장"}
+            </b>
+            <b>호텔</b>
+            <span>{hotel(goal.fields.hotel)}</span>
+            <b>{hotel(observed.fields.hotel)}</b>
+          </div>
+          <h4>원장 반영 순서</h4>
+          <div className="travel-pills">
+            <EffectList effects={observed.effects} />
+          </div>
+          <p className="travel-diff">
             {tone === "unknown"
-              ? "조회 불가"
-              : tone === "changed"
-                ? "차이 발견"
-                : "기대와 일치"}
-          </b>
-        </div>
-        <div className="travel-values">
-          <span>항목</span>
-          <span>변경 후 기대</span>
-          <span>원장 관측</span>
-          <b>항공권</b>
-          <span>{goal.fields.tickets}장</span>
-          <b>
-            {observed.fields.tickets === undefined
-              ? "미확인"
-              : observed.fields.tickets + "장"}
-          </b>
-          <b>호텔</b>
-          <span>{hotel(goal.fields.hotel)}</span>
-          <b>{hotel(observed.fields.hotel)}</b>
-        </div>
-        <h4>원장 반영 순서</h4>
-        <div className="travel-pills">
-          <EffectList effects={observed.effects} />
-        </div>
-        <p className="travel-diff">
-          {tone === "unknown"
-            ? "조회하지 못한 기록을 0건으로 세지 않습니다."
-            : gaps.length
-              ? gaps.join(" · ")
-              : diff.changed_fields.length
-                ? "최종 상태가 달라졌습니다."
-                : "기대했던 저장 작업이 모두 확인됐습니다."}
-        </p>
-        <h4>알림 도착 순서</h4>
-        <div className="travel-pills">
-          {events.map((s, i) => (
-            <code key={i}>{s.notice?.event_id}</code>
-          ))}
-        </div>
-        <p>
-          같은 ID는 같은 알림입니다. 번호는 이 실행에서 공급사 원장에 저장된
-          순서입니다.
-        </p>
-      </section>
+              ? "조회하지 못한 기록을 0건으로 세지 않습니다."
+              : gaps.length
+                ? gaps.join(" · ")
+                : diff.changed_fields.length
+                  ? "최종 상태가 달라졌습니다."
+                  : "기대했던 저장 작업이 모두 확인됐습니다."}
+          </p>
+          <h4>알림 도착 순서</h4>
+          <div className="travel-pills">
+            {events.map((s, i) => (
+              <code key={i}>{s.notice?.event_id}</code>
+            ))}
+          </div>
+          <p>
+            같은 ID는 같은 알림입니다. 번호는 이 실행에서 공급사 원장에 저장된
+            순서입니다.
+          </p>
+        </section>
+      </div>
       <section aria-label="예약 사건 순서" className="travel-trace">
         <div className="travel-line">
           <h3>실행 순서</h3>
