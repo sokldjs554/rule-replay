@@ -14,17 +14,8 @@ def replay_rows(fault: str = "none") -> tuple[Trial, ...]:
         db.metadata.create_all(engine)
         with engine.begin() as conn:
             store.seed(conn)
-            families = {c.id: c.family for c in store.workspace(conn).cases}
             result = verify(conn, Start(case_id="R10", fault=fault, sample_policy="high_risk"))
-            return tuple(
-                Trial(
-                    f.case_id,
-                    families[f.case_id],
-                    "development",
-                    "violation" if f.violations else "unknown" if f.unknown else "clear",
-                )
-                for f in result.evidence.findings
-            )
+            return result.evidence.sampling.trials
     finally:
         engine.dispose()
 

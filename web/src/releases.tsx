@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type Ref,
+} from "react";
 import {
   Check,
   ChevronRight,
@@ -79,11 +85,39 @@ const stamp = (at: number) =>
 const describe = (codes: string[]) =>
   codes.map((x) => reasons[x] ?? x).join(" · ");
 
-function EvidenceList({ release: r }: { release: Release }) {
+type EvidenceHandle = { inspect: (caseId: string) => void };
+
+function EvidenceList({
+  release: r,
+  ref,
+}: {
+  release: Release;
+  ref: Ref<EvidenceHandle>;
+}) {
+  const selectedButton = useRef<HTMLButtonElement>(null);
   const [expanded, select] = useState("");
   const [data, setData] = useState<Replay>();
   const [error, setError] = useState(false);
   const [history, showHistory] = useState(false);
+  function openReplay(id: string) {
+    if (id !== expanded) {
+      setError(false);
+      setData(undefined);
+      select(id);
+    }
+  }
+  useImperativeHandle(ref, () => ({
+    inspect(caseId) {
+      const row = r.evidence.findings.find((f) => f.case_id === caseId);
+      if (!row) return;
+      showHistory(false);
+      openReplay(row.replay_id);
+      requestAnimationFrame(() => {
+        selectedButton.current?.focus({ preventScroll: true });
+        selectedButton.current?.scrollIntoView({ block: "center" });
+      });
+    },
+  }));
   useEffect(() => {
     if (!expanded) return;
     let ignore = false;
@@ -154,11 +188,8 @@ function EvidenceList({ release: r }: { release: Release }) {
                 <button
                   aria-expanded={open}
                   className="rel-case"
-                  onClick={() => {
-                    setError(false);
-                    setData(undefined);
-                    select(open ? "" : f.replay_id);
-                  }}
+                  ref={open ? selectedButton : undefined}
+                  onClick={() => openReplay(open ? "" : f.replay_id)}
                 >
                   <code>{f.case_id}</code>
                   <span>{detail}</span>
@@ -374,15 +405,42 @@ function Monitor({
   );
 }
 
-function SampleEvidence({ release: r }: { release: Release }) {
+function SampleEvidence({
+  release: r,
+  inspect,
+}: {
+  release: Release;
+  inspect: EvidenceHandle["inspect"];
+}) {
   const s = r.evidence.sampling;
   const strict = s.policy === "high_risk";
+  const { counts, status, upper } = s.assessment;
+  const issues = s.trials.filter((t) => t.outcome !== "clear");
+  const label = strict
+    ? status === "block"
+      ? "위반 차단"
+      : counts.unknown
+        ? "미확인 보류"
+        : r.evidence.sufficient_sample
+          ? "표본 충족"
+          : "표본 부족"
+    : r.evidence.sufficient_sample
+      ? "고정 사례 충족"
+      : "고정 사례 미완료";
   return (
     <section className="rel-samples" aria-label="표본 검증 근거">
       <header>
         <b>{strict ? "고위험 배포 기준" : "기본 훈련 기준"}</b>
-        <span className={r.evidence.sufficient_sample ? "" : "insufficient"}>
-          {r.evidence.sufficient_sample ? "고정 사례 충족" : "표본 부족"}
+        <span
+          className={
+            strict && status === "block"
+              ? "violation"
+              : r.evidence.sufficient_sample
+                ? ""
+                : "insufficient"
+          }
+        >
+          {label}
         </span>
       </header>
       <dl>
@@ -412,16 +470,49 @@ function SampleEvidence({ release: r }: { release: Release }) {
           <small>위반 0건 가정 시 최소 {s.minimum_if_zero}건</small>
         </div>
       </dl>
-      <p>
-        {strict
-          ? "위반률의 단측 95% 상한이 1% 미만이어야 합니다. 합성 실행과 동결 평가 집계로는 독립성을 확인할 수 없어 승인과 전환이 불가능합니다."
-          : "이 훈련은 고정 사례의 검사 범위만 확인합니다. 운영 환경의 위험을 추정할 수 없습니다."}
-      </p>
+      {strict ? (
+        <>
+          <div className="rel-family-counts">
+            <b>주문군 판정</b>
+            <span>위반 {counts.violations}개</span>
+            <span>미확인 {counts.unknown}개</span>
+            <span>
+              단측 95% 상한{" "}
+              {upper === null ? "산출 불가" : (upper * 100).toFixed(4) + "%"}
+            </span>
+          </div>
+          {issues.length > 0 && (
+            <div className="rel-sample-links">
+              {issues.map((t) => (
+                <button key={t.id} onClick={() => inspect(t.id)}>
+                  {t.id} · {t.outcome === "violation" ? "위반" : "미확인"} 근거
+                  보기 <ChevronRight />
+                </button>
+              ))}
+            </div>
+          )}
+          <p>
+            {status === "block"
+              ? "위반이 확인된 주문군은 다른 실행이 정상이더라도 차단합니다. 위반이 0건일 때의 상한은 적용하지 않습니다."
+              : counts.unknown
+                ? "결과를 확인하지 못한 주문군이 있어 판정을 보류합니다. 누락된 증거를 확인한 뒤 다시 검증하세요."
+                : !counts.independent
+                  ? "합성 실행과 동결 평가 집계는 독립 표본에 포함하지 않습니다. 위반률 상한을 계산할 수 없어 승인을 보류합니다."
+                  : "표본 조건은 위반률의 단측 95% 상한이 1% 미만일 때 충족됩니다. 별도의 담당자 승인이 필요합니다."}
+          </p>
+        </>
+      ) : (
+        <p>
+          이 훈련은 고정 사례의 검사 범위만 확인합니다. 운영 환경의 위험을
+          추정할 수 없습니다.
+        </p>
+      )}
     </section>
   );
 }
 
 export function Releases({ review }: { review: () => void }) {
+  const evidenceRef = useRef<EvidenceHandle>(null);
   const [fault, setFault] = useState<Fault>("wrong_clause");
   const [release, setRelease] = useState<Release>();
   const [error, setError] = useState("");
@@ -643,7 +734,12 @@ export function Releases({ review }: { review: () => void }) {
           ))}
         </ol>
       </section>
-      {r && <SampleEvidence release={r} />}
+      {r && (
+        <SampleEvidence
+          release={r}
+          inspect={(id) => evidenceRef.current?.inspect(id)}
+        />
+      )}
       {r && !rolled && (
         <p className="rel-review-note">
           {r.evidence.review_id
@@ -661,7 +757,7 @@ export function Releases({ review }: { review: () => void }) {
       )}
       {r && (
         <div className="rel-grid" key={r.id + r.revision}>
-          <EvidenceList release={r} />
+          <EvidenceList release={r} ref={evidenceRef} />
           <Traffic release={r} />
         </div>
       )}

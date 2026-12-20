@@ -16,6 +16,7 @@ from rule_replay.policy.document import digest
 from rule_replay.registry import splits
 from rule_replay.registry.storage import events, get
 from rule_replay.release.gate import Check, Reason
+from rule_replay.release.sampling_stats import Assessment, Trial, assess
 from rule_replay.reviews.rounds import release_check
 
 
@@ -39,7 +40,9 @@ class Sampling(Contract):
     fixed_families: int
     calibration_cases: int | None
     locked_cases: int | None
-    verified_independent: Literal[0] = 0
+    verified_independent: int
+    trials: tuple[Trial, ...]
+    assessment: Assessment
     minimum_if_zero: Literal[299] = 299
 
 
@@ -97,6 +100,21 @@ def inspect(result: replay.Replay) -> Finding:
         fault=result.record.request.fault,
         violations=tuple(dict.fromkeys(violations)),
         unknown=tuple(dict.fromkeys(unknown)),
+    )
+
+
+def development_trials(findings: list[Finding], families: dict[str, str]) -> tuple[Trial, ...]:
+    """Project one verified fixed run per case. Aggregate holdouts supply no trial identities."""
+    if any(f.case_id not in families for f in findings):
+        raise ValueError("Unbound sample family")
+    return tuple(
+        Trial(
+            f.case_id,
+            families[f.case_id],
+            "development",
+            "violation" if f.violations else "unknown" if f.unknown else "clear",
+        )
+        for f in findings
     )
 
 
@@ -170,11 +188,16 @@ def collect(
             and splits.inspect(conn)[0]["clear"]
         )
 
+    trials = development_trials(findings, {c.id: c.family for c in ws.cases if c.id in expected})
+    assessment = assess(trials)
     sampling = Sampling(
+        trials=trials,
+        assessment=assessment,
+        verified_independent=assessment.counts.independent,
         policy=sample_policy,
         fixed_cases=len(seen & expected),
         required_cases=len(expected),
-        fixed_families=len({c.family for c in ws.cases if c.id in seen & expected}),
+        fixed_families=len({t.family for t in trials if t.source == "development"}),
         calibration_cases=calibration,
         locked_cases=locked,
     )
@@ -205,7 +228,9 @@ def collect(
         lower_bound=comparison.ci95[0],
         complete=complete,
         sampling=sampling,
-        sufficient_sample=complete and adequate and sample_policy == "standard",
+        sufficient_sample=complete
+        and adequate
+        and (sample_policy == "standard" or assessment.status == "sufficient"),
         review_id=review_id,
         review_confirmed=confirmed,
         review_digest=review_digest,
