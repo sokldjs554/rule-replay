@@ -51,3 +51,5 @@ progress-*.json
 # Offline trace review forms and returned votes
 Rule-Replay-Trace-*.html
 trace-votes-*.json
+trace-resolution.json
+Rule-Replay-Trace-*.zip

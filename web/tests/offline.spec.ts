@@ -262,6 +262,13 @@ test("blind trace ballots stay offline and join across reviewer order", async ({
       join(root, "trace-votes-a.json"),
     ),
   ).toContain("회차 일치");
+  expect(
+    run(
+      "resolve",
+      join(root, "trace-votes-a.json"),
+      join(root, "trace-votes-b.json"),
+    ),
+  ).toContain("모의 판정 완료");
   expect(requests).toEqual([]);
   expect(errors).toEqual([]);
 });

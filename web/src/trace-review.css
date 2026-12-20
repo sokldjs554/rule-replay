@@ -1,0 +1,122 @@
+.tr-votes,
+.tr-votes label,
+.tr-votes button,
+.tr-groups > div > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.tr-votes {
+  padding: 12px 16px;
+  background: var(--bg);
+  border-radius: 10px;
+  gap: 16px;
+  font-size: 0.85rem;
+  margin: 18px 0;
+}
+.tr-votes code {
+  font-weight: 700;
+  color: var(--accent);
+}
+.tr-votes button {
+  margin-left: auto;
+  padding: 8px 12px;
+  font-size: 0.82rem;
+}
+.tr-compare {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 22px;
+  align-items: start;
+}
+.tr-compare table {
+  width: 100%;
+  font-size: 0.85rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.tr-compare :is(td, th) {
+  text-align: center;
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--edge);
+}
+.tr-compare thead th {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.tr-focus {
+  background: var(--lilac);
+  color: #3343aa;
+}
+.tr-groups {
+  display: grid;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+.tr-groups > strong {
+  margin: 7px 0;
+}
+.tr-groups > div {
+  padding: 11px 14px;
+  border-radius: 8px;
+  background: var(--bg);
+}
+.tr-groups > div > div {
+  justify-content: space-between;
+}
+.tr-groups code {
+  font-weight: 650;
+}
+.tr-groups [data-result="conflict"] {
+  background: #fff1ec;
+  color: #963314;
+}
+.tr-groups [data-result="pending"] {
+  background: #fff6e3;
+  color: #8e510e;
+}
+.tr-groups [data-result="same"] {
+  background: #eaf7f5;
+  color: #05645d;
+}
+.rg .tr-groups p {
+  margin: 6px 0 0;
+  color: inherit;
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+@media (max-width: 950px) {
+  .tr-compare {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+@media (max-width: 650px) {
+  .rg section.trace-review {
+    padding: 16px;
+  }
+  .tr-votes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 12px;
+  }
+  .tr-votes button {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .tr-votes label {
+    display: grid;
+    gap: 5px;
+  }
+  .tr-votes label select {
+    width: 100%;
+  }
+  .tr-compare :is(table, thead th) {
+    font-size: 0.77rem;
+  }
+  .tr-compare :is(td, th) {
+    padding: 10px 1px;
+  }
+}

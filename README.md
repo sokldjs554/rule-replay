@@ -410,6 +410,10 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 [데스크톱](docs/trace-review-desktop.png) · [모바일](docs/trace-review-mobile.png) · [양식 생성과 응답 확인](docs/holdout.md#실행-이력-비교표) · [실습 33](labs/33_review/)
 
+**버전 관리 → 검토 의견 대조**에서 A와 C에 대한 두 검토자의 의견을 바꿀 수 있다. A와 B, B와 C가 같은 사례라는 기존 합의가 있을 때 A와 C가 다르다고 두 사람이 판단하면 세 건에 모순이 표시된다. 의견이 갈리면 세 건을 함께 보류한다.
+
+[검토 묶음 화면](docs/review-blocks-desktop.png) · [모바일](docs/review-blocks-mobile.png)
+
 ### Python SDK
 
 API를 실행한 상태에서 별도 터미널로 저장소 루트에서 실행한다. SDK는 표준 라이브러리만 사용하는 독립 패키지다.
@@ -507,6 +511,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | GET /healthz | DB와 시드 일관성 검사. 실패 시 503 |
 | GET /v1/workspace | 기본 정책, 사례 및 독립 정답표, 변경 근거와 후보 관계 |
 | POST /v1/policy-diffs | before, after 두 정책을 받아 전체 연결, 빠른 검증 대상과 검색 경로별 근거를 계산한다. 저장이나 정답표 조회 없이 응답한다. 잘못된 입력 형식은 422 |
+| GET /v1/experiments/trace-review | 가상 사례 9건의 쌍별 판정과 검토 묶음을 반환한다. A와 C에 관한 두 의견 `a`, `b`는 각각 `same`, `different`(기본값), `unsure` 중 하나다. |
 | GET /v1/experiments/trace-overlap | 공개 이력 6건과 분할 간 정확 일치 그룹, 유사도 기준 이상의 쌍을 반환한다. `threshold`는 1~100 사이 정수이며 기본값은 90이다. |
 | GET /v1/experiments/consent | 목적별 동의 이력, 사용 위반 사건 번호(violations), 삭제 후 8개 경로의 관측, 삭제 판정(erasure)과 검증 해시를 반환한다. |
 | GET /v1/experiments/travel | 합성 예약 1건을 7가지 조건으로 격리 실행하고 알림과 원장, 상태 차이, 수신 집계(receipts), 최종 판정(status), 검증 해시를 반환한다. |
