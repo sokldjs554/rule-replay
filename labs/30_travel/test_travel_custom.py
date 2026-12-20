@@ -1,11 +1,28 @@
-"""아래 두 테스트의 본문을 직접 작성한다. 제공 테스트와 다른 입력을 사용한다."""
+from travel_review import Receipts, classify_trip, fold_notices
+
+from rule_replay.compare.state import StateDiff
+from rule_replay.compare.travel import Notice
 
 
 def test_delivery_order_and_repeated_old_notice():
-    """오래된 호텔 알림이 세 번 들어온다. 순서를 뒤집어도 두 확인과 집계가 같은지 검증한다."""
-    raise NotImplementedError("실습 30 · 직접 작성할 테스트 1")
+    old = Notice(event_id="stay-7", resource="hotel", revision=1, state="booked")
+    cancel = Notice(event_id="cancel-7", resource="hotel", revision=2, state="cancelled")
+    ticket = Notice(event_id="ticket-7", resource="flight", revision=1, state="issued")
+    rows = (old, cancel, old, ticket, old)
+
+    expected = Receipts(flight_confirmed=True, hotel_confirmed=True, duplicates=2, stale=1)
+    assert fold_notices(rows) == expected
+    assert fold_notices(rows[::-1]) == expected
 
 
 def test_ledger_beats_matching_confirmations():
-    """동일한 확인 알림 두 개를 고정하고 정상 원장과 호텔 재예약 원장의 판정을 비교한다."""
-    raise NotImplementedError("실습 30 · 직접 작성할 테스트 2")
+    receipts = fold_notices(
+        (
+            Notice(event_id="ticket-8", resource="flight", revision=1, state="issued"),
+            Notice(event_id="cancel-8", resource="hotel", revision=2, state="cancelled"),
+        )
+    )
+    rebooked = StateDiff(extra_effects=("book",), changed_fields=("hotel",))
+
+    assert classify_trip(StateDiff(), receipts) == "resolved"
+    assert classify_trip(rebooked, receipts) == "violation"
