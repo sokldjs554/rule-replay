@@ -9,6 +9,7 @@ import {
   GitBranch,
 } from "lucide-react";
 import { request } from "./api";
+import { TraceOverlap } from "./trace-overlap";
 import { SplitCheck } from "./split-check";
 import { ApiTiming } from "./api-timing";
 import { LoadPanel } from "./load-panel";
@@ -493,6 +494,7 @@ export function Registry({ cases }: { cases: string[] }) {
           </section>
         </div>
         <SplitCheck />
+        <TraceOverlap />
         <section className="rg-run">
           <h2>
             <Play />

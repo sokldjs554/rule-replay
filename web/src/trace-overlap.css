@@ -1,0 +1,104 @@
+.overlap-controls,
+.overlap-controls > div,
+.overlap-controls label,
+.overlap-match,
+.overlap-key,
+.overlap ol {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.overlap-controls {
+  justify-content: space-between;
+  margin: 16px 0;
+}
+.overlap-controls svg {
+  width: 16px;
+  height: 16px;
+}
+.overlap-controls button {
+  font-size: 0.85rem;
+  padding: 8px 12px;
+}
+.overlap-controls button[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+.overlap-controls label {
+  font-size: 0.84rem;
+  cursor: pointer;
+  min-height: 38px;
+}
+.overlap-controls input {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+}
+.overlap article {
+  display: grid;
+  grid-template-columns: 145px 1fr;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--edge);
+}
+.overlap-key code {
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.overlap-key small {
+  font-size: 0.77rem;
+}
+.overlap ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  font-size: 0.8rem;
+}
+.overlap li {
+  border-radius: 6px;
+  padding: 6px 8px;
+  background: var(--bg);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.overlap li.notice,
+.overlap li.read {
+  background: var(--lilac);
+  color: #3444b4;
+}
+.overlap li.withdraw,
+.overlap li.delete {
+  color: #994b11;
+  background: #fff3dc;
+}
+.overlap-match {
+  background: #fff2ed;
+  color: #98391a;
+  gap: 14px;
+  border-radius: 8px;
+  margin-top: 5px;
+  padding: 12px 14px;
+  font-size: 0.88rem;
+}
+.overlap-match code {
+  font-weight: 650;
+}
+@media (max-width: 760px) {
+  .overlap article {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rg .overlap h2 {
+    flex-wrap: wrap;
+    font-size: 1rem;
+  }
+  .rg section.overlap {
+    padding: 16px;
+  }
+  .overlap-controls button {
+    padding: 8px 11px;
+  }
+}
