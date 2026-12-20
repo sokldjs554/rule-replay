@@ -414,6 +414,12 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 [검토 묶음 화면](docs/review-blocks-desktop.png) · [모바일](docs/review-blocks-mobile.png)
 
+### 독립 정답표 검증
+
+중복 검토를 마친 입력은 원래 분할에 고정한다. 두 검토자가 예약 처리 상태, 동의 조건을 어긴 사건 번호, 삭제 결과를 각각 판단한다. 중간 저장과 이어쓰기를 지원한다. 실제 정답표와 분할 정보는 로컬에서만 관리한다.
+
+[실습 34](labs/34_key/) · [예약 화면](docs/key-trip-mobile.png) · [동의 화면](docs/key-consent-desktop.png) · [운영 절차](docs/holdout.md#실습-34-분할-고정과-독립-정답표)
+
 ### Python SDK
 
 API를 실행한 상태에서 별도 터미널로 저장소 루트에서 실행한다. SDK는 표준 라이브러리만 사용하는 독립 패키지다.

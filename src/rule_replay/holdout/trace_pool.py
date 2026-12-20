@@ -196,14 +196,21 @@ class ReviewQueue(Contract):
     release_evidence: Literal[False] = False
 
 
-def audit(folder: Path) -> ReviewQueue:
-    draft = check(folder)
+def expected_queue(draft: Draft) -> ReviewQueue:
     rows = development(references()) + tuple(c.trace() for c in draft.candidates)
-    queue = ReviewQueue(
+    return ReviewQueue(
         draft_hash=digest(draft.model_dump(mode="json")), pairs=review_pairs(rows, 90)
     )
+
+
+def queue_bytes(queue: ReviewQueue) -> bytes:
+    return (queue.model_dump_json(indent=2) + "\n").encode()
+
+
+def audit(folder: Path) -> ReviewQueue:
+    queue = expected_queue(check(folder))
     path = folder / "overlap-90.json"
-    payload = (queue.model_dump_json(indent=2) + "\n").encode()
+    payload = queue_bytes(queue)
     try:
         with path.open("xb") as output:
             output.write(payload)

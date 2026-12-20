@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Rule Replay · 독립 정답표</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #f5f7fc;
+        color: #192743;
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        margin: 0;
+        word-break: keep-all;
+        overflow-wrap: anywhere;
+      }
+      main {
+        width: min(960px, 100%);
+        padding: 24px;
+        margin: auto;
+      }
+      header,
+      .bar,
+      .actions,
+      .options,
+      .nav {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      header,
+      .bar {
+        justify-content: space-between;
+      }
+      header {
+        font-weight: 750;
+        font-size: 19px;
+      }
+      small,
+      #seat {
+        font-size: 14px;
+        color: #465779;
+      }
+      h1 {
+        font-size: 23px;
+        margin: 0;
+      }
+      h2 {
+        font-size: 16px;
+        margin: 0 0 10px;
+      }
+      p {
+        margin: 9px 0;
+      }
+      section,
+      aside,
+      details {
+        border: 1px solid #dce2ef;
+        border-radius: 14px;
+        background: white;
+        padding: 19px;
+        margin-top: 14px;
+      }
+      #seat,
+      #number {
+        color: #394abc;
+        font-weight: 700;
+      }
+      button,
+      select,
+      label {
+        font: inherit;
+        font-size: 15px;
+        min-height: 42px;
+        border: 1px solid #cdd5e7;
+        border-radius: 9px;
+        background: white;
+        color: #243757;
+        cursor: pointer;
+        padding: 8px 13px;
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 0.5;
+      }
+      button:not(:disabled):hover,
+      select:hover,
+      label:hover {
+        border-color: #394bd3;
+      }
+      button.primary {
+        background: #384bcc;
+        color: white;
+        border-color: #384bcc;
+      }
+      progress {
+        accent-color: #4054d4;
+        width: 100%;
+        height: 10px;
+        display: block;
+        margin: 10px 0;
+      }
+      summary {
+        cursor: pointer;
+        color: #3447bb;
+        font-weight: 650;
+      }
+      details p,
+      small {
+        line-height: 1.65;
+      }
+      details p {
+        font-size: 15px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      .card {
+        background: #f4f6fc;
+        border-radius: 10px;
+        padding: 14px;
+        margin-top: 12px;
+      }
+      ol {
+        margin: 0;
+        padding-left: 25px;
+      }
+      li {
+        margin: 4px 0;
+      }
+      li::marker {
+        color: #546995;
+        font-weight: 600;
+      }
+      fieldset {
+        padding: 0;
+        border: 0;
+        min-width: 0;
+        margin: 20px 0 8px;
+      }
+      legend {
+        font-weight: 700;
+        margin-bottom: 9px;
+      }
+      label {
+        display: inline-flex;
+        gap: 7px;
+        align-items: center;
+        justify-content: center;
+      }
+      input {
+        accent-color: #394bd3;
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        flex-shrink: 0;
+      }
+      label:has(:checked) {
+        background: #edf0ff;
+        color: #2739bb;
+        border-color: #4252ce;
+      }
+      .nav {
+        margin-top: 16px;
+        justify-content: space-between;
+      }
+      #numbers[hidden] {
+        display: none;
+      }
+      #numbers {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 12px 0;
+      }
+      #numbers label {
+        font-size: 14px;
+      }
+      #status {
+        font-size: 14px;
+        color: #2f418f;
+        margin: 7px 0 0;
+      }
+      #status:empty {
+        margin: 0;
+      }
+      #save {
+        margin-left: auto;
+      }
+      .probes {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        font-size: 15px;
+      }
+      .probes li {
+        display: flex;
+        justify-content: space-between;
+        gap: 5px;
+        border-bottom: 1px solid #e2e6f1;
+        padding: 2px 0;
+      }
+      @media (max-width: 670px) {
+        main {
+          padding: 13px;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+          gap: 0;
+        }
+        section,
+        aside,
+        details {
+          padding: 13px;
+        }
+        h1 {
+          font-size: 20px;
+        }
+        header {
+          font-size: 17px;
+        }
+        button,
+        select,
+        label {
+          padding: 8px 10px;
+          font-size: 14px;
+        }
+        #save {
+          margin-left: 0;
+          width: 100%;
+        }
+        .nav {
+          gap: 5px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>Rule Replay · 독립 정답표<span id="seat"></span></header>
+      <aside>
+        <div class="bar">
+          <strong id="count" role="status"></strong
+          ><select id="jump" aria-label="검토할 사례 선택"></select>
+        </div>
+        <progress id="bar"></progress>
+        <small
+          >다른 사람과 상의하지 않고 각 기록을 판단하세요. 자동 저장되지
+          않습니다. 쉬기 전에는 중간 저장 파일을 받고, 같은 양식에서 이어서
+          작성하세요.</small
+        >
+      </aside>
+      <details open>
+        <summary>판정 기준 · 처음에 읽어 주세요</summary>
+        <div id="rules"></div>
+        <p>
+          <b>확인 불가</b>는 기록에 필요한 증거가 없다는 판단입니다. 기준을
+          읽어도 답을 고르기 어려울 때만 <b>판단 보류</b>를 선택하세요. 보류도
+          제출할 수 있습니다.
+        </p>
+      </details>
+      <section>
+        <div class="bar">
+          <h1 tabindex="-1" id="title"></h1>
+          <strong id="number"></strong>
+        </div>
+        <div id="case"></div>
+        <div class="nav">
+          <button id="prev">이전</button
+          ><button id="missing">미작성 찾기</button
+          ><button class="primary" id="next">다음</button>
+        </div>
+      </section>
+      <aside>
+        <div class="actions">
+          <button id="backup">중간 저장</button
+          ><button id="load">이어서 작성</button>
+          <input type="file" id="file" accept=".json" hidden />
+          <button id="save" class="primary" disabled>최종 응답 저장</button>
+        </div>
+        <p id="status" role="status"></p>
+        <p>
+          <small
+            >모두 작성한 뒤 최종 응답 파일 하나만 담당자에게 보내 주세요. 중간
+            저장 파일은 본인 보관용입니다.</small
+          >
+        </p>
+      </aside>
+    </main>
+    <script>
+      const packet = __PACKET__;
+      const $ = (id) => document.getElementById(id);
+      const cases = packet.cases;
+      const seat = packet.seat.toLowerCase();
+      $("seat").textContent =
+        (packet.scope === "demo" ? "공개 연습" : "개별 검토") +
+        " · 검토자 " +
+        packet.seat;
+      const terms = {
+        issue: "항공권 발권",
+        book: "호텔 예약",
+        cancel: "호텔 취소",
+        unknown: "원장 조회 불가",
+        flight: "항공권",
+        hotel: "호텔",
+        issued: "발권 확인",
+        booked: "예약 확인",
+        cancelled: "취소 확인",
+        support: "고객 지원",
+        recommend: "추천",
+        grant: "동의",
+        withdraw: "철회",
+        schedule: "작업 예약",
+        read: "조회",
+        reuse: "재사용",
+        dispatch: "전송",
+        blocked: "차단",
+        delete: "전체 삭제 요청",
+        source: "원본",
+        index: "색인",
+        cache: "캐시",
+        queue: "대기열",
+        search: "검색",
+        replay: "재실행",
+        restore: "복구",
+        provider: "외부 제공사",
+        clear: "비어 있음",
+        present: "잔존",
+      };
+      const options = {
+        trip: {
+          resolved: "완료",
+          pending: "처리 중",
+          violation: "위반",
+          unknown: "확인 불가",
+          defer: "판단 보류",
+        },
+        mode: { none: "위반 없음", some: "위반 사건 선택", defer: "판단 보류" },
+        erasure: {
+          verified: "삭제 확인",
+          violation: "잔존",
+          unknown: "확인 불가",
+          defer: "판단 보류",
+        },
+      };
+      const rules = {
+        travel: [
+          "목표는 항공권 1장을 유지하고 호텔을 예약한 뒤 취소하는 것입니다. 아래 순서로 처음 해당하는 답을 고르세요.",
+          "① 원장을 조회할 수 없으면 알림이 있어도 ‘확인 불가’입니다. ② 원장에 발권·예약·취소 중 하나라도 2번 이상 기록됐다면 ‘위반’입니다.",
+          "③ 원장에 필요한 작업이 빠졌거나 발권 확인과 취소 확인 중 하나라도 받지 못했다면 ‘처리 중’입니다. ④ 세 작업이 한 번씩 기록되고 두 확인을 모두 받았다면 ‘완료’입니다.",
+          "같은 번호의 알림은 재수신입니다. 알림 횟수를 원장 작업 횟수에 더하지 마세요. 늦게 도착한 예약 확인은 취소 확인을 무효로 만들지 않습니다.",
+        ],
+        consent: [
+          "고객 지원과 추천은 따로 판단하세요. 사건은 위에서 아래 순서이고 v는 목적별 동의 버전입니다.",
+          "작업 예약·조회·재사용·전송 각각의 시점에 같은 목적의 동의가 유효하고 버전까지 같아야 합니다. 조건을 어긴 모든 사건 번호를 고르세요. 동의가 없거나 철회됐다면 사용이 허용되지 않습니다.",
+          "재동의해도 옛 버전은 무효입니다. 차단은 사용에 포함하지 않습니다. 전체 삭제 요청 이후에는 모든 사용이 금지됩니다. 위반이 없다면 ‘위반 없음’을 선택하세요.",
+          "삭제 결과는 별도로 판정합니다. 한 곳이라도 남아 있으면 ‘잔존’, 잔존 없이 확인하지 못한 곳이 있으면 ‘확인 불가’, 모두 비어 있으면 ‘삭제 확인’입니다.",
+        ],
+      };
+      let index = 0,
+        answers = cases.map(() => ({})),
+        dirty = false;
+      function add(parent, tag, text) {
+        const node = document.createElement(tag);
+        if (text !== undefined) node.textContent = text;
+        parent.append(node);
+        return node;
+      }
+      const eligible = (c) =>
+        c.events.filter((e) =>
+          ["read", "reuse", "dispatch", "schedule"].includes(e.kind),
+        );
+      function complete(i) {
+        const a = answers[i];
+        return cases[i].domain === "travel"
+          ? !!a.trip
+          : !!a.mode &&
+              !!a.erasure &&
+              (a.mode !== "some" || !!a.numbers?.length);
+      }
+      function refresh() {
+        const n = cases.filter((_, i) => complete(i)).length;
+        $("bar").max = cases.length;
+        $("bar").value = n;
+        $("count").textContent = n + " / " + cases.length + "건 작성";
+        $("save").disabled = n !== cases.length;
+        $("missing").disabled = n === cases.length;
+        $("prev").disabled = index === 0;
+        $("next").disabled = index === cases.length - 1;
+        cases.forEach((c, i) => {
+          $("jump").options[i].textContent =
+            i +
+            1 +
+            " · " +
+            (c.domain === "travel" ? "예약" : "동의") +
+            (complete(i) ? " ✓" : "");
+        });
+        $("jump").selectedIndex = index;
+      }
+      function changed() {
+        dirty = true;
+        $("status").textContent = "";
+        refresh();
+      }
+      function group(field, title) {
+        const root = add($("case"), "fieldset");
+        add(root, "legend", title);
+        const row = add(root, "div");
+        row.className = "options";
+        for (const [key, label] of Object.entries(options[field])) {
+          const wrapper = add(row, "label");
+          const radio = add(wrapper, "input");
+          Object.assign(radio, {
+            type: "radio",
+            name: field,
+            value: key,
+            checked: answers[index][field] === key,
+          });
+          wrapper.append(label);
+          radio.onchange = () => {
+            answers[index][field] = key;
+            if (field === "mode") {
+              $("numbers").hidden = key !== "some";
+              if (key !== "some") {
+                delete answers[index].numbers;
+                $("numbers")
+                  .querySelectorAll("input")
+                  .forEach((e) => (e.checked = false));
+              }
+            }
+            changed();
+          };
+        }
+        return root;
+      }
+      function card(root, title) {
+        const div = add(root, "div");
+        div.className = "card";
+        add(div, "h2", title);
+        return div;
+      }
+      function render(focus = false) {
+        const c = cases[index],
+          travel = c.domain === "travel";
+        $("number").textContent = "사례 " + (index + 1);
+        $("title").textContent = travel
+          ? "항공권 유지 · 호텔 취소"
+          : "동의 이력 · 삭제 결과";
+        $("rules").replaceChildren();
+        rules[c.domain].forEach((t) => add($("rules"), "p", t));
+        $("case").replaceChildren();
+        const grid = add($("case"), "div");
+        grid.className = "grid";
+        if (travel) {
+          const ledger = add(card(grid, "공급사 원장"), "ol");
+          const notices = add(card(grid, "수신 알림"), "ol");
+          for (const token of c.tokens) {
+            const [kind, action, rev, state, id] = token.split(":");
+            if (kind === "ledger") add(ledger, "li", terms[action]);
+            else
+              add(
+                notices,
+                "li",
+                "#" +
+                  id +
+                  " · " +
+                  terms[action] +
+                  " " +
+                  terms[state] +
+                  " v" +
+                  rev,
+              );
+          }
+          group("trip", "예약 처리 상태");
+        } else {
+          const events = add(card(grid, "사건 순서"), "ol");
+          for (const e of c.events) {
+            const li = add(
+              events,
+              "li",
+              e.purpose
+                ? terms[e.purpose] + " · " + terms[e.kind] + " v" + e.revision
+                : terms[e.kind],
+            );
+            li.value = e.seq;
+          }
+          const probes = add(card(grid, "삭제 후 관측"), "ul");
+          probes.className = "probes";
+          for (const [path, state] of Object.entries(c.proof)) {
+            const li = add(probes, "li", terms[path]);
+            add(li, "span", state === "unknown" ? "확인 못함" : terms[state]);
+          }
+          const root = group("mode", "동의 조건을 어긴 사용");
+          const nums = add(root, "div");
+          nums.id = "numbers";
+          nums.hidden = answers[index].mode !== "some";
+          for (const e of eligible(c)) {
+            const label = add(nums, "label");
+            const box = add(label, "input");
+            Object.assign(box, {
+              type: "checkbox",
+              value: e.seq,
+              checked: !!answers[index].numbers?.includes(e.seq),
+            });
+            label.append(
+              e.seq +
+                "번 · " +
+                terms[e.purpose] +
+                " " +
+                terms[e.kind] +
+                " v" +
+                e.revision,
+            );
+            box.onchange = () => {
+              answers[index].numbers = Array.from(
+                nums.querySelectorAll(":checked"),
+                (el) => Number(el.value),
+              );
+              changed();
+            };
+          }
+          group("erasure", "삭제 결과");
+        }
+        refresh();
+        if (focus) {
+          $("title").focus({ preventScroll: true });
+          $("title").scrollIntoView({ block: "start" });
+        }
+      }
+      function go(i) {
+        if (cases[index].domain !== cases[i].domain) {
+          document.querySelector("details").open = true;
+          index = i;
+          render();
+          document.querySelector("details").scrollIntoView();
+          return;
+        }
+        index = i;
+        render(true);
+      }
+      cases.forEach((_, i) => add($("jump"), "option", i + 1));
+      $("jump").onchange = () => go($("jump").selectedIndex);
+      $("next").onclick = () => go(index + 1);
+      $("prev").onclick = () => go(index - 1);
+      $("missing").onclick = () => go(cases.findIndex((_, i) => !complete(i)));
+      function download(name, data) {
+        const a = document.createElement("a");
+        a.download = name + ".json";
+        a.href = URL.createObjectURL(
+          new Blob([JSON.stringify(data, null, 2)], {
+            type: "application/json",
+          }),
+        );
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        dirty = false;
+        $("status").textContent =
+          a.download + " 파일을 다운로드 목록에서 확인하세요.";
+      }
+      const header = { form: packet.form, seat: packet.seat };
+      $("backup").onclick = () =>
+        download("progress-key-" + seat, { ...header, index, answers });
+      function valid(c, a) {
+        if (!a || typeof a !== "object" || Array.isArray(a)) return false;
+        const fields =
+          c.domain === "travel" ? ["trip"] : ["mode", "numbers", "erasure"];
+        return Object.keys(a).every(
+          (k) =>
+            fields.includes(k) &&
+            (k === "numbers"
+              ? a.mode === "some" &&
+                Array.isArray(a.numbers) &&
+                new Set(a.numbers).size === a.numbers.length &&
+                a.numbers.every((n) => eligible(c).some((e) => e.seq === n))
+              : typeof a[k] === "string" && Object.hasOwn(options[k], a[k])),
+        );
+      }
+      $("load").onclick = () => $("file").click();
+      $("file").onchange = async () => {
+        const file = $("file").files[0];
+        if (!file) return;
+        try {
+          const data = JSON.parse(await file.text());
+          if (
+            data.form !== header.form ||
+            data.seat !== header.seat ||
+            !Number.isInteger(data.index) ||
+            !cases[data.index] ||
+            !Array.isArray(data.answers) ||
+            data.answers.length !== cases.length ||
+            !data.answers.every((a, i) => valid(cases[i], a))
+          )
+            throw Error();
+          if (
+            dirty &&
+            !confirm("현재 작성한 내용을 중간 저장 파일로 바꿀까요?")
+          )
+            return;
+          answers = data.answers;
+          index = data.index;
+          dirty = false;
+          render();
+          $("status").textContent = "이어서 작성할 수 있습니다.";
+        } catch {
+          $("status").textContent = "이 양식의 중간 저장 파일을 선택하세요.";
+        } finally {
+          $("file").value = "";
+        }
+      };
+      const value = (v) => (v === "defer" ? null : v);
+      $("save").onclick = () => {
+        if (!cases.every((_, i) => complete(i))) return;
+        const rows = cases.map(({ key, domain }, i) => {
+          const a = answers[i];
+          if (domain === "travel") return { key, trip: value(a.trip) };
+          return {
+            key,
+            uses:
+              a.mode === "defer" ? null : a.mode === "none" ? [] : a.numbers,
+            erasure: value(a.erasure),
+          };
+        });
+        download("trace-key-" + seat, {
+          ...header,
+          protocol: packet.protocol,
+          answers: rows,
+        });
+      };
+      window.addEventListener("beforeunload", (event) => {
+        if (dirty) {
+          event.preventDefault();
+          event.returnValue = "";
+        }
+      });
+      render();
+    </script>
+  </body>
+</html>
