@@ -5,19 +5,24 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from typing import NamedTuple
 
 from rule_replay.holdout import trace_key
 from rule_replay.holdout.answer_key import audit_labels, build_key
-from rule_replay.holdout.trace_key import Batch, Ruling, Votes
+from rule_replay.holdout.trace_key import Batch, Issue, Ruling, Votes
 from rule_replay.policy.document import digest
 
 TEMPLATE = "trace-key-review.json"
 FINAL = "trace-key-final.json"
 
 
+def _encoded(data: dict) -> bytes:
+    return (json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode()
+
+
 def _save(path: Path, data: dict) -> None:
     """Publish complete bytes without replacing an existing review or answer key."""
-    raw = (json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode()
+    raw = _encoded(data)
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     with NamedTemporaryFile(dir=path.parent) as file:
         file.write(raw)
@@ -77,15 +82,14 @@ def _parse(path: Path, packet: dict, index: dict) -> tuple[Ruling, ...]:
         raise ValueError("조정표 회차나 근거 자료가 다릅니다.") from None
 
 
-def run(
-    files: tuple[Path, Path],
-    output: Path,
-    *,
-    draft: Path | None = None,
-    resolve: bool = False,
-    rulings: Path | None = None,
-) -> dict:
-    batch = trace_key.load(draft)
+class _Assessment(NamedTuple):
+    rows: tuple[Votes, ...]
+    packet: dict
+    index: dict[str, Issue]
+    summary: dict
+
+
+def _assessment(batch: Batch, files: tuple[Path, Path]) -> _Assessment:
     rows = trace_key.read(batch, files)
     packet, index = _packet(batch, rows)
     summary = dict(
@@ -96,24 +100,50 @@ def run(
         disagreed=sum(i.reason == "disagree" for i in index.values()),
         release_evidence=False,
     )
+    return _Assessment(rows, packet, index, summary)
+
+
+def _final(batch: Batch, assessment: _Assessment, rulings: Path | None) -> dict:
+    rows, packet, index, summary = assessment
+    decisions = _parse(rulings, packet, index) if rulings is not None else ()
+    cells = build_key(rows, decisions)
+    return {
+        "protocol": "trace-key-final-v1",
+        **summary,
+        "split": batch.source,
+        "source": packet["source"],
+        "rulings": [asdict(r) for r in decisions],
+        "cells": [asdict(c) for c in cells],
+    }
+
+
+def verified(
+    batch: Batch, files: tuple[Path, Path], output: Path, rulings: Path | None = None
+) -> dict:
+    """Reconstruct the final key from the ballots without publishing or repairing anything."""
+    result = _final(batch, _assessment(batch, files), rulings)
+    if (output / FINAL).read_bytes() != _encoded(result):
+        raise ValueError("확정한 정답표와 응답으로 재구성한 결과가 다릅니다.")
+    return result
+
+
+def run(
+    files: tuple[Path, Path],
+    output: Path,
+    *,
+    draft: Path | None = None,
+    resolve: bool = False,
+    rulings: Path | None = None,
+) -> dict:
+    batch = trace_key.load(draft)
+    assessment = _assessment(batch, files)
+    _, packet, _, summary = assessment
     if not resolve:
         if rulings is not None:
             raise ValueError("조정표는 확정할 때만 사용합니다.")
         _save(output / TEMPLATE, packet)
     else:
-        decisions = _parse(rulings, packet, index) if rulings is not None else ()
-        cells = build_key(rows, decisions)
-        _save(
-            output / FINAL,
-            {
-                "protocol": "trace-key-final-v1",
-                **summary,
-                "split": batch.source,
-                "source": packet["source"],
-                "rulings": [asdict(r) for r in decisions],
-                "cells": [asdict(c) for c in cells],
-            },
-        )
+        _save(output / FINAL, _final(batch, assessment, rulings))
     return summary
 
 
