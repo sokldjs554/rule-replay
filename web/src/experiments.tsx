@@ -14,7 +14,7 @@ import {
   type ExperimentReport,
   type Metrics,
 } from "./api";
-import { FamilyComparison, labels } from "./inference";
+import { FamilyComparison, labels, pValue } from "./inference";
 import { ModelLatency } from "./latency";
 import { MarginPanel } from "./margins";
 import { QuotePreview } from "./quote";
@@ -218,10 +218,8 @@ function ExperimentTable({ report: r }: { report: ExperimentReport }) {
           <span>
             양측 정확 McNemar 검정{" "}
             <b>
-              p ={" "}
-              {paired.p_exact?.toLocaleString("ko-KR", {
-                maximumSignificantDigits: 4,
-              }) ?? "계산 불가"}
+              보정 전 p = {pValue(paired.p_exact)} · Holm 보정 p ={" "}
+              {pValue(r.inference.adjusted[pair].p_adjusted)}
             </b>
           </span>
         </div>
@@ -248,7 +246,7 @@ function ExperimentTable({ report: r }: { report: ExperimentReport }) {
           {paired.improved + paired.regressed > 0
             ? `판정이 달라진 ${paired.improved + paired.regressed}개 주문군으로 검정했습니다.`
             : "통과 여부가 달라진 주문군이 없습니다."}{" "}
-          각 비교의 p값은 다중 비교 보정 전입니다.
+          네 비교 전체에 Holm 보정을 적용했습니다.
         </small>
       </section>
       <FamilyComparison

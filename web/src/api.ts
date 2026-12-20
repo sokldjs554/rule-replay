@@ -292,7 +292,24 @@ export type PairedLatency = {
   p99_delta_us: number | null;
 };
 export type ExperimentReport = {
+  zero_event_example: {
+    scope: "hypothetical";
+    violations: 0;
+    confidence: number;
+    limit: number;
+    release_evidence: false;
+    bounds: {
+      n: number;
+      upper: number | null;
+      below_one_percent: boolean | null;
+    }[];
+  };
   inference: {
+    adjustment: "holm";
+    adjusted: Record<
+      Pair,
+      { key: Pair; p_adjusted: number | null; reject: boolean | null }
+    >;
     pairs: Record<Pair, [ArmCode, ArmCode]>;
     families: {
       family: string;

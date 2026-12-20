@@ -1,8 +1,8 @@
-"""기본 실행은 기존 측정 기록만 읽는다. --score는 직접 작성한 두 함수를 실행한다."""
+"""--score를 지정하면 API와 동일한 Holm 보정 결과와 가정별 상한을 표시한다."""
 
 import argparse
 
-from inference_stats import Hypothesis, holm, zero_event_bound
+from inference_stats import Hypothesis
 
 from rule_replay.experiments.report import Report, recorded_report
 
@@ -25,11 +25,11 @@ def main() -> None:
         print(f"{row.key} 개선 {result.improved} 회귀 {result.regressed} 보정 전 p={row.p_exact}")
     if args.score:
         print(f"Holm 보정 · 유의수준 {plan.alpha}")
-        for adjusted in holm(rows, plan.alpha):
+        for adjusted in plan.adjusted.values():
             print(adjusted)
         print("별도 가정 · 독립 표본에서 위반 0건 · 운영 측정값 아님")
-        for n in (0, 100, 298, 299):
-            print(zero_event_bound(n))
+        for bound in report.zero_event_example.bounds:
+            print(bound)
 
 
 if __name__ == "__main__":

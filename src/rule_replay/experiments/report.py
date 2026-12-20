@@ -7,6 +7,13 @@ from pydantic import Field, StrictBool, StrictInt
 
 from rule_replay.experiments.ablation import Arm, Comparison, Run, compare
 from rule_replay.experiments.benchmark import CONFIGS, DATA, MODELS, PAIRS, REPEATS, inputs
+from rule_replay.experiments.inference_stats import (
+    Adjusted,
+    Hypothesis,
+    SafetyBound,
+    holm,
+    zero_event_bound,
+)
 from rule_replay.experiments.latency import Latency, Timing, compare_latency
 from rule_replay.experiments.paired import Pair, PairedResult, compare_pairs
 from rule_replay.models import Contract, Key
@@ -90,7 +97,20 @@ class FamilyEvidence(Contract):
         return self.hits[arm] == self.attempts_per_arm
 
 
+class ZeroEventExample(Contract):
+    """Hypothetical independent trials, never derived from the retrieval experiment."""
+
+    scope: Literal["hypothetical"] = "hypothetical"
+    violations: Literal[0] = 0
+    confidence: float = 0.95
+    limit: float = 0.01
+    release_evidence: Literal[False] = False
+    bounds: tuple[SafetyBound, ...]
+
+
 class Inference(Contract):
+    adjustment: Literal["holm"]
+    adjusted: dict[str, Adjusted]
     pairs: dict[str, tuple[Code, Code]]
     families: tuple[FamilyEvidence, ...]
     protocol_digest: str
@@ -100,14 +120,19 @@ class Inference(Contract):
     release_evidence: Literal[False] = False
 
 
-def _inference(source: str, cases: dict[str, Case], arms: dict[str, Arm]) -> Inference:
+def _inference(
+    source: str, cases: dict[str, Case], arms: dict[str, Arm]
+) -> tuple[Inference, dict[str, PairedResult]]:
     """Group the validated full grid once, before selecting a contrast or filtering the UI."""
     members: dict[str, list[str]] = {}
     for case in sorted(cases.values(), key=lambda c: c.id):
         members.setdefault(case.family, []).append(case.id)
     pairs = {a + b: (a, b) for a, b in PAIRS}
     # Bind the analysis definition to the input snapshot, independently of observed outcomes.
-    settings = dict(test="mcnemar-two-sided-exact", rule="all-correct", alpha=0.05)
+    alpha = 0.05
+    settings = dict(
+        test="mcnemar-two-sided-exact", rule="all-correct", alpha=alpha, adjustment="holm"
+    )
     protocol = dict(
         source=source,
         pairs=PAIRS,
@@ -119,20 +144,29 @@ def _inference(source: str, cases: dict[str, Case], arms: dict[str, Arm]) -> Inf
     for code, arm in arms.items():
         for run in arm.runs:
             hits[run.family][code] += int(run.success)
-    return Inference(
+    families = tuple(
+        FamilyEvidence(
+            family=f, case_ids=tuple(ids), attempts_per_arm=len(ids) * REPEATS, hits=hits[f]
+        )
+        for f, ids in sorted(members.items())
+    )
+    paired = {
+        key: compare_pairs(tuple(Pair(f.family, f.passed(a), f.passed(b)) for f in families))
+        for key, (a, b) in pairs.items()
+    }
+    hypotheses = tuple(Hypothesis(key, paired[key].p_exact) for key in pairs)
+    inference = Inference(
         pairs=pairs,
-        families=tuple(
-            FamilyEvidence(
-                family=f, case_ids=tuple(ids), attempts_per_arm=len(ids) * REPEATS, hits=hits[f]
-            )
-            for f, ids in sorted(members.items())
-        ),
+        families=families,
         protocol_digest=digest(protocol),
+        adjusted={item.key: item for item in holm(hypotheses, alpha)},
         **settings,
     )
+    return inference, paired
 
 
 class Report(Contract):
+    zero_event_example: ZeroEventExample
     inference: Inference
     capture: Capture
     configs: dict[Code, dict[str, str]]
@@ -186,18 +220,15 @@ def score_capture(raw: dict) -> Report:
         raise ValueError("Missing observations")
     arms = {k: Arm(mode="live", **config, runs=tuple(rows[k])) for k, config in CONFIGS.items()}
     draws, seed = 2000, 42
-    inference = _inference(source, cases, arms)
+    inference, paired = _inference(source, cases, arms)
     results = {
         key: compare(arms[a], arms[b], draws=draws, seed=seed)
         for key, (a, b) in inference.pairs.items()
     }
-    paired = {
-        key: compare_pairs(
-            tuple(Pair(f.family, f.passed(a), f.passed(b)) for f in inference.families)
-        )
-        for key, (a, b) in inference.pairs.items()
-    }
     return Report(
+        zero_event_example=ZeroEventExample(
+            bounds=tuple(zero_event_bound(n) for n in (0, 100, 298, 299, 500))
+        ),
         inference=inference,
         capture=capture,
         configs=CONFIGS,
