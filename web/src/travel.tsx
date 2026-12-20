@@ -1,14 +1,7 @@
-import { useEffect, useState } from "react";
-import {
-  ArrowRight,
-  ClipboardCheck,
-  Database,
-  Download,
-  Plane,
-  ShoppingBag,
-} from "lucide-react";
-import { request, type StateDiff } from "./api";
-import "./travel.css";
+import { useState } from "react";
+import { ArrowRight, ClipboardCheck, Database, Download } from "lucide-react";
+import type { StateDiff } from "./api";
+import { download, Experiment } from "./evidence";
 
 const kinds = {
   intent: "고객 요청",
@@ -69,74 +62,12 @@ type Report = {
   digest: string;
 };
 
-export function DomainSwitch({
-  travel,
-  change,
-}: {
-  travel: boolean;
-  change: (v: boolean) => void;
-}) {
-  return (
-    <div role="group" aria-label="실행 업무" className="travel-switch">
-      <button aria-pressed={!travel} onClick={() => change(false)}>
-        <ShoppingBag />
-        상품 반품
-      </button>
-      <button aria-pressed={travel} onClick={() => change(true)}>
-        <Plane />
-        항공·호텔 예약
-      </button>
-    </div>
-  );
-}
-
 export function TravelPanel() {
-  const [report, setReport] = useState<Report>();
-  const [error, fail] = useState(false);
-  const [attempt, retry] = useState(0);
-  useEffect(() => {
-    let active = true;
-    request<Report>("/v1/experiments/travel")
-      .then((data) => {
-        if (active) setReport(data);
-      })
-      .catch(() => {
-        if (active) fail(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, [attempt]);
-  if (error)
-    return (
-      <div role="alert">
-        예약 기록을 불러오지 못했습니다.
-        <button
-          onClick={() => {
-            fail(false);
-            retry(attempt + 1);
-          }}
-        >
-          다시 시도
-        </button>
-      </div>
-    );
-  return report ? (
-    <TravelReport report={report} />
-  ) : (
-    <p role="status">공급사 모의 원장을 확인하고 있습니다…</p>
+  return (
+    <Experiment<Report> name="travel" label="예약">
+      {(report) => <TravelReport report={report} />}
+    </Experiment>
   );
-}
-
-function download(report: Report) {
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }),
-  );
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "rule-replay-travel.json";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function TravelReport({ report }: { report: Report }) {
@@ -146,7 +77,7 @@ function TravelReport({ report }: { report: Report }) {
     <section className="travel" aria-label="예약 실행 분석">
       <div className="travel-title">
         <h2>호텔만 취소한 뒤에도 항공권이 유지됐을까?</h2>
-        <button onClick={() => download(report)}>
+        <button onClick={() => download("travel", report)}>
           <Download />
           기록 저장
         </button>
