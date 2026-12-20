@@ -19,6 +19,7 @@ import {
   type Fault,
   type Release,
   type ReleaseAction,
+  type SamplePolicy,
   type Replay,
 } from "./api";
 import { RepeatPreview } from "./repeats";
@@ -373,12 +374,60 @@ function Monitor({
   );
 }
 
+function SampleEvidence({ release: r }: { release: Release }) {
+  const s = r.evidence.sampling;
+  const strict = s.policy === "high_risk";
+  return (
+    <section className="rel-samples" aria-label="표본 검증 근거">
+      <header>
+        <b>{strict ? "고위험 배포 기준" : "기본 훈련 기준"}</b>
+        <span className={r.evidence.sufficient_sample ? "" : "insufficient"}>
+          {r.evidence.sufficient_sample ? "고정 사례 충족" : "표본 부족"}
+        </span>
+      </header>
+      <dl>
+        <div>
+          <dt>고정 반품 사례</dt>
+          <dd>
+            {s.fixed_cases} / {s.required_cases}건
+          </dd>
+          <small>합성 주문군 {s.fixed_families}개</small>
+        </div>
+        <div>
+          <dt>동결 평가</dt>
+          <dd>
+            {s.calibration_cases === null
+              ? "미연결"
+              : "보정 " + s.calibration_cases + "건"}
+          </dd>
+          <small>
+            {s.locked_cases === null
+              ? "잠금 결과 없음"
+              : "잠금 " + s.locked_cases + "건 · 집계만 보관"}
+          </small>
+        </div>
+        <div>
+          <dt>확인된 독립 표본</dt>
+          <dd>{s.verified_independent}건</dd>
+          <small>위반 0건 가정 시 최소 {s.minimum_if_zero}건</small>
+        </div>
+      </dl>
+      <p>
+        {strict
+          ? "위반률의 단측 95% 상한이 1% 미만이어야 합니다. 합성 실행과 동결 평가 집계로는 독립성을 확인할 수 없어 승인과 전환이 불가능합니다."
+          : "이 훈련은 고정 사례의 검사 범위만 확인합니다. 운영 환경의 위험을 추정할 수 없습니다."}
+      </p>
+    </section>
+  );
+}
+
 export function Releases({ review }: { review: () => void }) {
   const [fault, setFault] = useState<Fault>("wrong_clause");
   const [release, setRelease] = useState<Release>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [action, setAction] = useState<ReleaseAction>("approve");
+  const [policy, setPolicy] = useState<SamplePolicy>("standard");
   const [holdout, setHoldout] = useState("");
   const [reason, setReason] = useState("manual");
   const dialog = useRef<HTMLDialogElement>(null);
@@ -388,6 +437,7 @@ export function Releases({ review }: { review: () => void }) {
     try {
       const next = await fn();
       setRelease(next);
+      setPolicy(next.evidence.sampling.policy);
       setHoldout(next.evidence.holdout_id ?? "");
       setFault(
         next.evidence.findings.find((f) => f.fault !== "none")?.fault ?? "none",
@@ -410,6 +460,7 @@ export function Releases({ review }: { review: () => void }) {
   const active = !!r?.progress;
   const rolled = last === "rollback";
   const decision = r?.decision;
+  const policyChanged = !!r && policy !== r.evidence.sampling.policy;
   const eligible =
     r &&
     !active &&
@@ -420,7 +471,8 @@ export function Releases({ review }: { review: () => void }) {
     decision?.reasons.every((k) =>
       ["approval", "policy", "expired"].includes(k),
     );
-  const bound = (r?.evidence.holdout_id ?? "") === holdout.trim();
+  const bound =
+    !policyChanged && (r?.evidence.holdout_id ?? "") === holdout.trim();
   const canReview = eligible && r.evidence.review_confirmed && bound;
   const canPromote =
     bound &&
@@ -454,6 +506,17 @@ export function Releases({ review }: { review: () => void }) {
             ))}
           </select>
         </label>
+        <label>
+          표본 기준
+          <select
+            disabled={busy || active}
+            value={policy}
+            onChange={(e) => setPolicy(e.target.value as SamplePolicy)}
+          >
+            <option value="standard">기본 훈련</option>
+            <option value="high_risk">고위험 배포</option>
+          </select>
+        </label>
         <button
           className="primary"
           disabled={busy || active}
@@ -463,6 +526,7 @@ export function Releases({ review }: { review: () => void }) {
                 fault === "wrong_clause" ? "F72" : "R10",
                 fault,
                 holdout.trim() || undefined,
+                policy,
               ),
             )
           }
@@ -496,12 +560,18 @@ export function Releases({ review }: { review: () => void }) {
           />
         </label>
         <small>
-          변경 후 새 검증을 실행하세요. 연결하지 않으면 5% 훈련까지만
-          가능합니다.
+          기본 훈련에서 25% 이상 확대하려면 동결 평가가 필요합니다. 변경 후 새
+          검증을 실행하세요.
         </small>
       </details>
       {error && <p role="alert">{error}</p>}
       {busy && <small role="status">검증 기록을 확인하고 있습니다…</small>}
+      {policyChanged && (
+        <p role="status">
+          표본 기준이 바뀌었습니다. 아래는 이전 결과입니다. 새 검증을
+          실행하세요.
+        </p>
+      )}
       <section className="rel-hero" aria-label="배포 판정">
         <div>
           <div>
@@ -573,6 +643,7 @@ export function Releases({ review }: { review: () => void }) {
           ))}
         </ol>
       </section>
+      {r && <SampleEvidence release={r} />}
       {r && !rolled && (
         <p className="rel-review-note">
           {r.evidence.review_id

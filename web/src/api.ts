@@ -394,6 +394,7 @@ type Finding = {
   violations: string[];
   unknown: string[];
 };
+export type SamplePolicy = "standard" | "high_risk";
 export type Release = {
   progress: {
     windows: number;
@@ -422,6 +423,17 @@ export type Release = {
     bundle: string;
     commit: string | null;
     findings: Finding[];
+    sufficient_sample: boolean;
+    sampling: {
+      policy: SamplePolicy;
+      fixed_cases: number;
+      required_cases: number;
+      fixed_families: number;
+      calibration_cases: number | null;
+      locked_cases: number | null;
+      verified_independent: number;
+      minimum_if_zero: number;
+    };
     holdout_id: string | null;
     holdout_passed: boolean | null;
     review_id: string | null;
@@ -440,9 +452,11 @@ const releasePost = <T>(path: string, body: object) =>
 export const verifyRelease = (
   case_id: string,
   fault: Fault,
-  holdout_id?: string,
+  holdout_id: string | undefined,
+  sample_policy: SamplePolicy,
 ) =>
   releasePost<Release>("", {
+    sample_policy,
     case_id,
     fault,
     review_id: activeReview(),

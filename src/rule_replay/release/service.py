@@ -15,7 +15,7 @@ from rule_replay.compare.sandbox import SimulationRequest, UnsupportedSimulation
 from rule_replay.models import Contract, Key
 from rule_replay.policy.document import digest
 from rule_replay.release import gate, monitor
-from rule_replay.release.evidence import Evidence, collect
+from rule_replay.release.evidence import Evidence, SamplePolicy, collect
 
 Hash = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 Action = Literal["verify", "approve", "canary", "rollback", "observe", "advance"]
@@ -23,6 +23,7 @@ Reason = Literal["manual", "incident", "telemetry_gap"]
 
 
 class Start(SimulationRequest):
+    sample_policy: SamplePolicy = "standard"
     holdout_id: Hash | None = None
     review_id: Key | None = None
 
@@ -46,6 +47,7 @@ class Rollback(Target):
 
 
 class Event(Contract):
+    sample_policy: SamplePolicy | None = None
     action: Action
     holdout_id: Hash | None = None
     window: monitor.Window | None = None
@@ -142,7 +144,7 @@ def encode(event: Event):
         mode="json",
         exclude={
             k
-            for k in ("review_id", "window", "percent", "holdout_id")
+            for k in ("review_id", "window", "percent", "holdout_id", "sample_policy")
             if getattr(event, k) is None
         },
     )
@@ -219,7 +221,9 @@ def view(key: str, events: tuple[Event, ...], proof: Evidence, at: int) -> Relea
 
 
 def verify(conn: Connection, body: Start) -> Release:
-    request = SimulationRequest(**body.model_dump(exclude={"review_id", "holdout_id"}))
+    request = SimulationRequest(
+        **body.model_dump(exclude={"review_id", "holdout_id", "sample_policy"})
+    )
     ws = store.workspace(conn)
     if request.baseline_fault != "none" or request.case_id not in {
         c.case_id for c in ws.oracle.labels
@@ -237,11 +241,12 @@ def verify(conn: Connection, body: Start) -> Release:
         )
     except UnsupportedSimulation as exc:
         raise HTTPException(422, "지원하지 않는 모의 실행 조건입니다.") from exc
-    proof = collect(conn, ids, body.review_id, body.holdout_id)
+    proof = collect(conn, ids, body.review_id, body.holdout_id, body.sample_policy)
     key = uuid4().hex
     at = now()
     first = Event(
         action="verify",
+        sample_policy=body.sample_policy,
         holdout_id=body.holdout_id,
         review_id=body.review_id,
         at=at,
@@ -254,6 +259,13 @@ def verify(conn: Connection, body: Start) -> Release:
     return view(key, (first,), proof, at)
 
 
+def recollect(conn: Connection, first: Event) -> Evidence:
+    """Only the original verify event sets the policy. Older drills used standard checks."""
+    return collect(
+        conn, first.evidence, first.review_id, first.holdout_id, first.sample_policy or "standard"
+    )
+
+
 def transition(conn: Connection, key: str, action: Action, body: Target) -> Release:
     events = history(conn, key)
     latest = events[-1]
@@ -263,7 +275,7 @@ def transition(conn: Connection, key: str, action: Action, body: Target) -> Rele
         action in ("rollback", "observe", "advance")
     ):
         raise HTTPException(409, "현재 단계에서 수행할 수 없는 작업입니다.")
-    proof = collect(conn, events[0].evidence, events[0].review_id, events[0].holdout_id)
+    proof = recollect(conn, events[0])
     at = now()
     approval = latest.approval
     if action == "approve":
@@ -335,7 +347,7 @@ def routes(database: Engine) -> APIRouter:
     def read(key: Key) -> Release:
         with database.connect() as conn:
             events = history(conn, key)
-            proof = collect(conn, events[0].evidence, events[0].review_id, events[0].holdout_id)
+            proof = recollect(conn, events[0])
             return view(key, events, proof, now())
 
     @router.post("/{key}/approve")
@@ -368,7 +380,7 @@ def routes(database: Engine) -> APIRouter:
         """Route a synthetic conversation to one recorded output. Never perform a write."""
         with database.connect() as conn:
             events = history(conn, key)
-            proof = collect(conn, events[0].evidence, events[0].review_id, events[0].holdout_id)
+            proof = recollect(conn, events[0])
             release = view(key, events, proof, now())
             item = next((f for f in proof.findings if f.case_id == body.case_id), None)
             if item is None:
