@@ -1,24 +1,15 @@
 """Project replay evidence into ordered tokens, excluding answers and opaque identifiers."""
 
+from dataclasses import asdict
 from typing import Literal
 
 from rule_replay.compare import consent, travel
 from rule_replay.compare.consent_review import Event, Proof
 from rule_replay.compare.travel_review import Notice
-from rule_replay.models import Contract, Key
+from rule_replay.holdout.trace_overlap import Pair, Trace, review_pairs
+from rule_replay.models import Contract
 from rule_replay.policy.document import digest
 from rule_replay.registry.leakage import Case, find_leaks
-
-Domain = Literal["travel", "consent"]
-Split = Literal["dev", "calibration", "locked"]
-
-
-class Trace(Contract):
-    id: Key
-    domain: Domain
-    split: Split
-    family: Key
-    tokens: tuple[str, ...]
 
 
 class Booking(Contract):
@@ -108,10 +99,12 @@ class Demo(Contract):
     release_evidence: Literal[False] = False
     traces: tuple[Trace, ...]
     exact_groups: tuple[tuple[str, ...], ...]
+    threshold: int
+    pairs: tuple[Pair, ...]
     digest: str
 
 
-def demo() -> Demo:
+def demo(threshold: int = 90) -> Demo:
     """Two development traces, each with an ID-only copy and a one-event edit."""
     items = references()
     trip = items["T-retry"]
@@ -147,8 +140,18 @@ def demo() -> Demo:
         )
     )
     groups = exact(rows)
+    pairs = review_pairs(rows, threshold)
     return Demo(
         traces=rows,
         exact_groups=groups,
-        digest=digest([[r.model_dump(mode="json") for r in rows], groups]),
+        threshold=threshold,
+        pairs=pairs,
+        digest=digest(
+            [
+                [r.model_dump(mode="json") for r in rows],
+                groups,
+                threshold,
+                [asdict(p) for p in pairs],
+            ]
+        ),
     )

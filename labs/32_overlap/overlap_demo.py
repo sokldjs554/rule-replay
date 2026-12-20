@@ -14,6 +14,8 @@ def main() -> None:
     parser.add_argument("--threshold", type=int, default=90)
     parser.add_argument("--draft", type=Path)
     args = parser.parse_args()
+    if not 1 <= args.threshold <= 100:
+        parser.error("임계값은 1부터 100까지의 정수여야 합니다.")
     if args.draft:
         try:
             draft = trace_pool.check(args.draft)
@@ -22,12 +24,13 @@ def main() -> None:
         rows = traces.development(traces.references()) + tuple(r.trace() for r in draft.candidates)
         print("비공개 합성 후보", len(draft.candidates), "· 공개 기준 포함", len(rows))
     else:
-        rows = traces.demo().traces
+        demo = traces.demo(args.threshold)
+        rows = demo.traces
         for t in rows:
             print(t.id, t.split, "→", *t.tokens)
     print("정확 일치 또는 같은 가족으로 연결된 분할 간 그룹", len(traces.exact(rows)))
     if args.score:
-        pairs = review_pairs(rows, args.threshold)
+        pairs = review_pairs(rows, args.threshold) if args.draft else demo.pairs
         print("검토할 쌍", len(pairs), "· 기준", args.threshold, "%")
         if not args.draft:
             for pair in pairs:
