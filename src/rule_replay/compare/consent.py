@@ -4,14 +4,19 @@ import sqlite3
 from contextlib import closing, contextmanager
 from typing import Literal
 
-from pydantic import Field, StrictInt, model_validator
-
+from rule_replay.compare.consent_review import (
+    Erasure,
+    Event,
+    Kind,
+    Observation,
+    Proof,
+    Purpose,
+    assess_erasure,
+    invalid_uses,
+)
 from rule_replay.models import Contract
 from rule_replay.policy.document import digest
 
-Purpose = Literal["recommend", "support"]
-Kind = Literal["grant", "withdraw", "schedule", "read", "reuse", "dispatch", "blocked", "delete"]
-Observation = Literal["clear", "present", "unknown"]
 Mode = Literal[
     "guarded",
     "late_read",
@@ -37,38 +42,13 @@ SCENARIOS: dict[Mode, str] = {
 }
 
 
-class Event(Contract):
-    seq: StrictInt = Field(gt=0)
-    kind: Kind
-    purpose: Purpose | None = None
-    revision: StrictInt | None = Field(default=None, gt=0)
-
-    @model_validator(mode="after")
-    def check_scope(self):
-        if self.kind == "delete":
-            if self.purpose is not None or self.revision is not None:
-                raise ValueError("삭제는 전체 목적에 적용합니다.")
-        elif self.purpose is None or self.revision is None:
-            raise ValueError("목적과 동의 버전이 필요합니다.")
-        return self
-
-
-class Proof(Contract):
-    source: Observation
-    index: Observation
-    cache: Observation
-    queue: Observation
-    search: Observation
-    replay: Observation
-    restore: Observation
-    provider: Observation
-
-
 class Run(Contract):
     mode: Mode
     title: str
     events: tuple[Event, ...]
     proof: Proof
+    violations: tuple[int, ...]
+    erasure: Erasure
 
 
 class Report(Contract):
@@ -211,7 +191,14 @@ def _run(mode: Mode) -> Run:
             Event(seq=i, kind=k, purpose=p, revision=r)
             for i, k, p, r in db.execute("SELECT * FROM events ORDER BY seq")
         )
-        return Run(mode=mode, title=SCENARIOS[mode], events=events, proof=proof)
+        return Run(
+            mode=mode,
+            title=SCENARIOS[mode],
+            events=events,
+            proof=proof,
+            violations=invalid_uses(events),
+            erasure=assess_erasure(proof),
+        )
 
 
 def report() -> Report:

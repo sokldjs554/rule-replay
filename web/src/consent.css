@@ -63,3 +63,22 @@
     padding: 10px 4px;
   }
 }
+.consent .travel-trace .use-violation[aria-pressed="true"] {
+  border-color: #efb9c2;
+  background: #fff4f5;
+}
+.consent .travel-trace .violation-label {
+  display: inline-block;
+  color: #ac3041;
+  background: #ffedef;
+  font-weight: 650;
+  font-size: 0.74rem;
+  margin-left: 6px;
+  border-radius: 5px;
+  padding: 1px 5px;
+}
+.consent .travel-detail strong {
+  color: #ffd0cf;
+  line-height: 1.6;
+  font-weight: 550;
+}

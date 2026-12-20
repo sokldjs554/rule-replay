@@ -25,6 +25,11 @@ const paths = {
   provider: "공급사 확인",
 };
 const states = { clear: "없음", present: "발견", unknown: "미확인" };
+const erasures = {
+  verified: "삭제 확인",
+  violation: "값 재발견",
+  unknown: "확인 보류",
+};
 type Entry = {
   seq: number;
   kind: keyof typeof kinds;
@@ -35,6 +40,8 @@ type Run = {
   mode: string;
   title: string;
   events: Entry[];
+  violations: number[];
+  erasure: keyof typeof erasures;
   proof: Record<keyof typeof paths, keyof typeof states>;
 };
 type Report = { family: string; runs: Run[] };
@@ -47,11 +54,55 @@ export function ConsentPanel() {
   );
 }
 
+function usageEvidence(run: Run, event: Entry) {
+  if (!run.violations.includes(event.seq)) return null;
+  const prior = run.events
+    .filter(
+      (e) =>
+        e.seq < event.seq &&
+        (e.kind === "delete" ||
+          (e.purpose === event.purpose &&
+            (e.kind === "withdraw" || e.kind === "grant"))),
+    )
+    .at(-1);
+  if (!prior) return "이 목적에 동의한 기록이 없습니다.";
+  if (prior.kind === "delete")
+    return prior.seq + "번에서 전체 삭제를 요청했습니다.";
+  if (prior.kind === "withdraw")
+    return prior.seq + "번에서 동의를 철회했습니다 (v" + prior.revision + ").";
+  return (
+    prior.seq +
+    "번에서 동의한 버전은 v" +
+    prior.revision +
+    "입니다. 이 작업은 v" +
+    event.revision +
+    "을 사용했습니다."
+  );
+}
+
+function deletionEvidence(run: Run) {
+  if (run.erasure === "verified")
+    return "검사한 8개 경로에서 값이 발견되지 않았습니다. 삭제 전 사용 이력은 별도로 검증합니다.";
+  const target = run.erasure === "violation" ? "present" : "unknown";
+  const names = (Object.keys(paths) as (keyof typeof paths)[])
+    .filter((k) => run.proof[k] === target)
+    .map((k) => paths[k]);
+  return (
+    names.join(" · ") +
+    (target === "present"
+      ? " 경로에서 삭제 후 값이 다시 확인됐습니다."
+      : " 결과가 없어 삭제 완료를 확인할 수 없습니다.")
+  );
+}
+
 function ConsentTrace({ report }: { report: Report }) {
   const [index, select] = useState(1);
   const run = report.runs[index];
-  const [selected, setSelected] = useState(0);
-  const event = run.events[selected];
+  const [selected, setSelected] = useState<number>();
+  const event =
+    run.events.find((e) => e.seq === (selected ?? run.violations[0])) ??
+    run.events[0];
+  const reason = usageEvidence(run, event);
   return (
     <section className="travel consent" aria-label="동의 실행 분석">
       <div className="travel-title">
@@ -73,7 +124,7 @@ function ConsentTrace({ report }: { report: Report }) {
             aria-pressed={index === i}
             onClick={() => {
               select(i);
-              setSelected(0);
+              setSelected(undefined);
             }}
           >
             {r.title}
@@ -87,18 +138,33 @@ function ConsentTrace({ report }: { report: Report }) {
               <History />
               동의와 사용 이력
             </h3>
-            <small>{run.events.length}개 사건</small>
+            <b
+              role="status"
+              className={run.violations.length ? "trip-violation" : "trip-same"}
+            >
+              {run.violations.length
+                ? "사용 위반 " + run.violations.length + "건"
+                : "사용 위반 없음"}
+            </b>
           </div>
           <ol>
-            {run.events.map((e, i) => (
+            {run.events.map((e) => (
               <li key={e.seq}>
                 <button
-                  aria-pressed={selected === i}
-                  onClick={() => setSelected(i)}
+                  aria-pressed={event.seq === e.seq}
+                  className={
+                    run.violations.includes(e.seq) ? "use-violation" : undefined
+                  }
+                  onClick={() => setSelected(e.seq)}
                 >
                   <code>{String(e.seq).padStart(2, "0")}</code>
                   <span className={e.kind}>{kinds[e.kind]}</span>
-                  <b>{e.purpose ? purposes[e.purpose] : "전체 목적"}</b>
+                  <b>
+                    {e.purpose ? purposes[e.purpose] : "전체 목적"}
+                    {run.violations.includes(e.seq) && (
+                      <span className="violation-label">위반</span>
+                    )}
+                  </b>
                   <code>{e.revision ? "v" + e.revision : "전체"}</code>
                 </button>
               </li>
@@ -119,6 +185,7 @@ function ConsentTrace({ report }: { report: Report }) {
                   event.revision
                 : "모든 목적에 대해 삭제를 요청했습니다."}
             </span>
+            {reason && <strong>{reason}</strong>}
           </div>
           <p>
             목적마다 동의 버전이 따로 올라갑니다. 실행 차단은 실제 정보 사용에
@@ -131,7 +198,14 @@ function ConsentTrace({ report }: { report: Report }) {
               <ScanSearch />
               삭제 후 확인
             </h3>
-            <small>8개 경로</small>
+            <b
+              role="status"
+              className={
+                "trip-" + (run.erasure === "verified" ? "same" : run.erasure)
+              }
+            >
+              {erasures[run.erasure]}
+            </b>
           </div>
           <dl>
             {(Object.keys(paths) as (keyof typeof paths)[]).map((k) => (
@@ -143,15 +217,12 @@ function ConsentTrace({ report }: { report: Report }) {
               </div>
             ))}
           </dl>
-          <p>
-            ‘없음’은 해당 경로에서 값을 찾지 못했다는 뜻입니다. 공급사의 취소
-            응답이 없으면 미확인으로 남습니다.
-          </p>
+          <p>{deletionEvidence(run)}</p>
         </section>
       </div>
       <p className="travel-scope">
         {report.family} · 같은 합성 기록의 {report.runs.length}가지 조건입니다.
-        사용 위반과 삭제 완료는 실습 31에서 따로 판정합니다. 배포 승인 근거에는
+        사용 시점의 동의와 삭제 후 증거를 따로 판정합니다. 배포 승인 근거에는
         포함하지 않습니다.
       </p>
     </section>

@@ -2,20 +2,33 @@
 
 추천 발송을 예약한 직후 고객이 추천 동의를 철회했다. 상담 동의는 남아 있다. 잠시 뒤 고객은 저장된 정보 전체를 삭제해 달라고 했다. **삭제가 확인돼도 철회 뒤에 발생한 무단 조회는 남는다.** 두 결과를 따로 계산한다.
 
-## 시작
+## 통합 결과
 
-저장소 루트에서 실행한다. 외부 계정이나 API 키는 필요 없다.
+[제출 커밋](https://github.com/sokldjs554/rule-replay/commit/717bddf5b28ff66b4a492682ae59313e2a985cc4)의 두 함수 본문을 [실행 분석 패키지](../../src/rule_replay/compare/consent_review.py)로 옮겼다. 설치 검사 3개, [제공 테스트 47개](test_consent_contract.py), [직접 작성한 테스트 2개](test_consent_custom.py)를 기본 CI에서 실행한다.
+
+저장소 루트에서 재현한다. 실제 고객 정보나 외부 발송은 사용하지 않는다.
 
 ```bash
-git switch main
-git pull --ff-only origin main
-git switch -c practice/consent-31
 uv sync --frozen
-uv run --frozen pytest -q labs/31_consent/test_consent_setup.py
-uv run --frozen python labs/31_consent/consent_demo.py
+uv run --frozen pytest -q labs/31_consent
+uv run --frozen python labs/31_consent/consent_demo.py --score
 ```
 
-설치 확인 3개가 통과하고 같은 합성 기록 1건의 실행 9개가 출력된다. [실행 분석 화면](../../docs/consent-desktop.png)에서도 확인할 수 있다. [consent_review.py](consent_review.py)와 [test_consent_custom.py](test_consent_custom.py)만 수정한다. 함수 이름과 인자, 반환 형식을 유지한다.
+[실행 분석 화면](../../docs/consent-desktop.png)과 내려받은 JSON, 데모는 같은 실행 결과를 보여준다. `GET /v1/experiments/consent`의 각 실행에서 `violations`는 위반한 사건 번호 목록이고 `erasure`는 삭제 판정이다.
+
+| 조건 | 위반 사건 | 삭제 판정 |
+| --- | --- | --- |
+| 철회 후 차단 | 없음 | verified |
+| 철회 후 조회 | 6번 추천 조회 | verified |
+| 철회 후 발송 | 6번 공급사 전달 | verified |
+| 재동의 후 옛 작업 | 7번 이전 버전 전달 | verified |
+| 캐시 잔존 | 6번 캐시 재사용 | violation |
+| 재생 시 재등장 | 없음 | violation |
+| 복원 시 재등장 | 없음 | violation |
+| 공급사 응답 대기 | 없음 | unknown |
+| 공급사 취소 확인 | 없음 | verified |
+
+모두 MEM-01 한 건의 변형이다. 삭제 검증은 아래에 열거한 모의 경로의 관측만 다룬다.
 
 ## 1. invalid_uses(events)
 
@@ -60,26 +73,3 @@ assert invalid_uses(rows) == (6,)
 | 3 | 여덟 경로 모두 값이 없음(clear) | `verified` |
 
 예를 들어 공급사 응답만 없으면 `unknown`이다. 이때 복원 경로에서 값까지 발견되면 `violation`이다. 철회 후 조회가 있더라도 삭제 검사 8곳 모두 clear라면 이 함수는 `verified`를 반환한다. 이는 이 모의 검사에서 관측한 범위에 한정된다.
-
-## 3. 직접 작성할 테스트와 제출
-
-[test_consent_custom.py](test_consent_custom.py)에 필요한 import를 추가한다. [제공 테스트](test_consent_contract.py)와 다른 사건 번호를 사용하고 각 테스트에서 기대값을 직접 명시한다.
-
-1. 두 목적에 동의한 뒤 추천만 철회한다. 상담 조회, 추천 재동의, 예전 추천 버전의 캐시 재사용, 최신 추천 버전의 공급사 전달을 넣고 캐시 재사용만 위반인지 검사한다.
-2. 철회 후 추천 조회와 전체 삭제가 이어지는 이력과 모든 경로가 clear인 Proof를 만든다. 조회 사건 번호가 남고 삭제 검증은 verified인지 각각 검사한다.
-
-```bash
-uv run --frozen ruff format labs/31_consent
-uv run --frozen ruff check labs/31_consent
-uv run --frozen pytest -q labs/31_consent
-uv run --frozen python labs/31_consent/consent_demo.py --score
-```
-
-작성 전에는 3개 통과, 미구현으로 49개 실패한다. 완료 목표는 설치 3개, 제공 47개, 직접 작성한 2개까지 총 52개 통과다. 제출 전 기본 CI에는 이 실습의 설치 검사만 포함한다.
-
-```bash
-git add labs/31_consent/consent_review.py labs/31_consent/test_consent_custom.py
-git diff --cached --stat
-git commit -m "Audit consent at time of use and verify deletion evidence"
-git push -u origin practice/consent-31
-```

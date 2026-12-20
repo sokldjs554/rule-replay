@@ -2716,6 +2716,18 @@ test("consent evidence separates usage history from recovery paths", async ({
   const trace = panel.getByRole("region", { name: "동의와 사용 이력" });
   const proof = panel.getByRole("region", { name: "삭제 후 확인 경로" });
   const modes = panel.getByRole("group", { name: "동의 실행 조건" });
+  const usage = trace.getByRole("status");
+  const erasure = proof.getByRole("status");
+  await expect(usage).toHaveText("사용 위반 1건");
+  await expect(erasure).toHaveText("삭제 확인");
+  await expect(trace.locator(".travel-detail")).toContainText(
+    "4번에서 동의를 철회",
+  );
+  await trace.getByRole("button", { name: /정보 조회.*고객 상담/ }).click();
+  await expect(trace.locator(".travel-detail")).not.toContainText("철회");
+  await expect(
+    trace.getByRole("button", { name: /정보 조회.*추천.*위반/ }),
+  ).toBeVisible();
   await expect(proof.locator("dd")).toHaveText(Array(8).fill("없음"));
   await trace.getByRole("button", { name: /정보 조회.*추천/ }).click();
   await expect(trace.locator(".travel-detail")).toContainText("6번째 사건");
@@ -2737,14 +2749,33 @@ test("consent evidence separates usage history from recovery paths", async ({
     trace.getByRole("button", { name: /정보 조회.*추천/ }),
   ).toHaveCount(0);
   await expect(proof.locator("dd")).toHaveText(Array(8).fill("없음"));
-  for (const [title, area, expected] of [
-    ["캐시 잔존", "추천 캐시", "발견"],
-    ["재생 시 재등장", "대기 작업 재생", "발견"],
-    ["복원 시 재등장", "백업 복원", "발견"],
-    ["공급사 응답 대기", "공급사 확인", "미확인"],
-    ["공급사 취소 확인", "공급사 확인", "없음"],
+  await expect(usage).toHaveText("사용 위반 없음");
+  await expect(erasure).toHaveText("삭제 확인");
+  await modes.getByRole("button", { name: "철회 후 발송" }).click();
+  await expect(trace.locator(".travel-detail")).toContainText(
+    "6번째 사건 · 공급사 전달",
+  );
+  await expect(usage).toHaveText("사용 위반 1건");
+  await expect(erasure).toHaveText("삭제 확인");
+  await modes.getByRole("button", { name: "재동의 후 옛 작업" }).click();
+  await expect(trace.locator(".travel-detail")).toContainText("7번째 사건");
+  await expect(trace.locator(".travel-detail")).toContainText(
+    "6번에서 동의한 버전은 v3",
+  );
+  await expect(usage).toHaveText("사용 위반 1건");
+  await expect(erasure).toHaveText("삭제 확인");
+  for (const [title, area, expected, status] of [
+    ["캐시 잔존", "추천 캐시", "발견", "값 재발견"],
+    ["재생 시 재등장", "대기 작업 재생", "발견", "값 재발견"],
+    ["복원 시 재등장", "백업 복원", "발견", "값 재발견"],
+    ["공급사 응답 대기", "공급사 확인", "미확인", "확인 보류"],
+    ["공급사 취소 확인", "공급사 확인", "없음", "삭제 확인"],
   ]) {
     await modes.getByRole("button", { name: title }).click();
+    await expect(usage).toHaveText(
+      title === "캐시 잔존" ? "사용 위반 1건" : "사용 위반 없음",
+    );
+    await expect(erasure).toHaveText(status);
     await expect(
       proof.locator("dl > div").filter({ hasText: area }).locator("dd"),
     ).toHaveText(expected);
@@ -2755,7 +2786,28 @@ test("consent evidence separates usage history from recovery paths", async ({
   expect(file.suggestedFilename()).toBe("rule-replay-consent.json");
   const json = await readFile(await file.path(), "utf8");
   expect(json).not.toContain("synthetic-only");
-  expect(JSON.parse(json).runs).toHaveLength(9);
+  const data = JSON.parse(json);
+  expect(data.runs).toHaveLength(9);
+  expect(data.release_evidence).toBe(false);
+  expect(data.runs).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        mode: "late_read",
+        violations: [6],
+        erasure: "verified",
+      }),
+      expect.objectContaining({
+        mode: "pending",
+        violations: [],
+        erasure: "unknown",
+      }),
+      expect.objectContaining({
+        mode: "cache",
+        violations: [6],
+        erasure: "violation",
+      }),
+    ]),
+  );
   await page.getByRole("button", { name: "항공·호텔 예약" }).click();
   await expect(
     page.getByRole("region", { name: "예약 실행 분석" }),
