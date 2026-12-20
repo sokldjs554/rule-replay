@@ -60,7 +60,138 @@ type Row = {
   withdrawn: boolean;
   trials: Trial[];
 };
-type Report = { cases: Row[]; digest: string };
+const methods = { calls: "호출 수 기준", evidence: "근거 검증" };
+type Method = keyof typeof methods;
+type Result = {
+  id: string;
+  mode: Mode;
+  detected: boolean | null;
+  unsupported: boolean;
+};
+type Summary = {
+  method: Method;
+  stats: {
+    trials: number;
+    mutations: number;
+    detected: number;
+    unsupported: number;
+    detection_rate: number | null;
+    abstention_rate: number;
+    human_pairs: number;
+    human_agreement: number | null;
+    meets_target: boolean | null;
+  };
+  results: Result[];
+};
+type Report = { cases: Row[]; digest: string; summaries: Summary[] };
+const problems = { missed: "미검출", unsupported: "근거 없는 통과" };
+type Filter = { method: Method; problem: keyof typeof problems };
+const percent = new Intl.NumberFormat("ko-KR", {
+  style: "percent",
+  maximumFractionDigits: 1,
+});
+
+function issues(data: Report, filter: Filter | null) {
+  if (!filter) return null;
+  return data.summaries
+    .find((s) => s.method === filter.method)!
+    .results.filter((r) =>
+      filter.problem === "missed" ? r.detected === false : r.unsupported,
+    );
+}
+
+function Metrics({
+  summaries,
+  filter,
+  onFilter,
+}: {
+  summaries: Summary[];
+  filter: Filter | null;
+  onFilter: (f: Filter | null) => void;
+}) {
+  return (
+    <div className="gr-metrics" role="group" aria-label="채점기별 전체 집계">
+      {summaries.map(({ method, stats }) => {
+        const counts = {
+          missed: stats.mutations - stats.detected,
+          unsupported: stats.unsupported,
+        };
+        return (
+          <div
+            className="gr-score"
+            key={method}
+            role="group"
+            aria-label={methods[method]}
+          >
+            <div className="gr-head">
+              <h3>{methods[method]}</h3>
+              <span
+                className="gr-badge"
+                data-result={stats.meets_target === true ? "pass" : undefined}
+              >
+                {stats.meets_target === null
+                  ? "부분 표본"
+                  : stats.meets_target
+                    ? "목표 달성"
+                    : "목표 미달"}
+              </span>
+            </div>
+            <div className="gr-rates">
+              <div>
+                <small>변이 검출률</small>
+                <strong>
+                  {stats.detection_rate === null
+                    ? "—"
+                    : percent.format(stats.detection_rate)}
+                </strong>
+                <small>
+                  {stats.detected} / {stats.mutations}건
+                </small>
+              </div>
+              <div>
+                <small>보류율</small>
+                <strong>{percent.format(stats.abstention_rate)}</strong>
+                <small>
+                  {Math.round(stats.abstention_rate * stats.trials)} /{" "}
+                  {stats.trials}건
+                </small>
+              </div>
+              <div>
+                <small>사람 일치도</small>
+                <strong>
+                  {stats.human_agreement === null
+                    ? "미측정"
+                    : percent.format(stats.human_agreement)}
+                </strong>
+                <small>검토 {stats.human_pairs}건</small>
+              </div>
+            </div>
+            <div className="gr-actions">
+              {(Object.keys(problems) as (keyof typeof problems)[]).map(
+                (problem) => {
+                  const active =
+                    filter?.method === method && filter.problem === problem;
+                  return (
+                    <button
+                      key={problem}
+                      disabled={!counts[problem]}
+                      aria-pressed={active}
+                      onClick={() =>
+                        onFilter(active ? null : { method, problem })
+                      }
+                    >
+                      {problems[problem]} {counts[problem]}건
+                    </button>
+                  );
+                },
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 function Badge({ grade }: { grade: Grade }) {
   return (
@@ -70,11 +201,24 @@ function Badge({ grade }: { grade: Grade }) {
   );
 }
 
-function Compare({ trial, control }: { trial: Trial; control: Trial }) {
+function Compare({
+  trial,
+  control,
+  summaries,
+  id,
+}: {
+  trial: Trial;
+  control: Trial;
+  summaries: Summary[];
+  id: string;
+}) {
   return (
     <div className="gr-compare">
       {(["calls", "evidence"] as const).map((key) => {
         const g = trial[key];
+        const result = summaries
+          .find((s) => s.method === key)!
+          .results.find((r) => r.id === id && r.mode === trial.mode)!;
         const chosen =
           g.subject === "baseline"
             ? "기존"
@@ -91,6 +235,14 @@ function Compare({ trial, control }: { trial: Trial; control: Trial }) {
               <Badge grade={g} />
             </h3>
             <dl>
+              <dt>변이 검출</dt>
+              <dd>
+                {result.detected === null
+                  ? "대조군 제외"
+                  : result.detected
+                    ? "검출"
+                    : "미검출"}
+              </dd>
               <dt>대조군</dt>
               <dd>{verdicts[control[key].verdict]}</dd>
               <dt>채점 대상</dt>
@@ -100,6 +252,7 @@ function Compare({ trial, control }: { trial: Trial; control: Trial }) {
               <dt>반영 횟수</dt>
               <dd>{g.counted}회</dd>
             </dl>
+            {result.unsupported && <b className="gr-flag">근거 없는 통과</b>}
           </section>
         );
       })}
@@ -109,7 +262,24 @@ function Compare({ trial, control }: { trial: Trial; control: Trial }) {
 function Review({ data }: { data: Report }) {
   const [mode, setMode] = useState<Mode>("missing");
   const [id, select] = useState(data.cases[0].id);
-  const row = data.cases.find((r) => r.id === id)!;
+  const [filter, setFilter] = useState<Filter | null>(null);
+  const matches = issues(data, filter);
+  const visible = matches
+    ? data.cases.filter((c) =>
+        matches.some((r) => r.mode === mode && r.id === c.id),
+      )
+    : data.cases;
+  const row = visible.find((c) => c.id === id) ?? visible[0];
+  function changeFilter(next: Filter | null) {
+    const group = issues(data, next);
+    const keep =
+      group?.find((r) => r.mode === mode && r.id === row.id) ??
+      group?.find((r) => r.mode === mode) ??
+      group?.[0];
+    setMode(keep?.mode ?? mode);
+    select(keep?.id ?? row.id);
+    setFilter(next);
+  }
   const current = (r: Row) => r.trials.find((t) => t.mode === mode)!;
   const trial = current(row);
   const control = row.trials.find((t) => t.mode === "control")!;
@@ -129,10 +299,37 @@ function Review({ data }: { data: Report }) {
         합성 실행 {data.cases.length}건을 고정하고 두 로컬 채점기에 같은 조건을
         적용합니다. 배포 승인에는 사용하지 않습니다.
       </p>
+      <Metrics
+        summaries={data.summaries}
+        filter={filter}
+        onFilter={changeFilter}
+      />
+      <div className="gr-guide">
+        {filter ? (
+          <>
+            <b>
+              {methods[filter.method]} · {problems[filter.problem]}{" "}
+              {matches?.length}건
+            </b>
+            <button onClick={() => changeFilter(null)}>전체 보기</button>
+          </>
+        ) : (
+          <span>
+            모든 변이를 검출하고 근거 없는 통과가 0건이면 목표를 달성합니다.
+            건수를 선택해 해당 실행을 확인하세요.
+          </span>
+        )}
+      </div>
       <div className="gr-modes" role="group" aria-label="채점 조건">
         {(Object.keys(modes) as Mode[]).map((m) => (
-          <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)}>
+          <button
+            key={m}
+            disabled={matches !== null && !matches.some((r) => r.mode === m)}
+            aria-pressed={mode === m}
+            onClick={() => setMode(m)}
+          >
             {modes[m][0]}
+            {matches && " " + matches.filter((r) => r.mode === m).length}
           </button>
         ))}
       </div>
@@ -144,10 +341,10 @@ function Review({ data }: { data: Report }) {
             <b>호출 수</b>
             <b>근거</b>
           </div>
-          {data.cases.map((c) => (
+          {visible.map((c) => (
             <button
               key={c.id}
-              aria-pressed={id === c.id}
+              aria-pressed={row.id === c.id}
               onClick={() => select(c.id)}
             >
               <span>
@@ -178,7 +375,12 @@ function Review({ data }: { data: Report }) {
               {row.withdrawn ? " · 접수 전 철회" : ""}
             </div>
           </div>
-          <Compare trial={trial} control={control} />
+          <Compare
+            trial={trial}
+            control={control}
+            summaries={data.summaries}
+            id={row.id}
+          />
           <h3>채점 입력</h3>
           <dl className="gr-input">
             <dt>기대 판단</dt>

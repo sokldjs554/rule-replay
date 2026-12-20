@@ -2355,3 +2355,85 @@ test("grader reliability recovers from failed integrity checks", async ({
     page.getByRole("region", { name: "평가기 신뢰성" }),
   ).toContainText("문서 없음");
 });
+
+test("grader reliability follows missed mutations and unsupported passes without changing totals", async ({
+  page,
+}, info) => {
+  await navigate(page, "판정 감사");
+  await page.getByRole("button", { name: "평가기 신뢰성" }).click();
+  const panel = page.getByRole("region", { name: "평가기 신뢰성" });
+  const totals = panel.getByRole("group", { name: "채점기별 전체 집계" });
+  const rates = totals.locator(".gr-rates strong");
+  await expect(rates).toHaveText([
+    "20%",
+    "16.7%",
+    "미측정",
+    "100%",
+    "55%",
+    "미측정",
+  ]);
+  await expect(totals).toContainText("10 / 50건");
+  await expect(totals).toContainText("33 / 60건");
+  await expect(
+    totals.getByRole("group", { name: "호출 수 기준" }),
+  ).toContainText("목표 미달");
+  await expect(totals.getByRole("group", { name: "근거 검증" })).toContainText(
+    "목표 달성",
+  );
+  await expect(
+    totals.getByRole("button", { name: "미검출 0건" }),
+  ).toBeDisabled();
+  const rows = panel
+    .getByRole("group", { name: "고정 실행" })
+    .getByRole("button");
+  const mode = panel.getByRole("group", { name: "채점 조건" });
+  const detail = panel.getByRole("article");
+  await totals.getByRole("button", { name: "근거 없는 통과 25건" }).click();
+  await expect(rows).toHaveCount(7);
+  await expect(
+    mode.getByRole("button", { name: "시간 초과 0" }),
+  ).toBeDisabled();
+  await mode.getByRole("button", { name: "대조군 1" }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("G08");
+  await expect(detail).toContainText("원장 미확인");
+  await expect(detail.locator(".gr-flag")).toHaveText("근거 없는 통과");
+  await expect(detail.locator(".gr-compare")).toContainText("대조군 제외");
+  await mode.getByRole("button", { name: "순서 변경 8" }).click();
+  await expect(rows).toHaveCount(8);
+  await rows.first().click();
+  await expect(detail).toContainText("G03");
+  await expect(detail.locator(".gr-compare .gr-badge")).toHaveText([
+    "통과",
+    "통과",
+  ]);
+  await expect(
+    detail.getByRole("region", { name: "호출 수 기준" }),
+  ).toContainText("미검출");
+  if (process.env.RR_CAPTURE)
+    await panel.screenshot({
+      path:
+        process.env.RR_CAPTURE + "/grader-filter-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  await totals.getByRole("button", { name: "미검출 40건" }).click();
+  await expect(rows).toHaveCount(10);
+  await expect(mode.getByRole("button", { name: "대조군 0" })).toBeDisabled();
+  await expect(rows.nth(2)).toHaveAttribute("aria-pressed", "true");
+  await expect(rates).toHaveText([
+    "20%",
+    "16.7%",
+    "미측정",
+    "100%",
+    "55%",
+    "미측정",
+  ]);
+  await panel.getByRole("button", { name: "전체 보기" }).click();
+  await expect(mode.getByRole("button", { name: "대조군" })).toBeEnabled();
+  await expect(detail).toContainText("G03");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+});

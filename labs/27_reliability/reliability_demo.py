@@ -7,6 +7,7 @@ from pathlib import Path
 from pydantic import TypeAdapter
 from reliability_stats import Human, Sample, summarize
 
+from rule_replay.audit import reliability
 from rule_replay.audit.reliability import METHODS, Method, Report, run
 
 INSTRUCTIONS = (
@@ -54,19 +55,7 @@ def read_votes(report: Report, path: Path):
 
 
 def samples(report: Report, method: Method, votes: dict[str, Human | None]) -> tuple[Sample, ...]:
-    return tuple(
-        Sample(
-            id=c.id,
-            method=method,
-            mode=t.mode,
-            ledger_known=c.effects is not None,
-            control=getattr(c.trials[0], method).verdict,
-            grade=getattr(t, method),
-            human=votes.get(c.id) if t.mode == "control" else None,
-        )
-        for c in report.cases
-        for t in c.trials
-    )
+    return reliability.samples(report.cases, method, votes)
 
 
 if __name__ == "__main__":
@@ -89,7 +78,4 @@ if __name__ == "__main__":
                 method, len(rows), "건 · 사람 검토", sum(r.human is not None for r in rows), "건"
             )
             print("문서 누락 예시", rows[2])
-            try:
-                print(summarize(rows))
-            except NotImplementedError as exc:
-                print(exc)
+            print(summarize(rows))

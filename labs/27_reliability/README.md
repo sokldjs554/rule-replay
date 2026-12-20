@@ -2,20 +2,24 @@
 
 같은 답변을 채점했는데 근거 문서가 빠져도 통과한다면 채점기를 신뢰할 수 있을까? 이 실습은 **채점기가 주입한 문제를 알아차리고 올바르게 처리했는지** 검증한다. 에이전트의 반품 처리 자체가 옳았는지는 별도 문제다.
 
-## 시작
+## 통합 결과
 
-저장소 루트에서 실행한다. 고정한 합성 기록을 사용한다. 서버, API 키, 추가 사람 검토는 필요 없다.
+[제출 커밋](https://github.com/sokldjs554/rule-replay/commit/6e9c6001cc4d83cb6a7c486a1be2aac3eb009e88)의 검출과 집계를 [판정 감사 패키지](../../src/rule_replay/audit/reliability_stats.py)에 옮겼다. 실습, 데모, 조회 API와 JSON 다운로드가 같은 함수를 사용한다. 환경 검사 6개, 제공 테스트 54개, 직접 작성한 테스트 2개를 기본 CI에서 실행한다.
+
+저장소 루트에서 다음 명령으로 결과를 재현한다. 별도 서버와 API 키가 필요 없다.
 
 ```bash
-git switch main
-git pull --ff-only origin main
-git switch -c practice/reliability-27
 uv sync --frozen
-uv run --frozen pytest -q labs/27_reliability/test_reliability_setup.py
+uv run --frozen pytest -q labs/27_reliability
 uv run --frozen python labs/27_reliability/reliability_demo.py
 ```
 
-환경 검사 6개가 통과하고 채점기마다 60건과 구현 안내가 출력되면 준비 완료다. 웹에서는 **판정 감사 → 평가기 신뢰성**에서 조건과 실행을 선택한다. [원본과 측정 범위](../../docs/verification.md#실습-27--평가기-신뢰성)에서도 확인할 수 있다.
+| 채점기 | 변이 검출 | 근거 없는 통과 | 보류 | 목표 |
+| --- | ---: | ---: | ---: | --- |
+| 호출 수 기준 | 10/50 | 25/60 | 10/60 | 미달 |
+| 근거 검증 | 50/50 | 0/60 | 33/60 | 달성 |
+
+**판정 감사 → 평가기 신뢰성 → 근거 없는 통과 25건 → 순서 변경 → G03**에서 판정이 같아도 실제 대상이 달라진 예를 확인할 수 있다. 사람 판정은 포함하지 않아 두 채점기 모두 일치도가 미측정이다. [원본과 측정 범위](../../docs/verification.md#실습-27--평가기-신뢰성)에서 분모와 조건을 확인한다.
 
 ## 입력
 
@@ -99,16 +103,13 @@ assert summarize((row,)) == ReliabilityStats(1, 1, 1, 0, 1.0, 1.0, 0, None, None
 
 같은 입력에서 verdict만 pass로 바꾸면 검출은 False이고 결과는 `ReliabilityStats(1, 1, 0, 1, 0.0, 0.0, 0, None, None)`이다.
 
-## 3. test_reliability_custom.py
+## 3. 직접 작성한 회귀 테스트
 
-두 테스트의 입력과 검증 코드를 직접 작성한다.
-
-1. 순서 변경 신호와 판정은 맞지만 채점 대상이 baseline인 경우 검출 실패를 확인한다.
-2. 한 실행에 사람이 판정한 대조군과 중복 이벤트 행을 함께 넣는다. 중복 이벤트 행에는 human을 넣지 않는다. 반영 횟수가 2여도 사람 판정은 한 번만 집계되는지 확인한다.
+[두 테스트](test_reliability_custom.py)는 순서 변경 후 판정만 같고 대상이 다른 경우를 검출 실패로 처리하는지, 채점 결과 중복 수신이 사람의 투표 수를 늘리지 않는지 검증한다.
 
 ## 선택 사항 · 로컬 검토표
 
-지금 제출할 필요는 없다. 사람이 직접 검토한 자료가 없을 때는 일치도를 미측정으로 유지한다. 독립 검토를 진행한다면 채점 결과가 들어 있지 않은 빈 검토표를 아래 명령으로 한 번 생성한다. 기존 파일을 덮어쓰지 않는다.
+사람이 직접 검토한 자료가 없을 때는 일치도를 미측정으로 유지한다. 독립 검토를 진행한다면 채점 결과가 들어 있지 않은 빈 검토표를 아래 명령으로 한 번 생성한다. 기존 파일을 덮어쓰지 않는다.
 
 ```bash
 uv run --frozen python labs/27_reliability/reliability_demo.py --blank .cache/reliability/review.json
@@ -121,21 +122,3 @@ uv run --frozen python labs/27_reliability/reliability_demo.py --review .cache/r
 ```
 
 검토표는 로컬에만 두고 커밋하지 않는다. 데모는 파일의 형식과 원본 일치만 확인한다. 검토자 독립성은 자동으로 보증하지 않는다.
-
-## 확인과 제출
-
-```bash
-uv run --frozen ruff format labs/27_reliability/reliability_stats.py labs/27_reliability/test_reliability_custom.py
-uv run --frozen ruff check labs/27_reliability
-uv run --frozen pytest -q labs/27_reliability
-uv run --frozen python labs/27_reliability/reliability_demo.py
-```
-
-구현 전에는 6개 통과와 56개 NotImplementedError가 정상이다. 완료 기준은 환경 6개, 제공 테스트 54개, 직접 작성한 테스트 2개, 총 62개 통과다. 아래 두 파일만 제출한다.
-
-```bash
-git add labs/27_reliability/reliability_stats.py labs/27_reliability/test_reliability_custom.py
-git diff --cached --stat
-git commit -m "Measure grader mutation detection and evidence integrity"
-git push -u origin practice/reliability-27
-```

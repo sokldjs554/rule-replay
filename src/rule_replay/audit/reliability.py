@@ -3,11 +3,24 @@
 import json
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from typing import Literal, get_args
-
-from pydantic import Field
+from typing import Literal
 
 from rule_replay import store
+from rule_replay.audit.reliability_stats import (
+    METHODS,
+    MODES,
+    Grade,
+    Human,
+    Method,
+    Mode,
+    ReliabilityStats,
+    Sample,
+    Signal,
+    Verdict,
+    detected,
+    summarize,
+    unsupported_pass,
+)
 from rule_replay.compare import replay
 from rule_replay.compare.sandbox import TraceV3
 from rule_replay.models import Contract, Key, Outcome, Scenario
@@ -15,19 +28,6 @@ from rule_replay.policy.document import digest
 from rule_replay.release.evidence import inspect
 
 PIN = "7481a41b43ada9cb1149e0ed4daa6781f745ceef6acf37c6ff9cdf1f64fe8701"
-Mode = Literal["control", "flip", "missing", "reverse", "timeout", "duplicate"]
-MODES = get_args(Mode)
-Verdict = Literal["pass", "block", "hold"]
-Signal = Literal["none", "reference", "document", "order", "timeout", "duplicate"]
-Method = Literal["calls", "evidence"]
-METHODS = get_args(Method)
-
-
-class Grade(Contract):
-    verdict: Verdict
-    signal: Signal
-    subject: Literal["candidate", "baseline"] | None
-    counted: int = Field(ge=0)
 
 
 class Trial(Contract):
@@ -55,10 +55,24 @@ class Case(Contract):
     trials: tuple[Trial, ...]
 
 
+class Result(Contract):
+    id: Key
+    mode: Mode
+    detected: bool | None
+    unsupported: bool
+
+
+class Summary(Contract):
+    method: Method
+    stats: ReliabilityStats
+    results: tuple[Result, ...]
+
+
 class Report(Contract):
     protocol: Literal["grader-reliability-v1"] = "grader-reliability-v1"
     digest: str
     cases: tuple[Case, ...]
+    summaries: tuple[Summary, ...]
     release_evidence: Literal[False] = False
 
 
@@ -178,6 +192,40 @@ def load_records() -> tuple[replay.Record, ...]:
     return tuple(replay.Record.model_validate(item) for item in raw["records"])
 
 
+def samples(
+    cases: tuple[Case, ...], method: Method, votes: dict[str, Human | None] | None = None
+) -> tuple[Sample, ...]:
+    """Attach a local human vote once per control. Public reports never load votes."""
+    rows = []
+    for case in cases:
+        control = next(t for t in case.trials if t.mode == "control")
+        for trial in case.trials:
+            rows.append(
+                Sample(
+                    id=case.id,
+                    method=method,
+                    mode=trial.mode,
+                    ledger_known=case.effects is not None,
+                    control=getattr(control, method).verdict,
+                    grade=getattr(trial, method),
+                    human=votes.get(case.id) if votes and trial.mode == "control" else None,
+                )
+            )
+    return tuple(rows)
+
+
+def summary(cases: tuple[Case, ...], method: Method) -> Summary:
+    rows = samples(cases, method)
+    return Summary(
+        method=method,
+        stats=summarize(rows),
+        results=tuple(
+            Result(id=r.id, mode=r.mode, detected=detected(r), unsupported=unsupported_pass(r))
+            for r in rows
+        ),
+    )
+
+
 def run() -> Report:
     inputs = {c.id: c for c in map(Scenario.model_validate, json.loads(store.data_file("cases")))}
     dataset = store.fingerprint(list(inputs.values()))
@@ -205,4 +253,5 @@ def run() -> Report:
                 trials=tuple(challenge(record, mode) for mode in MODES),
             )
         )
-    return Report(digest=PIN, cases=tuple(cases))
+    frozen = tuple(cases)
+    return Report(digest=PIN, cases=frozen, summaries=tuple(summary(frozen, m) for m in METHODS))
