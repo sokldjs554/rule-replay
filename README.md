@@ -202,9 +202,11 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 **배포 관제 → 정상 실행 → 표본 기준 → 고위험 배포 → 새 검증 실행**을 선택한다. 고정 사례 11건을 모두 실행해도 확인된 독립 표본은 0건이다. 위반 0건에서 단측 95% 상한이 1% 미만이려면 최소 299개의 독립 표본이 필요하다. 현재 연결한 데이터는 합성 훈련과 동결 평가 집계뿐이므로 이 조건에서 모의 승인과 카나리 전환이 보류된다. 중대 위반이 있다면 차단이 우선이다.
 
+검증 조건을 **R10 · 접수 누락**으로 바꾸면 위반 주문군 1개로 차단된다. **R10 · 위반 근거 보기**를 누르면 해당 사례의 기대 결과와 원장에 기록된 접수 수를 확인할 수 있다. 원장을 읽을 수 없으면 미확인으로 보류한다. 한 주문군에서 여러 문제가 발견돼도 한 번만 세며 위반이 우선한다.
+
 기준은 최초 검증에 고정한다. 기본 훈련으로 변경하려면 별도의 새 검증을 실행한다. 두 기준 모두 샌드박스 전용이다.
 
-[데스크톱](docs/sampling-desktop.png) · [모바일](docs/sampling-mobile.png) · [실습 29](labs/29_sampling/)
+[표본 부족](docs/sampling-desktop.png) · [위반 차단](docs/sampling-block-desktop.png) · [모바일](docs/sampling-block-mobile.png) · [실습 29](labs/29_sampling/)
 
 ### 잠금 평가와 카나리 관측
 
@@ -465,7 +467,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | GET /v1/reviews/{id}/seats/{seat} | a, b, arbiter 중 한 역할의 검토 목록과 최초 판정 일치도를 반환한다. |
 | POST /v1/reviews/{id}/seats/{seat}/{case_id} | target, clause, old, new, note를 제출한다. 같은 역할의 재제출이나 조정 대상이 아닌 사례의 조정은 409다. |
 | GET /v1/reviews/{id}/snapshot | 전체 판정 완료 시 근거와 판정 원본을 포함한 예비 정답표를 반환한다. 미완료는 409다. |
-| POST /v1/releases | case_id와 선택적 fault, review_id, holdout_id, sample_policy(기본 standard 또는 high_risk)로 반품 세트를 검증한다. evidence.sampling에서 표본 출처별 수를 조회한다. 검토 회차가 없으면 승인할 수 없다. 기준 실행은 정상으로 고정한다. |
+| POST /v1/releases | case_id와 선택적 fault, review_id, holdout_id, sample_policy(기본 standard 또는 high_risk)로 반품 세트를 검증한다. evidence.sampling의 trials와 assessment에서 사례별 출처 및 주문군 판정을 조회한다. 검토 회차가 없으면 승인할 수 없다. 기준 실행은 정상으로 고정한다. |
 | GET /v1/releases/{id} | 이력과 저장 증거를 재확인하고 현재 결정을 반환한다. |
 | POST /v1/releases/{id}/approve | 검토한 bundle과 revision, transition 값 manual_review로 24시간 모의 승인을 요청한다. |
 | POST /v1/releases/{id}/canary | bundle과 최신 revision을 보내면 승인·만료·검증 조건을 재검사해 합성 대화의 5% 구간을 전환한다. |

@@ -433,6 +433,22 @@ export type Release = {
       locked_cases: number | null;
       verified_independent: number;
       minimum_if_zero: number;
+      trials: {
+        id: string;
+        family: string;
+        source: "development" | "calibration" | "locked" | "independent";
+        outcome: "clear" | "unknown" | "violation";
+      }[];
+      assessment: {
+        counts: {
+          families: number;
+          independent: number;
+          violations: number;
+          unknown: number;
+        };
+        status: "block" | "hold" | "sufficient";
+        upper: number | null;
+      };
     };
     holdout_id: string | null;
     holdout_passed: boolean | null;

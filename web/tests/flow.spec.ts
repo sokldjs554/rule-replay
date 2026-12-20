@@ -2545,3 +2545,48 @@ test("high-risk sampling stays bound to the verified release", async ({
   await expect(proof).toContainText("고정 사례 충족");
   await expect(hero).not.toContainText("검증 표본 부족");
 });
+
+test("inspect high-risk sampling decisions and reopen the supporting replay", async ({
+  page,
+}, info) => {
+  await navigate(page, "배포 관제");
+  const policy = page.getByRole("combobox", { name: "표본 기준" });
+  const fault = page.getByRole("combobox", { name: "검증 조건" });
+  const verify = page.getByRole("button", { name: "새 검증 실행" });
+  const proof = page.getByRole("region", { name: "표본 검증 근거" });
+  const log = page.getByRole("region", { name: "배포 검증 근거" });
+  await policy.selectOption("high_risk");
+  for (const [code, issue, decision, detail] of [
+    ["unavailable", "미확인", "미확인 보류", "실제 접수 미확인"],
+    ["missing", "위반", "위반 차단", "실제 접수 0건"],
+  ]) {
+    await fault.selectOption(code);
+    await verify.click();
+    await expect(proof).toContainText(decision);
+    await expect(proof).toContainText(issue + " 1개");
+    await expect(proof).toContainText("단측 95% 상한 산출 불가");
+    await expect(page.getByRole("button", { name: "승인 검토" })).toHaveCount(
+      0,
+    );
+    if (process.env.RR_CAPTURE && code === "missing")
+      await proof.screenshot({
+        path:
+          process.env.RR_CAPTURE +
+          "/sampling-block-" +
+          info.project.name +
+          ".png",
+        animations: "disabled",
+      });
+    await log.getByRole("button", { name: /변경 이력/ }).click();
+    await proof
+      .getByRole("button", { name: "R10 · " + issue + " 근거 보기" })
+      .click();
+    await expect(log.locator(".rel-case[aria-expanded=true]")).toBeFocused();
+    await expect(log.locator(".rel-proof")).toContainText(detail);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBeTruthy();
+  }
+});

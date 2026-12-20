@@ -477,3 +477,35 @@
     font-size: 1rem;
   }
 }
+.rel-samples header .violation {
+  background: #ffedeb;
+  color: #aa3126;
+}
+.rel-family-counts,
+.rel-sample-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 0.86rem;
+  margin: 12px 0;
+}
+.rel-family-counts span:last-child {
+  margin-left: auto;
+  color: var(--muted);
+}
+.rel-sample-links button {
+  font-size: 0.85rem;
+  color: var(--accent);
+  padding: 7px 10px;
+}
+.rel-sample-links svg {
+  width: 15px;
+  height: 15px;
+}
+@media (max-width: 720px) {
+  .rel-family-counts span:last-child {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+}

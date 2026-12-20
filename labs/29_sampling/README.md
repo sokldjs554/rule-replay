@@ -2,22 +2,21 @@
 
 같은 주문을 300번 재실행하면 독립 표본이 300건 생길까? 실습 28의 단측 상한은 **독립 표본 수**에 적용한다. 이번에는 같은 주문군의 반복과 여러 용도로 사용된 사례를 구분하고, 위반이나 미확인이 있으면 상한으로 이를 덮지 못하게 한다.
 
-## 시작
+## 통합 결과
 
-저장소 루트에서 실행한다. 데모는 임시 메모리 DB에 합성 반품 사례를 넣어 기존 배포 검증을 실행한다. 서버, API 키와 실제 주문 데이터는 필요 없다.
+[제출 커밋](https://github.com/sokldjs554/rule-replay/commit/665318cb9f33c1009f9851b8f0584553d60454fd)의 두 함수와 데이터 클래스를 [배포 패키지](../../src/rule_replay/release/sampling_stats.py)로 옮겼다. API는 검증된 반품 사례를 주문군에 연결해 출처와 결과를 집계한다. 표본 조건이 충분하더라도 검토와 승인 등 나머지 배포 조건을 모두 확인한다.
+
+환경 검사 4개, 제공 테스트 49개와 [직접 작성한 테스트 2개](test_sampling_custom.py)를 기본 CI에 포함했다. 저장소 루트에서 실행한다. 데모는 임시 메모리 DB만 사용한다.
 
 ```bash
-git switch main
-git pull --ff-only origin main
-git switch -c practice/sampling-29
 uv sync --frozen
-uv run --frozen pytest -q labs/29_sampling/test_sampling_setup.py
-uv run --frozen python labs/29_sampling/sampling_demo.py
+uv run --frozen pytest -q labs/29_sampling
+uv run --frozen python labs/29_sampling/sampling_demo.py --score
 ```
 
-환경 검사 4개가 통과한다. 기본 데모는 각각 합성 반품 11건을 실행하고 R10의 결과를 출력한다.
+데모는 조건별로 합성 반품 11건을 재실행하고 R10의 근거와 전체 주문군 판정을 출력한다.
 
-| 실행 조건 | R10 | 출처 | 구현 후 표본 판정 |
+| 실행 조건 | R10 | 출처 | 표본 판정 |
 |---|---|---|---|
 | none | clear | development | hold |
 | unavailable | unknown | development | hold |
@@ -25,9 +24,7 @@ uv run --frozen python labs/29_sampling/sampling_demo.py
 
 현재 서버는 합성 사례와 동결 평가 집계만 보유하므로 고위험 기준에서 표본 충족을 인정하지 않는다. 실습의 가상 독립 표본은 로컬 계산용이다. 클라이언트가 운영 표본을 자가 인증할 수 없다.
 
-## 직접 작성할 두 파일
-
-[sampling_stats.py](sampling_stats.py)의 두 함수와 [test_sampling_custom.py](test_sampling_custom.py)의 테스트 두 개를 작성한다. 필요한 import는 직접 추가한다. 입력, 출력 클래스와 제공 테스트, 데모는 유지한다.
+## 구현 계약
 
 ### 1. summarize(rows)
 
@@ -79,25 +76,7 @@ rows = (
 - 독립 주문군 299개가 모두 clear면 sufficient이고 상한은 약 0.00996914679290이다.
 - 위 299개 외에 별도의 개발 주문군에서 미확인이 발생하면 hold이며 상한은 None이다.
 
-### 3. 직접 작성할 테스트
+### 3. 직접 작성한 테스트
 
 1. 한 주문군에 clear, unknown, violation을 각각 다른 id로 넣는다. 순서를 뒤집어도 집계와 차단 판정이 같으며 위반은 한 번만 세는지 확인한다.
 2. `sampling_demo.hypothetical(299)`에 원래 있는 주문군 하나를 골라 새로운 id로 calibration 행을 추가한다. 추가 전후의 독립 표본 수, 상한과 상태를 확인한다. 전체 주문군 수는 같아야 한다.
-
-## 검증과 제출
-
-```bash
-uv run --frozen pytest -q labs/29_sampling
-uv run --frozen python labs/29_sampling/sampling_demo.py --score
-uv run --frozen ruff check labs/29_sampling
-uv run --frozen ruff format --check labs/29_sampling
-```
-
-작성 전에는 환경 검사 4개 통과와 미구현 51개 실패가 정상이다. 완성 후 목표는 환경 검사 4개, 제공 테스트 49개, 직접 작성한 테스트 2개로 **55개 통과**다. 제출 전까지 기본 CI에는 실습 환경 검사만 포함한다.
-
-```bash
-git add labs/29_sampling/sampling_stats.py labs/29_sampling/test_sampling_custom.py
-git diff --cached --stat
-git commit -m "Assess high-risk release samples by family and provenance"
-git push -u origin practice/sampling-29
-```
