@@ -44,9 +44,6 @@
   flex-wrap: wrap;
   gap: 4px;
 }
-.inference-pairs strong {
-  font-size: 1.12rem;
-}
 .inference-families {
   grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
   margin: 10px 0;
@@ -97,5 +94,69 @@
   }
   .inference-pairs button {
     padding: 10px;
+  }
+}
+.inference-heading {
+  margin-top: 18px;
+}
+.inference-pairs strong {
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+.inference .inference-verdict {
+  color: #354667;
+  font-weight: 650;
+}
+.inference-bound {
+  display: grid;
+  grid-template-columns: 1fr minmax(150px, 24%);
+  gap: 16px;
+  padding-top: 18px;
+  margin-top: 16px;
+  border-top: 1px solid var(--edge);
+}
+.inference-bound p {
+  margin: 5px 0 12px;
+}
+.inference-bound [role="group"] {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.inference-bound button {
+  padding: 7px 12px;
+  font-size: 0.82rem;
+}
+.inference-bound button[aria-pressed="true"] {
+  outline: 1px solid var(--accent);
+}
+.inference-bound output {
+  display: grid;
+  align-content: center;
+  gap: 5px;
+  background: var(--bg);
+  padding: 12px 18px;
+  border-radius: 9px;
+}
+.inference-bound strong {
+  font-size: 1.34rem;
+}
+@media (max-width: 650px) {
+  .inference-bound {
+    grid-template-columns: 1fr;
+  }
+  .inference-bound output {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding: 12px;
+  }
+  .inference-bound button {
+    padding: 7px 8px;
+    flex: 1 0 auto;
+  }
+  .inference-bound strong {
+    font-size: 1.12rem;
   }
 }

@@ -2450,11 +2450,27 @@ test("inspect inference inputs across filters and link back to observations", as
     .click();
   const section = panel.getByRole("region", { name: "다중 비교 근거" });
   await expect(section.locator(".inference-pairs strong")).toHaveText([
-    "p = 0.5",
-    "p = 1",
-    "p = 1",
-    "p = 1",
+    "보정 p = 1",
+    "보정 p = 1",
+    "보정 p = 1",
+    "보정 p = 1",
   ]);
+  await expect(section.locator(".inference-pairs")).toContainText(
+    "보정 전 p = 0.5",
+  );
+  await expect(section.getByText("유의차 미확인")).toHaveCount(4);
+  const bounds = section.getByRole("region", { name: "위반 0건 가정" });
+  const readout = bounds.locator("output");
+  await expect(readout).toContainText("2.9513%");
+  for (const [label, value, decision] of [
+    ["0건", "계산 불가", "표본 없음"],
+    ["298건", "1.0002%", "1% 이상"],
+    ["299건", "0.9969%", "1% 미만"],
+  ]) {
+    await bounds.getByRole("button", { name: label, exact: true }).click();
+    await expect(readout).toContainText(value);
+    await expect(readout).toContainText(decision);
+  }
   await expect(section.locator(".inference-families button")).toHaveCount(11);
   await expect(section.locator(".regressed button")).toHaveText(["R00", "R05"]);
   await expect(section.locator(".regressed strong")).toHaveText([
@@ -2478,6 +2494,7 @@ test("inspect inference inputs across filters and link back to observations", as
   await expect(panel.locator("tbody tr")).toHaveCount(11);
   await section.getByRole("button", { name: /정책 A → B/ }).click();
   await expect(section.locator(".regressed")).toHaveCount(0);
+  await expect(readout).toContainText("0.9969%");
   await expect(panel.locator(".bench-summary")).toContainText("B − A");
   await panel.getByRole("button", { name: /차이만 보기/ }).click();
   await expect(details).toHaveCount(0);

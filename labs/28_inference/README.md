@@ -2,20 +2,21 @@
 
 모델 비교에서 네 요인을 함께 살펴볼 때 어느 차이에 통계적 근거가 있는지 계산한다. 이어서 **별도 가정**으로 독립적인 요청을 몇 건 관측해야 위반률 상한이 1% 아래로 내려가는지 확인한다. 두 문제의 표본은 서로 다르다.
 
-## 시작
+## 통합 결과
+
+[제출 커밋](https://github.com/sokldjs554/rule-replay/commit/8d67fa8cb3bca2f87df7cdf3caf7d175ac56ee4a)의 두 함수와 데이터 클래스를 [실험 패키지](../../src/rule_replay/experiments/inference_stats.py)에 옮겼다. 실습과 API가 같은 함수를 사용한다. 환경 검사 1개, 제공 테스트 45개와 직접 작성한 테스트 2개를 기본 CI에 포함했다.
 
 저장소 루트에서 실행한다. 서버, 모델 설치와 API 키가 필요 없다.
 
 ```bash
-git switch main
-git pull --ff-only origin main
-git switch -c practice/inference-28
 uv sync --frozen
-uv run --frozen pytest -q labs/28_inference/test_inference_setup.py
-uv run --frozen python labs/28_inference/inference_demo.py
+uv run --frozen pytest -q labs/28_inference
+uv run --frozen python labs/28_inference/inference_demo.py --score
 ```
 
-환경 검사 **1개**가 통과해야 한다. 데모는 실습 13의 양측 정확 McNemar 검정 결과를 읽는다. 실제 저장된 합성 반품 기록은 설정 5개 × 주문군 11개 × 3회로 165건이다. 주문군 안에서 하나라도 틀리면 그 설정은 해당 주문군에서 실패한다. 화면의 필터와 무관하게 네 비교를 모두 포함한다.
+네 비교의 Holm 보정 p값은 모두 1이다. 유의수준 5%에서 차이를 확인하지 못했다. 모델 교체 후 관찰된 R00과 R05의 회귀는 그대로 표시한다. 별도 가정의 위반률 상한은 298건에서 약 1.0002%, 299건에서 약 0.9969%다.
+
+데모는 실습 13의 양측 정확 McNemar 검정 결과를 읽는다. 실제 저장된 합성 반품 기록은 설정 5개 × 주문군 11개 × 3회로 165건이다. 주문군 안에서 하나라도 틀리면 그 설정은 해당 주문군에서 실패한다. 화면의 필터와 무관하게 네 비교를 모두 포함한다.
 
 | 키 | 변경 요인 | 개선 | 회귀 | 보정 전 p |
 |---|---|---:|---:|---:|
@@ -24,9 +25,7 @@ uv run --frozen python labs/28_inference/inference_demo.py
 | BC | 프롬프트 | 0 | 0 | 1 |
 | BD | 검색 방식 | 0 | 0 | 1 |
 
-## 직접 작성할 파일 두 개
-
-[inference_stats.py](inference_stats.py)의 함수 본문 두 곳과 [test_inference_custom.py](test_inference_custom.py)의 테스트 두 곳을 작성한다. 표준 라이브러리와 테스트용 pytest만 쓴다. 데이터 클래스, 데모, 제공 테스트는 그대로 둔다.
+## 구현 계약
 
 ### 1. holm(rows, alpha=0.05)
 
@@ -68,25 +67,7 @@ uv run --frozen python labs/28_inference/inference_demo.py
 
 위 표는 가정에 따른 계산이다. 운영 위반률 측정이나 자동 배포 승인에 사용하지 않는다.
 
-### 3. 직접 작성할 테스트
+### 3. [직접 작성한 테스트](test_inference_custom.py)
 
 1. 결측 하나를 포함한 가설 네 개의 순서를 바꾸고, 반환 순서가 각 입력과 일치하는지, 같은 키의 보정값과 기각 여부가 유지되는지 확인한다.
 2. 위반 0건을 가정한 50건과 500건의 상한 크기와 1% 미만 여부를 모두 확인한다. 작은 표본은 기준을 넘고 큰 표본은 기준을 충족한다.
-
-## 검증과 제출
-
-```bash
-uv run --frozen pytest -q labs/28_inference
-uv run --frozen python labs/28_inference/inference_demo.py --score
-uv run --frozen ruff check labs/28_inference
-uv run --frozen ruff format --check labs/28_inference
-```
-
-작성 전에는 미구현으로 47개가 실패한다. 작성 후 목표는 환경 검사 1개, 제공 테스트 45개, 직접 작성한 테스트 2개로 **48개 통과**다. 저장소 기본 CI에는 제출 전까지 환경 검사만 포함한다.
-
-```bash
-git add labs/28_inference/inference_stats.py labs/28_inference/test_inference_custom.py
-git diff --cached --stat
-git commit -m "Implement Holm adjustment and zero-event confidence bounds"
-git push -u origin practice/inference-28
-```
