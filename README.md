@@ -91,7 +91,7 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 [데스크톱](docs/consent-desktop.png) · [모바일](docs/consent-mobile.png) · [실습 31](labs/31_consent/)
 
-같은 합성 기록의 9가지 실행을 사용한다. 외부 발송은 없고 기록 저장 파일에는 합성 정보의 원문이 없다. 화면에는 사용 이력과 삭제 후 경로별 관측을 표시한다. 두 판정 함수는 실습 31에 남겨 뒀다.
+같은 합성 기록의 9가지 실행을 사용한다. 외부 발송은 없고 기록 저장 파일에는 합성 정보의 원문이 없다. 사용 위반이 있으면 첫 위반 사건이 선택되고 직전 동의 변경과 작업 버전을 함께 볼 수 있다. 삭제 확인은 8개 검사 경로에 한정한다. 사용 위반과 삭제 상태를 따로 판정하며 결과는 배포 승인 근거에서 제외한다.
 
 ## 답변 근거
 
@@ -493,7 +493,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | GET /healthz | DB와 시드 일관성 검사. 실패 시 503 |
 | GET /v1/workspace | 기본 정책, 사례 및 독립 정답표, 변경 근거와 후보 관계 |
 | POST /v1/policy-diffs | before, after 두 정책을 받아 전체 연결, 빠른 검증 대상과 검색 경로별 근거를 계산한다. 저장이나 정답표 조회 없이 응답한다. 잘못된 입력 형식은 422 |
-| GET /v1/experiments/consent | 추천과 상담의 목적별 동의 이력, 삭제 후 8개 경로의 관측과 검증 해시를 반환한다. |
+| GET /v1/experiments/consent | 목적별 동의 이력, 사용 위반 사건 번호(violations), 삭제 후 8개 경로의 관측, 삭제 판정(erasure)과 검증 해시를 반환한다. |
 | GET /v1/experiments/travel | 합성 예약 1건을 7가지 조건으로 격리 실행하고 알림과 원장, 상태 차이, 수신 집계(receipts), 최종 판정(status), 검증 해시를 반환한다. |
 | POST /v1/state-replays | case_id와 선택한 baseline_fault, fault로 두 정책을 격리 실행한다. 증거를 저장하고 evaluation에 상태 회귀 판정, grounding에 두 답변의 주장별 판정, resolution에 접수 목표별 판정을 반환한다. |
 | GET /v1/state-replays/{id} | 해시를 확인한 뒤 저장된 증거만 재채점하고 회귀 판정을 반환한다. 없는 ID는 404다. |

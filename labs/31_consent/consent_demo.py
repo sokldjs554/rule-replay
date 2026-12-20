@@ -1,8 +1,6 @@
-"""합성 증거를 출력한다. --score는 두 함수를 작성한 뒤 실행한다."""
+"""합성 증거를 출력한다. --score는 실행 분석의 두 판정도 출력한다."""
 
 import argparse
-
-from consent_review import assess_erasure, invalid_uses
 
 from rule_replay.compare.consent import report
 
@@ -23,7 +21,7 @@ def main() -> None:
         )
         print(run.proof)
         if args.score:
-            print("사용 위반", invalid_uses(run.events), "· 삭제 검증", assess_erasure(run.proof))
+            print("사용 위반", run.violations, "· 삭제 검증", run.erasure)
 
 
 if __name__ == "__main__":
