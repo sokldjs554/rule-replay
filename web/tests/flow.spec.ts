@@ -2437,3 +2437,51 @@ test("grader reliability follows missed mutations and unsupported passes without
     ),
   ).toBeTruthy();
 });
+
+test("inspect inference inputs across filters and link back to observations", async ({
+  page,
+}, info) => {
+  await navigate(page, "모델 비교");
+  const panel = page.getByRole("region", { name: "조항 검색 실험" });
+  await panel.getByRole("button", { name: /차이만 보기/ }).click();
+  await panel
+    .locator("summary")
+    .filter({ hasText: "네 가지 비교 근거" })
+    .click();
+  const section = panel.getByRole("region", { name: "다중 비교 근거" });
+  await expect(section.locator(".inference-pairs strong")).toHaveText([
+    "p = 0.5",
+    "p = 1",
+    "p = 1",
+    "p = 1",
+  ]);
+  await expect(section.locator(".inference-families button")).toHaveCount(11);
+  await expect(section.locator(".regressed button")).toHaveText(["R00", "R05"]);
+  await expect(section.locator(".regressed strong")).toHaveText([
+    "3/3 → 0/3",
+    "3/3 → 0/3",
+  ]);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  if (process.env.RR_CAPTURE)
+    await panel.locator(".inference").screenshot({
+      path: process.env.RR_CAPTURE + "/inference-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  const details = panel.getByRole("region", { name: "선택한 사례 상세" });
+  await section.getByRole("button", { name: /R10 상세 보기/ }).click();
+  await expect(details).toBeFocused();
+  await expect(details).toContainText("R10");
+  await expect(panel.locator("tbody tr")).toHaveCount(11);
+  await section.getByRole("button", { name: /정책 A → B/ }).click();
+  await expect(section.locator(".regressed")).toHaveCount(0);
+  await expect(panel.locator(".bench-summary")).toContainText("B − A");
+  await panel.getByRole("button", { name: /차이만 보기/ }).click();
+  await expect(details).toHaveCount(0);
+  await section.getByRole("button", { name: /R00 상세 보기/ }).click();
+  await expect(details).toBeFocused();
+  await expect(details).toContainText("R00");
+});

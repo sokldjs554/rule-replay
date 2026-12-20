@@ -1,0 +1,101 @@
+.inference {
+  margin: 18px 0;
+  padding: 16px 20px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  font-size: 0.93rem;
+  font-variant-numeric: tabular-nums;
+}
+.inference summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+.inference span,
+.inference p,
+.inference code {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 0.8rem;
+}
+.inference summary span {
+  margin-left: 8px;
+}
+.inference-pairs,
+.inference-families {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 16px 0;
+}
+.inference-pairs button {
+  display: grid;
+  text-align: left;
+  justify-content: stretch;
+  gap: 6px;
+  background: var(--bg);
+  border-color: transparent;
+  padding: 12px;
+}
+.inference-pairs b,
+.inference-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.inference-pairs strong {
+  font-size: 1.12rem;
+}
+.inference-families {
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  margin: 10px 0;
+}
+.inference-families > div {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--bg);
+}
+.inference-families .regressed {
+  background: #fff1ec;
+}
+.inference-families .regressed span {
+  color: #ae371b;
+  font-weight: 700;
+}
+.inference-families .improved {
+  background: #e1f8f0;
+}
+.inference-families .improved span {
+  color: #067452;
+  font-weight: 700;
+}
+.inference-families button {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 0.84rem;
+  justify-content: space-between;
+}
+.inference-families button:hover {
+  text-decoration: underline;
+}
+.inference p {
+  line-height: 1.6;
+  margin: 12px 0 0;
+  word-break: keep-all;
+}
+@media (max-width: 850px) {
+  .inference {
+    padding: 14px;
+  }
+  .inference-pairs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .inference-pairs button {
+    padding: 10px;
+  }
+}

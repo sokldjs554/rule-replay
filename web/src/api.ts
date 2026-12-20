@@ -292,6 +292,20 @@ export type PairedLatency = {
   p99_delta_us: number | null;
 };
 export type ExperimentReport = {
+  inference: {
+    pairs: Record<Pair, [ArmCode, ArmCode]>;
+    families: {
+      family: string;
+      case_ids: string[];
+      attempts_per_arm: number;
+      hits: Record<ArmCode, number>;
+    }[];
+    protocol_digest: string;
+    rule: "all-correct";
+    test: "mcnemar-two-sided-exact";
+    alpha: number;
+    release_evidence: false;
+  };
   paired_latency: { BE: PairedLatency };
   capture: {
     digest: string;
