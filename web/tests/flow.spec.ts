@@ -2813,3 +2813,46 @@ test("consent evidence separates usage history from recovery paths", async ({
     page.getByRole("region", { name: "예약 실행 분석" }),
   ).toBeVisible();
 });
+
+test("public trace overlap preserves receipt order and isolates the draft", async ({
+  page,
+}, info) => {
+  await navigate(page, "버전 관리");
+  const panel = page.getByRole("region", { name: "실행 이력 중복 검사" });
+  await expect(panel).toContainText("T-01 · T-02");
+  await expect(
+    panel.getByRole("article", { name: "T-01" }).locator("li"),
+  ).toHaveText([
+    "원장 발권",
+    "원장 예약",
+    "원장 취소",
+    "취소 확인 #1",
+    "발권 확인 #2",
+    "발권 확인 #2",
+    "예약 확인 #3",
+  ]);
+  await expect(
+    panel.getByRole("article", { name: "T-03" }).locator("li"),
+  ).toHaveCount(6);
+  await panel.scrollIntoViewIfNeeded();
+  if (process.env.RR_CAPTURE)
+    await panel.screenshot({
+      path: process.env.RR_CAPTURE + "/overlap-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  await panel.getByRole("button", { name: "기억·동의" }).click();
+  await expect(panel).toContainText("C-01 · C-02");
+  await expect(panel).not.toContainText("T-01");
+  const sample = panel.getByRole("article", { name: "C-03" });
+  await expect(sample.locator("li")).toHaveCount(8);
+  await expect(sample).not.toContainText("상담 조회");
+  await panel.getByLabel("토큰 원문").check();
+  await expect(sample).toContainText("withdraw:recommend:2");
+  await panel.getByRole("button", { name: "항공·호텔" }).click();
+  await expect(panel).toContainText("notice:hotel:2:cancelled:1");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+});

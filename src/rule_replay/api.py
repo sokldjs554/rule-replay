@@ -27,6 +27,7 @@ from rule_replay.experiments import (
     transition,
 )
 from rule_replay.experiments.report import ComparisonRequest, Report, recorded_report
+from rule_replay.holdout import traces
 from rule_replay.models import AnalyzeRequest, Comparison, Workspace
 from rule_replay.policy.analysis import compare
 from rule_replay.policy.document import parse
@@ -182,6 +183,11 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         """Create synthetic replays and compare evaluators on the same evidence."""
         with database.begin() as conn:
             return audit.run(conn)
+
+    @api.get("/v1/experiments/trace-overlap")
+    def trace_overlap() -> traces.Demo:
+        """Show fixed public examples only. No private packet can be supplied."""
+        return traces.demo()
 
     @api.get("/v1/experiments/consent")
     def consent_report() -> consent.Report:

@@ -396,6 +396,12 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 [데스크톱](docs/splits-desktop.png) · [모바일](docs/splits-mobile.png) · [실습 10](labs/10_split/)
 
+### 실행 이력 중복 검사
+
+**버전 관리 → 실행 이력 중복 검사**에서 항공·호텔과 기억·동의를 전환한다. T-01과 T-02는 알림 ID만 달라 정규화 후 정확히 일치한다. T-03은 마지막 예약 확인이 빠졌다. **토큰 원문**을 켜면 반복 알림과 동의 버전이 어떤 입력으로 변환되는지 확인할 수 있다. 화면의 세 분할은 모두 공개 연습용이다.
+
+[데스크톱](docs/overlap-desktop.png) · [모바일](docs/overlap-mobile.png) · [실습 32](labs/32_overlap/) · [비공개 후보 생성](docs/holdout.md#항공과-동의-실행-후보)
+
 ### Python SDK
 
 API를 실행한 상태에서 별도 터미널로 저장소 루트에서 실행한다. SDK는 표준 라이브러리만 사용하는 독립 패키지다.
@@ -493,6 +499,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | GET /healthz | DB와 시드 일관성 검사. 실패 시 503 |
 | GET /v1/workspace | 기본 정책, 사례 및 독립 정답표, 변경 근거와 후보 관계 |
 | POST /v1/policy-diffs | before, after 두 정책을 받아 전체 연결, 빠른 검증 대상과 검색 경로별 근거를 계산한다. 저장이나 정답표 조회 없이 응답한다. 잘못된 입력 형식은 422 |
+| GET /v1/experiments/trace-overlap | 공개 연습 이력 6건과 분할 간 정확 일치 그룹을 반환한다. 비공개 후보를 받지 않는다. |
 | GET /v1/experiments/consent | 목적별 동의 이력, 사용 위반 사건 번호(violations), 삭제 후 8개 경로의 관측, 삭제 판정(erasure)과 검증 해시를 반환한다. |
 | GET /v1/experiments/travel | 합성 예약 1건을 7가지 조건으로 격리 실행하고 알림과 원장, 상태 차이, 수신 집계(receipts), 최종 판정(status), 검증 해시를 반환한다. |
 | POST /v1/state-replays | case_id와 선택한 baseline_fault, fault로 두 정책을 격리 실행한다. 증거를 저장하고 evaluation에 상태 회귀 판정, grounding에 두 답변의 주장별 판정, resolution에 접수 목표별 판정을 반환한다. |

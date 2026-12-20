@@ -44,7 +44,7 @@ export function Experiment<T>({
   label,
   children,
 }: {
-  name: "travel" | "consent";
+  name: "travel" | "consent" | "trace-overlap";
   label: string;
   children: (report: T) => ReactNode;
 }) {
