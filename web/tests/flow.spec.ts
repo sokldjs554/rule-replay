@@ -2881,3 +2881,46 @@ test("public trace overlap preserves receipt order and isolates the draft", asyn
     ),
   ).toBeTruthy();
 });
+
+test("paired review propagates conflicts without changing other groups", async ({
+  page,
+}, info) => {
+  await navigate(page, "버전 관리");
+  const panel = page.getByRole("region", { name: "검토 의견 대조" });
+  const groups = panel.getByRole("group", { name: "검토 묶음" });
+  await expect(groups).toContainText("모순");
+  await expect(groups).toContainText("A · B · C");
+  await expect(groups).toContainText("검토 묶음 4개");
+  await expect(
+    panel.getByRole("table", { name: "쌍별 판정" }).locator("tbody tr"),
+  ).toHaveCount(6);
+  if (process.env.RR_CAPTURE)
+    await panel.screenshot({
+      path:
+        process.env.RR_CAPTURE + "/review-blocks-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  await panel.getByLabel("검토자 1").selectOption("unsure");
+  await expect(groups).toContainText("세 건을 함께 보류");
+  await panel.getByLabel("검토자 1").selectOption("same");
+  await expect(groups).toContainText("세 건을 함께 보류");
+  await panel.getByLabel("검토자 2").selectOption("same");
+  await expect(groups).toContainText("세 쌍 모두");
+  await expect(groups).toContainText("F · G");
+  await expect(groups).not.toContainText("H");
+  await page.route(
+    "**/v1/experiments/trace-review?*",
+    (route) => route.fulfill({ status: 503, json: { detail: "오류" } }),
+    { times: 1 },
+  );
+  await panel.getByRole("button", { name: "초기화" }).click();
+  await expect(panel.getByRole("alert")).toBeVisible();
+  await expect(groups).toHaveCount(0);
+  await panel.getByRole("button", { name: "다시 시도" }).click();
+  await expect(groups).toContainText("모순");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+});

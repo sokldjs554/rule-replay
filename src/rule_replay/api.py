@@ -28,7 +28,8 @@ from rule_replay.experiments import (
     transition,
 )
 from rule_replay.experiments.report import ComparisonRequest, Report, recorded_report
-from rule_replay.holdout import traces
+from rule_replay.holdout import review_demo, traces
+from rule_replay.holdout.review_blocks import Vote
 from rule_replay.models import AnalyzeRequest, Comparison, Workspace
 from rule_replay.policy.analysis import compare
 from rule_replay.policy.document import parse
@@ -189,6 +190,11 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def trace_overlap(threshold: Annotated[int, Query(ge=1, le=100)] = 90) -> traces.Demo:
         """Show fixed public examples only. No private packet can be supplied."""
         return traces.demo(threshold)
+
+    @api.get("/v1/experiments/trace-review")
+    def trace_review(a: Vote = "different", b: Vote = "different") -> review_demo.Demo:
+        """Vary the two fictional votes for A and C. No files or case IDs are accepted."""
+        return review_demo.demo(a, b)
 
     @api.get("/v1/experiments/consent")
     def consent_report() -> consent.Report:

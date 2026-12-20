@@ -2,29 +2,23 @@
 
 import argparse
 import json
-from dataclasses import dataclass
+from collections import Counter
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Literal
+from zipfile import ZIP_DEFLATED, ZipFile
 
 from pydantic import Field, field_validator
 
 from rule_replay.holdout import trace_pool, traces
+from rule_replay.holdout.review_blocks import ReviewedPair, Vote, pair_decision, review_blocks
 from rule_replay.holdout.trace_overlap import Pair, Trace
 from rule_replay.models import Contract
 from rule_replay.policy.document import digest
 
 Seat = Literal["A", "B"]
-Vote = Literal["same", "different", "unsure"]
 SEATS: tuple[Seat, ...] = ("A", "B")
 FORM = Path(__file__).with_name("form") / "trace.html"
-
-
-@dataclass(frozen=True)
-class ReviewedPair:
-    left: str
-    right: str
-    a: Vote
-    b: Vote
 
 
 class Answer(Contract):
@@ -95,14 +89,24 @@ def prepare(data: Round, destination: Path) -> None:
     forms = {s: render(data, s) for s in SEATS}
     destination.mkdir(mode=0o700, parents=True, exist_ok=False)
     for seat, page in forms.items():
-        with (destination / f"Rule-Replay-Trace-{seat}.html").open("x", encoding="utf8") as f:
-            f.write(page)
+        name = f"Rule-Replay-Trace-{seat}"
+        with (destination / f"{name}.html").open("xb") as f:
+            f.write(page.encode())
+        with ZipFile(destination / f"{name}.zip", "x", compression=ZIP_DEFLATED) as archive:
+            archive.writestr(f"{name}.html", page.encode())
 
 
 def read_votes(data: Round, files: tuple[Path, Path]) -> tuple[ReviewedPair, ...]:
     """Check both submissions against the exact local forms before joining by original pair."""
+    return _validated(data, files)[0]
+
+
+def _validated(
+    data: Round, files: tuple[Path, Path]
+) -> tuple[tuple[ReviewedPair, ...], dict[Seat, str]]:
     if not data.pairs:
         raise ValueError("검토할 쌍이 없습니다.")
+    evidence: dict[Seat, str] = {}
     votes: dict[Seat, dict[Pair, Vote]] = {}
     for file in files:
         try:
@@ -115,15 +119,65 @@ def read_votes(data: Round, files: tuple[Path, Path]) -> tuple[ReviewedPair, ...
         mapping = _mapping(data, seat)
         if len(ballot.answers) != len(mapping) or {v.key for v in ballot.answers} != set(mapping):
             raise ValueError("누락, 중복 또는 다른 회차의 항목이 있습니다.")
+        evidence[seat] = digest([ballot.form, {v.key: [v.vote, v.reason] for v in ballot.answers}])
         votes[seat] = {mapping[v.key]: v.vote for v in ballot.answers}
     if set(votes) != set(SEATS):
         raise ValueError("두 검토표가 필요합니다.")
-    return tuple(ReviewedPair(p.left, p.right, votes["A"][p], votes["B"][p]) for p in data.pairs)
+    rows = tuple(ReviewedPair(p.left, p.right, votes["A"][p], votes["B"][p]) for p in data.pairs)
+    return rows, {seat: evidence[seat] for seat in SEATS}
+
+
+def resolve(data: Round, files: tuple[Path, Path], folder: Path | None = None) -> None:
+    """Report aggregate totals. Keep original case IDs and decisions in the local draft only."""
+    rows, evidence = _validated(data, files)
+    decisions = [pair_decision(row.a, row.b) for row in rows]
+    blocks = review_blocks(rows)
+    if data.scope == "private":
+        if folder is None or data != load(folder):
+            raise ValueError("현재 초안과 일치하지 않습니다.")
+        record = {
+            "protocol": "trace-review-v1",
+            "draft_hash": data.source,
+            "ballot_hashes": evidence,
+            "pairs": [
+                dict(asdict(row), decision=d) for row, d in zip(rows, decisions, strict=True)
+            ],
+            "blocks": [asdict(block) for block in blocks],
+            "release_evidence": False,
+        }
+        path = folder / "trace-resolution.json"
+        payload = (json.dumps(record, indent=2, ensure_ascii=False) + "\n").encode()
+        try:
+            with path.open("xb") as stream:
+                stream.write(payload)
+        except FileExistsError:
+            if path.read_bytes() != payload:
+                raise ValueError(
+                    "기존 판정과 달라 저장하지 않았습니다. 원본 응답과 회차를 확인하세요."
+                ) from None
+    counts = Counter(decisions)
+    groups = Counter(b.reason for b in blocks)
+    print(
+        "쌍별 판정 · 동일",
+        counts["same"],
+        "· 다름",
+        counts["different"],
+        "· 보류",
+        counts["pending"],
+    )
+    print(
+        "검토 묶음 · 동일",
+        groups["same"],
+        "· 보류",
+        groups["pending"],
+        "· 모순",
+        groups["conflict"],
+    )
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["prepare", "check"])
+    parser.add_argument("action", choices=["prepare", "check", "resolve"])
     parser.add_argument("paths", type=Path, nargs="+")
     parser.add_argument("--draft", type=Path)
     args = parser.parse_args()
@@ -135,8 +189,11 @@ def main() -> None:
         elif args.action == "check" and len(args.paths) == 2:
             read_votes(data, tuple(args.paths))
             label = "두 검토표 형식과 회차 일치"
+        elif args.action == "resolve" and len(args.paths) == 2:
+            resolve(data, tuple(args.paths), args.draft)
+            label = "로컬 판정 기록 확인" if args.draft else "모의 판정 완료"
         else:
-            parser.error("prepare는 새 폴더 하나, check는 응답 파일 두 개를 지정하세요.")
+            parser.error("prepare는 새 폴더 하나, check와 resolve는 응답 파일 두 개를 지정하세요.")
     except FileExistsError:
         parser.error("기존 폴더를 덮어쓰지 않습니다. 새 폴더를 지정하세요.")
     except (ValueError, OSError) as exc:

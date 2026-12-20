@@ -4,16 +4,10 @@ import argparse
 
 from review_blocks import review_blocks
 
-from rule_replay.holdout.trace_review import ReviewedPair, load
+from rule_replay.holdout.review_demo import sample
+from rule_replay.holdout.trace_review import load
 
-SAMPLE = (
-    ReviewedPair("A", "B", "same", "same"),
-    ReviewedPair("C", "B", "same", "same"),
-    ReviewedPair("A", "C", "different", "different"),
-    ReviewedPair("D", "E", "unsure", "different"),
-    ReviewedPair("F", "G", "same", "same"),
-    ReviewedPair("H", "I", "different", "different"),
-)
+SAMPLE = sample()
 
 
 def main():
