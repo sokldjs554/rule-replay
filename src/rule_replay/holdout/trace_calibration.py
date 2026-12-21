@@ -14,6 +14,7 @@ from rule_replay.compare.travel_review import classify_trip, fold_notices
 from rule_replay.holdout import key_resolution, trace_key, trace_split, traces
 from rule_replay.holdout.scoring import compare_fields, score
 from rule_replay.holdout.trace_scoring import Trial, validate
+from rule_replay.policy.document import digest
 
 
 def predict(item: traces.Evidence) -> dict:
@@ -30,7 +31,7 @@ def predict(item: traces.Evidence) -> dict:
     return {"uses": invalid_uses(item.events), "erasure": assess_erasure(item.proof)}
 
 
-def prepare(folder: Path) -> tuple[Trial, ...]:
+def verified_inputs(folder: Path) -> tuple[str, dict[str, traces.Evidence], dict]:
     """Check the full sealed source. Filter before prediction and return only calibration."""
     source, draft = trace_split.checked(folder)
     batch = trace_key.Batch("private", source, {c.id: c.evidence for c in draft.candidates})
@@ -42,6 +43,12 @@ def prepare(folder: Path) -> tuple[Trial, ...]:
     expected = {
         (r["case_id"], r["field"]): r["value"] for r in key["cells"] if r["case_id"] in selected
     }
+    return digest(key), selected, expected
+
+
+def prepare(folder: Path) -> tuple[Trial, ...]:
+    """Rebuild the reviewed calibration set, then run only the rules baseline."""
+    _, selected, expected = verified_inputs(folder)
     rows = []
     for case_id, item in sorted(selected.items()):
         predictions = predict(item)

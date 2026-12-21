@@ -426,6 +426,8 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 [채점 화면](docs/trace-score-desktop.png) · [모바일](docs/trace-score-mobile.png) · [보정 결과와 한계](docs/verification.md#실습-35-보정-결과)
 
+[실습 36](labs/36_comparison/)에서는 같은 정답표로 두 판정기의 완전 일치와 위험 오판 변화를 비교한다. [공개 예시 2건](docs/verification.md#실습-36--공개-모델-연결과-실패-사례)에서 Qwen2.5 1.5B를 로컬 CPU로 실행했다. 형식 검증을 통과해도 동의 목적과 삭제 증거를 잘못 해석하는 사례가 남았다. [보정 실험 조건](docs/holdout.md#실습-36-비교-조건-고정)은 고정했으며 비공개 모델 비교는 아직 실행하지 않았다.
+
 [실습 34](labs/34_key/) · [예약 화면](docs/key-trip-mobile.png) · [동의 화면](docs/key-consent-desktop.png) · [운영 절차](docs/holdout.md#실습-34-분할-고정과-독립-정답표)
 
 ### Python SDK

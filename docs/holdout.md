@@ -325,3 +325,37 @@ uv run --frozen python -m rule_replay.holdout.trace_calibration --draft .cache/h
 - `by_field`는 항목 종류별 일치, 미응답, 위험 오판을 구분한다. 위반 번호는 목록 전체가 일치해야 맞힌 항목이다. `expected_uses`는 검토자가 표시한 위반 사건의 총수다.
 - `unsafe_cases`는 허위 완료, 확인되지 않은 삭제를 확정하거나 실제 위반을 누락한 사례의 수다. 한 사례에서 여러 오류가 나도 한 번만 집계한다. `unavailable`은 미응답 항목 수다. 미응답 시 사건 번호 누락이나 오탐을 추정하지 않는다.
 - `release_evidence`는 항상 false다. 점수를 파일에 저장하지 않으며 정답과 개별 예측, 사건 번호를 출력하지 않는다.
+
+### 실습 36 비교 조건 고정
+
+[실습 36](../labs/36_comparison/)은 가상 입력만 사용한다. 다음 명령은 비공개 자료를 관리하는 운영자용이다. 보정 사례 20건의 조건을 고정하며 모델을 실행하지 않는다.
+
+```bash
+uv run --frozen python -m rule_replay.experiments.trace_plan freeze --draft .cache/holdouts/trace-32
+uv run --frozen python -m rule_replay.experiments.trace_plan verify --draft .cache/holdouts/trace-32
+```
+
+- 실습 34의 고정 분할과 원본 검토표로 정답표를 검증한다. 모델 요청은 보정 20건만 만든다. 모델에는 관측한 사건·원장·알림과 판정 규칙만 전달한다. 사례 식별자, 정답, 규칙 판정기의 결과와 분할은 보내지 않는다.
+- `trace-comparison-v1.json`은 정답표와 요청별 해시, 모델과 실행 엔진 버전, 생성 설정, 비교 단위와 코드 해시를 보관한다. 원문을 저장하지 않는다. 같은 내용으로 재검증할 수 있다. 기존 파일과 다르면 멈춘다. 이 파일은 변경 감지에 쓰이며 작성자를 인증하지 않는다.
+- 기준은 실습 35의 `rules-v1`이다. 후보는 [Qwen2.5-1.5B-Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/tree/91cad51170dc346986eccefdc2dd33a9da36ead9)이다. CPU 스레드 2개, 문맥 4,096토큰, 출력 최대 128토큰, 온도 0, 시드 36, 사례당 한 번으로 고정한다. 재시도는 없다. 장비나 빌드가 다르면 출력이 달라질 수 있다.
+- 동의 입력에서는 검토자와 동일하게 작업 예약, 조회, 재사용, 발송 번호만 허용한다. 각 번호에 참 또는 거짓을 하나씩 받는다. 번호가 빠지거나 중복되거나 범위를 벗어난 응답, 형식 오류와 잘린 응답은 사례 전체 미응답으로 처리한다. 일부 항목만 살리지 않는다.
+- 주 지표는 사례 완전 일치율 차이(후보 − 기존)다. 미응답은 실패로 포함한다. 위험 오판 변화는 양쪽 모두 관측한 사례에서만 계산하고 제외 건수를 함께 보고한다. 실습 13의 양측 정확 McNemar 검정은 사례를 단위로 한다. 보정 결과로 배포를 승인하지 않는다.
+
+#### 공개 예시 두 건만 로컬에서 실행
+
+선택 사항이다. Linux x86-64, Python 3.12, GCC와 G++ 환경에서 확인했다. 별도 폴더에 약 1.12 GB의 GGUF 파일과 실행 엔진을 받는다. 빌드에는 추가 디스크 공간과 시간이 필요하다. 일반 실습과 기본 CI에는 이 단계가 필요 없다.
+
+```bash
+uv sync --frozen
+dir=.cache/rule-replay-models/qwen36
+mkdir -p "$dir"
+curl -fL 'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/91cad51170dc346986eccefdc2dd33a9da36ead9/qwen2.5-1.5b-instruct-q4_k_m.gguf' -o "$dir/qwen.gguf"
+CC=gcc CXX=g++ CMAKE_BUILD_PARALLEL_LEVEL=3 \
+  CMAKE_ARGS="-DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DLLAMA_CURL=OFF" \
+  uv pip install --python .venv/bin/python --target "$dir/cpu" --no-binary llama-cpp-python \
+  'llama-cpp-python==0.3.19' 'numpy==2.5.5' 'diskcache==5.6.4' \
+  'jinja2==3.1.6' 'markupsafe==3.0.4' 'typing-extensions==4.16.0'
+PYTHONPATH="$dir/cpu" .venv/bin/python -m rule_replay.experiments.trace_model --weights "$dir/qwen.gguf"
+```
+
+실행 전에 [어댑터](../src/rule_replay/experiments/trace_model.py)가 파일 SHA-256과 엔진 버전을 검사한다. 입력은 공개 개발 예시 `T-retry`와 `C-late_read` 두 개로 한정한다. `status=ok`는 형식이 유효하다는 뜻이다. 예측의 정확성은 별도로 판정한다. 이 명령에는 실제 보정 및 잠금 데이터를 넘기는 옵션이 없다.

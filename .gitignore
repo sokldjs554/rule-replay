@@ -62,3 +62,7 @@ trace-key-*.json
 
 progress-key-*.json
 Rule-Replay-34-AB.zip
+
+# Local inference assets and private paired experiment design
+*.gguf
+trace-comparison-*.json
