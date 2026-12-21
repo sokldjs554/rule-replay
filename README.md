@@ -444,6 +444,8 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 [실습 38](labs/38_guard/)에서는 모델의 예약·삭제 완료 주장을 공급사 원장, 알림, 삭제 확인 경로와 동의 이력에 대조한다. 저장된 공개 Qwen 응답으로 허용·검토·차단과 적용 제외를 재생할 수 있다. [고정한 보정 입력](docs/holdout.md#실습-38-자동-종결-검증-입력) 중 모델이 완료를 선언한 건 12건이다.
 
+[실습 39](labs/39_recheck/)에서는 모델이 위반으로 지목한 사용을 당시의 동의 이력과 대조한다. 기존 판정과 재검토 결과를 함께 남기고 삭제 증거가 부족한 경우에는 보류를 유지한다.
+
 [실습 34](labs/34_key/) · [예약 화면](docs/key-trip-mobile.png) · [동의 화면](docs/key-consent-desktop.png) · [운영 절차](docs/holdout.md#실습-34-분할-고정과-독립-정답표)
 
 ### Python SDK
