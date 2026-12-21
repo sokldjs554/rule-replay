@@ -2,20 +2,16 @@
 
 [실습 35](../35_scoring/)에서 한 판정기의 답을 채점했다. 이번에는 기존 방식과 후보 방식에 같은 사례와 정답을 적용한다. 두 방식의 통과 건수가 같더라도 한 건이 개선되고 다른 한 건이 회귀했을 수 있다. 미응답으로 인해 위험 오판이 사라진 것처럼 보이는 문제도 검사한다.
 
-## 시작
+[제출 커밋](https://github.com/sokldjs554/rule-replay/commit/ee3994da65040ed00fbcf1c27a2c0d531efbc5fc)의 두 함수와 내부 집계 함수를 [프로젝트 모듈](../../src/rule_replay/experiments/comparison.py)로 옮겼다. [제출 테스트](test_comparison_custom.py)와 [계약 검사](test_comparison_contract.py)는 같은 구현을 사용한다.
 
-저장소 루트에서 실행한다. 데모는 공개 가상 입력 5건, 7개 항목을 쓴다. 모델 다운로드, API 키, 검토자 파일은 필요 없다.
+## 공개 예시
+
+저장소 루트에서 실행한다. 공개 가상 입력 5건, 7개 항목만 사용한다. 모델 다운로드, API 키와 비공개 자료가 필요 없다.
 
 ```bash
-git switch main
-git pull --ff-only origin main
-git switch -c practice/comparison-36
 uv sync --frozen
-uv run --frozen pytest -q labs/36_comparison/test_comparison_setup.py
-uv run --frozen python labs/36_comparison/comparison_demo.py
+uv run --frozen python labs/36_comparison/comparison_demo.py --compare
 ```
-
-[comparison.py](comparison.py)와 [test_comparison_custom.py](test_comparison_custom.py)에 필요한 import와 본문만 작성한다. [공통 반환 자료형](../../src/rule_replay/experiments/trace_comparison.py)과 제공한 테스트는 수정하지 않는다.
 
 ## 1. pair_cases(baseline, candidate)
 
@@ -70,22 +66,21 @@ assert compare_runs(before, after) == Comparison(
 
 A는 개선, B는 회귀다. 두 방식 모두 1/2건을 통과했다. A의 위험은 해소됐고 B의 위험 변화는 판단할 수 없다.
 
-## 3. 직접 작성할 테스트
+## 3. 직접 작성한 테스트
 
-제공한 사례와 다른 ID와 사건 번호를 쓴다. [테스트 파일](test_comparison_custom.py)의 두 함수를 완성한다.
+[두 회귀 테스트](test_comparison_custom.py)로 다음을 검증한다.
 
-1. 한 동의 사례에서 기존 방식은 위반 사건을 누락하고 삭제 결과는 맞힌다. 후보는 위반 번호를 모두 맞히고 삭제에는 미응답한다. 두 함수의 반환값을 직접 계산한 기대값과 비교한다. 위험 해소는 0건, 위험 변화 미판정은 1건이다.
-2. 두 방식의 행 수, ID, 정답과 예측을 동일하게 두고 한쪽의 `eligible`에 선택하지 않은 번호 하나를 추가한다. 양쪽은 개별적으로 유효해야 한다. 두 함수가 각각 `ValueError`를 발생시키는지 검사한다.
+1. 기존 방식이 위반을 놓치고 후보가 위반은 맞히지만 삭제에 응답하지 않은 경우 위험 해소는 0건, 위험 변화 미판정은 1건이다.
+2. 두 방식의 행 수, ID, 정답과 예측을 동일하게 두고 한쪽의 `eligible`에 선택하지 않은 번호 하나를 추가한다. 개별 검증은 통과해도 두 비교 함수는 모두 거부한다.
 
 ## 검증
 
 ```bash
-uv run --frozen ruff format labs/36_comparison
+uv run --frozen ruff format --check labs/36_comparison
 uv run --frozen ruff check labs/36_comparison
 uv run --frozen pytest -q labs/36_comparison
-uv run --frozen python labs/36_comparison/comparison_demo.py --compare
 ```
 
-초기에는 환경 검사 3개만 통과하고 미구현 100개가 실패한다. 목표는 환경 3개, 계약 98개, 직접 작성한 테스트 2개를 합친 **103개 통과**다. 데모의 가상 입력에서는 양쪽 통과 1건, 개선 2건, 회귀 1건, 양쪽 실패 1건이다. 통과율 차이는 +0.2, 위험 신설과 해소는 각각 1건, 위험 변화 미판정은 2건이다.
+환경 3개, 계약 98개, 직접 작성한 2개를 합친 103개 검사를 CI에서 실행한다. [추가 검사](../../tests/test_case_pairs.py)는 두 사례의 625가지 상태 변화 조합을 검사한다.
 
-[실제 비교 준비](../../docs/holdout.md#실습-36-비교-조건-고정)는 별도 운영 절차다. 이 실습의 가상 출력으로 모델 성능을 보고하지 않는다.
+데모의 가상 입력에서는 양쪽 통과 1건, 개선 2건, 회귀 1건, 양쪽 실패 1건이다. 통과율 차이는 +0.2, 위험 신설과 해소는 각각 1건, 위험 변화 미판정은 2건이다. [실제 보정 실험](../../docs/holdout.md#실습-36-보정-실행과-재채점)은 별도 데이터와 기록을 사용한다.

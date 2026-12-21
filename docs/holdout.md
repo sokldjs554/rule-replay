@@ -359,3 +359,24 @@ PYTHONPATH="$dir/cpu" .venv/bin/python -m rule_replay.experiments.trace_model --
 ```
 
 실행 전에 [어댑터](../src/rule_replay/experiments/trace_model.py)가 파일 SHA-256과 엔진 버전을 검사한다. 입력은 공개 개발 예시 `T-retry`와 `C-late_read` 두 개로 한정한다. `status=ok`는 형식이 유효하다는 뜻이다. 예측의 정확성은 별도로 판정한다. 이 명령에는 실제 보정 및 잠금 데이터를 넘기는 옵션이 없다.
+
+### 실습 36 보정 실행과 재채점
+
+비공개 원본과 고정 조건 파일이 있는 운영자 전용 절차다. 공개 저장소에서 [보정 집계](../src/rule_replay/data/trace_calibration_v1.json)를 확인할 때는 모델이나 비공개 파일이 필요 없다.
+
+최초 실행은 위에서 설치한 CPU 엔진과 고정한 가중치를 사용한다. 이미 측정한 회차에서는 아래의 `replay`만 사용한다.
+
+```bash
+dir=.cache/rule-replay-models/qwen36
+root=.cache/holdouts/trace-32
+uv run --frozen python -m rule_replay.experiments.trace_plan verify --draft "$root"
+PYTHONPATH="$dir/cpu" .venv/bin/python -m rule_replay.experiments.trace_run run --draft "$root" --weights "$dir/qwen.gguf"
+```
+
+실행 폴더 `trace-comparison-run-v1`을 선점한 뒤 요청별로 상태와 정규화한 예측을 저장한다. 중단돼도 기존 폴더를 덮어쓰거나 자동 재시도하지 않는다. 완료된 회차에는 실행 조건과 응답, 비교 코드의 해시 및 집계를 함께 보관한다. 폴더 전체는 비공개로 유지한다.
+
+```bash
+uv run --frozen python -m rule_replay.experiments.trace_run replay --draft .cache/holdouts/trace-32
+```
+
+재채점은 모델 호출 없이 입력과 고정 조건, 요청 순서, 응답 상태와 형식, 집계의 일치 여부를 검증한다. 원본이나 기록이 누락되거나 바뀌면 중단한다. 표준 출력으로는 전체와 도메인별 집계만 제공한다. [측정 결과](verification.md#실습-36-보정-비교-결과)를 배포 근거에서 제외한다.

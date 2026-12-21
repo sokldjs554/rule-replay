@@ -19,6 +19,7 @@ import { ModelLatency } from "./latency";
 import { MarginPanel } from "./margins";
 import { QuotePreview } from "./quote";
 import { ExperimentRuns } from "./experiment-runs";
+import { TraceResults } from "./trace-results";
 import "./experiments.css";
 
 const titles = {
@@ -71,7 +72,10 @@ export function Experiments() {
       </div>
     );
   return report ? (
-    <ExperimentTable report={report} />
+    <>
+      <TraceResults />
+      <ExperimentTable report={report} />
+    </>
   ) : (
     <p role="status">저장된 기록을 비교하고 있습니다…</p>
   );

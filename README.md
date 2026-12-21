@@ -125,6 +125,10 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 ## 모델 비교
 
+**모델 비교 → 규칙 판정기와 Qwen 비교**에서 항공·호텔과 기억·동의 보정 결과를 확인한다. 합성 20건 중 규칙 판정기는 20건, 로컬 CPU에서 실행한 Qwen2.5 1.5B는 1건의 모든 항목을 맞혔다. 신규 위험 오판 9건은 모두 예약 완료 오판이었다. **전체 집계**로 두 도메인의 수치를 JSON으로 받는다. 잠금 평가 35건은 사용하지 않았으며 이 결과로 배포를 승인하지 않는다.
+
+[데스크톱](docs/trace-comparison-desktop.png) · [모바일](docs/trace-comparison-mobile.png) · [보정 결과와 한계](docs/verification.md#실습-36-보정-비교-결과)
+
 **모델 비교 → 모델 → 차이만 보기**로 R05와 R00의 질문, 정답 조항, 두 모델이 첫 번째로 검색한 조항과 반복별 소요 시간을 확인한다. **정책**, **프롬프트**, **검색 방식**을 선택하면 나머지 설정을 고정한 비교로 전환한다. 모바일은 선택한 두 설정만 보여 준다. **기록 다운로드**로 165개 관측값, 조건과 통계를 JSON으로 받는다.
 
 [데스크톱](docs/models-desktop.png) · [모바일](docs/models-mobile.png) · [비교 함수](src/rule_replay/experiments/ablation.py) · [측정 방법과 재현 명령](docs/verification.md#실습-07--조항-검색-모델-비교)
@@ -426,7 +430,7 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 [채점 화면](docs/trace-score-desktop.png) · [모바일](docs/trace-score-mobile.png) · [보정 결과와 한계](docs/verification.md#실습-35-보정-결과)
 
-[실습 36](labs/36_comparison/)에서는 같은 정답표로 두 판정기의 완전 일치와 위험 오판 변화를 비교한다. [공개 예시 2건](docs/verification.md#실습-36--공개-모델-연결과-실패-사례)에서 Qwen2.5 1.5B를 로컬 CPU로 실행했다. 형식 검증을 통과해도 동의 목적과 삭제 증거를 잘못 해석하는 사례가 남았다. [보정 실험 조건](docs/holdout.md#실습-36-비교-조건-고정)은 고정했으며 비공개 모델 비교는 아직 실행하지 않았다.
+[실습 36](labs/36_comparison/)에서는 같은 정답표로 규칙 판정기와 Qwen을 비교했다. [공개 예시](docs/verification.md#실습-36--공개-모델-연결과-실패-사례)로 형식을 점검하고 [조건을 고정](docs/holdout.md#실습-36-비교-조건-고정)한 뒤 보정 20건에서 사례별 회귀 19건을 확인했다. [실패 유형과 해석](docs/verification.md#실습-36-보정-비교-결과)
 
 [실습 34](labs/34_key/) · [예약 화면](docs/key-trip-mobile.png) · [동의 화면](docs/key-consent-desktop.png) · [운영 절차](docs/holdout.md#실습-34-분할-고정과-독립-정답표)
 
@@ -527,6 +531,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | GET /healthz | DB와 시드 일관성 검사. 실패 시 503 |
 | GET /v1/workspace | 기본 정책, 사례 및 독립 정답표, 변경 근거와 후보 관계 |
 | POST /v1/policy-diffs | before, after 두 정책을 받아 전체 연결, 빠른 검증 대상과 검색 경로별 근거를 계산한다. 저장이나 정답표 조회 없이 응답한다. 잘못된 입력 형식은 422 |
+| GET /v1/experiments/trace-comparison | 고정 보정 실험의 전체·도메인별 일치, 개선·회귀와 위험 오판 변화 집계만 반환한다. |
 | GET /v1/experiments/trace-score | 가상 예측 변경에 따른 항목·사례 점수와 위험 판정. `uses=partial, exact, empty, missing` 중 하나와 `erasure=verified, unknown` 중 하나를 선택한다. |
 | GET /v1/experiments/trace-key | 공개 예시의 보류와 불일치를 반환한다. `resolve=true`로 예시 조정 근거와 최종 답을 함께 본다. |
 | GET /v1/experiments/trace-review | 가상 사례 9건의 쌍별 판정과 검토 묶음을 반환한다. A와 C에 관한 두 의견 `a`, `b`는 각각 `same`, `different`(기본값), `unsure` 중 하나다. |

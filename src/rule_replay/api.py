@@ -25,6 +25,7 @@ from rule_replay.experiments import (
     recovery,
     repeats,
     rollout,
+    trace_results,
     transition,
 )
 from rule_replay.experiments.report import ComparisonRequest, Report, recorded_report
@@ -200,6 +201,11 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def trace_answer_key(resolve: bool = False) -> key_demo.Demo:
         """Compare fixed fictional ballots. Never load or update private reviews."""
         return key_demo.demo(resolve)
+
+    @api.get("/v1/experiments/trace-comparison")
+    def trace_comparison() -> trace_results.Calibration:
+        """Read a recorded calibration aggregate without running a model."""
+        return trace_results.recorded()
 
     @api.get("/v1/experiments/trace-score")
     def trace_score(

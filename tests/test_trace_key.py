@@ -515,3 +515,76 @@ def test_model_plan_pins_only_calibration_and_never_infers(
     path.write_bytes(raw + b" ")
     with pytest.raises(ValueError):
         trace_plan.check(tmp_path)
+
+
+def test_capture_once_then_rescore_without_model(calibration_round, tmp_path, monkeypatch):
+    from rule_replay.experiments import trace_model, trace_plan, trace_run
+    from rule_replay.holdout import trace_calibration
+
+    planned = sorted(
+        (c for c in calibration_round.candidates if c.split == "calibration"), key=lambda c: c.id
+    )
+    observed = []
+    engine = object()
+
+    def predict(runtime, evidence):
+        assert runtime is engine
+        observed.append(evidence)
+        if len(observed) == 1:
+            return trace_model.unavailable(evidence, "invalid")
+        if len(observed) == 2:
+            return trace_model.unavailable(evidence, "truncated")
+        if len(observed) == 3:
+            return trace_model.unavailable(evidence, "error")
+        return trace_model.Prediction("ok", trace_calibration.predict(evidence))
+
+    monkeypatch.setattr(trace_model, "predict", predict)
+    monkeypatch.setattr(trace_model, "load", lambda _: engine)
+    weights = tmp_path / "fake"
+    with pytest.raises(FileNotFoundError):
+        trace_run.capture(tmp_path, weights)
+    assert not observed
+    trace_plan.check(tmp_path, freeze=True)
+    trace_run.capture(tmp_path, weights)
+    assert observed == [c.evidence for c in planned]
+    assert len(observed) == 20
+    root = tmp_path / trace_run.RUN
+    monkeypatch.setattr(trace_model, "load", lambda *_: pytest.fail("second model load"))
+    monkeypatch.setattr(trace_model, "predict", lambda *_: pytest.fail("second attempt"))
+    with pytest.raises(FileExistsError):
+        trace_run.capture(tmp_path, weights)
+    with pytest.raises(FileNotFoundError):
+        trace_run.replay(tmp_path)
+    result = trace_run.replay(tmp_path, seal=True)
+    assert result == trace_run.replay(tmp_path)
+    assert result["responses"] == {"ok": 17, "error": 1, "truncated": 1, "invalid": 1}
+    assert not result["release_evidence"]
+    assert not any(c.id in json.dumps(result) for c in calibration_round.candidates)
+    overall = result["overall"]
+    assert overall["comparison"]["risk_unassessed"] == 3
+    assert overall["comparison"]["candidate_unavailable"] == 3
+    assert overall["comparison"]["paired"]["incomplete"] == 0
+    assert overall["candidate"]["summary"]["cases"] == 20
+    assert overall["candidate"]["summary"]["fields"] == 30
+    assert all(d["candidate"]["summary"]["cases"] == 10 for d in result["by_domain"].values())
+    original = (root / trace_run.RESULT).read_bytes()
+    receipt = root / "000.json"
+    data = receipt.read_bytes()
+    assert receipt.stat().st_mode & 0o077 == 0
+    for modified in (
+        (root / "001.json").read_bytes(),
+        data.replace(b'"invalid"', b'"ok"'),
+        data.replace(b'"invalid"', b'"error"'),
+        data + b" ",
+    ):
+        receipt.write_bytes(modified)
+        with pytest.raises(ValueError):
+            trace_run.replay(tmp_path)
+        assert (root / trace_run.RESULT).read_bytes() == original
+    receipt.write_bytes(data)
+    (root / trace_run.RESULT).write_bytes(original + b" ")
+    with pytest.raises(ValueError):
+        trace_run.replay(tmp_path)
+    receipt.rename(tmp_path / "outside.json")
+    with pytest.raises(ValueError):
+        trace_run.replay(tmp_path)
