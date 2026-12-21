@@ -51,6 +51,7 @@ export function Experiment<T>({
     | "trace-prompts"
     | "trace-guard"
     | "trace-recheck"
+    | "trace-bounds"
     | `trace-overlap?threshold=${number}`
     | `trace-score?uses=${string}&erasure=${string}`
     | `trace-key?resolve=${boolean}`

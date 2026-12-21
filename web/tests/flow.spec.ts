@@ -3320,3 +3320,76 @@ test("consent recheck compares the same claims and preserves the selected domain
     panel.getByRole("group", { name: "자동 종결 검증 결과" }),
   ).toContainText("완료 주장 10건");
 });
+
+test("closure bounds separate observed rates, missing denominators and one-sided limits", async ({
+  page,
+}, info) => {
+  await navigate(page, "모델 비교");
+  const panel = page.getByRole("region", { name: "자동 종결 증거 검증" });
+  await panel.getByRole("button", { name: /완료 주장과 증거 대조/ }).click();
+  await page.route(
+    "**/v1/experiments/trace-bounds",
+    (r) => r.fulfill({ status: 503, json: { detail: "일시 오류" } }),
+    { times: 1 },
+  );
+  await panel.getByRole("button", { name: "표본 한계" }).click();
+  await expect(panel.getByRole("alert")).toContainText("표본 한계");
+  await panel.getByRole("button", { name: "다시 시도" }).click();
+  const result = panel.getByRole("group", { name: "자동 종결 표본 한계" });
+  const error = result.getByRole("region", { name: "허용한 요청 중 오판율" });
+  const escape = result.getByRole("region", { name: "위험 요청 중 허용률" });
+  const coverage = result.getByRole("region", { name: "정상 요청 중 허용률" });
+  await expect(error).toContainText("관측 0 / 3건");
+  await expect(escape).toContainText("관측 0 / 9건");
+  await expect(coverage).toContainText("관측 3 / 3건");
+  await expect(result.locator(".limits-bound strong")).toHaveText([
+    "74.46%",
+    "36.55%",
+    "25.54%",
+  ]);
+  await expect(result.getByText("기준 미충족")).toHaveCount(3);
+  await expect(result).toContainText("동시 신뢰수준 95%");
+  if (process.env.RR_CAPTURE)
+    await panel.screenshot({
+      path:
+        process.env.RR_CAPTURE + "/trace-bounds-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  await panel.getByRole("button", { name: "재검토 전", exact: true }).click();
+  await expect(error).toContainText("허용한 요청 없음");
+  await expect(result.locator(".limits-bound strong")).toHaveText([
+    "산출 불가",
+    "36.55%",
+    "0%",
+  ]);
+  await panel.getByRole("button", { name: "항공·호텔" }).click();
+  await expect(coverage).toContainText("정상 요청 없음");
+  await expect(result.locator(".limits-bound strong")).toHaveText([
+    "산출 불가",
+    "87.09%",
+    "산출 불가",
+  ]);
+  await panel.getByRole("button", { name: "기억·동의" }).click();
+  await expect(escape).toContainText("44.28%");
+  await panel.getByRole("button", { name: "재검토 후", exact: true }).click();
+  await expect(error).toContainText("74.46%");
+  const save = page.waitForEvent("download");
+  await panel.getByRole("link", { name: "전체 집계" }).click();
+  const data = JSON.parse(await readFile(await (await save).path(), "utf8"));
+  expect(data.release_evidence).toBe(false);
+  expect(data.overall.before.bounds.error_upper).toBeNull();
+  expect(data.by_domain.consent.after.bounds.escape_upper).toBeCloseTo(
+    0.44284197,
+    7,
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+  await panel.getByRole("button", { name: "동의 재검토 비교" }).click();
+  await expect(result).toHaveCount(0);
+  await expect(
+    panel.getByRole("group", { name: "동의 재검토 결과" }),
+  ).toContainText("완료 주장 10건");
+});

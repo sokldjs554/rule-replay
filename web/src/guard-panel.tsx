@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ChevronDown, Download, ShieldCheck } from "lucide-react";
+import { ClosureLimits, type LimitsReport } from "./closure-limits";
 import { Experiment } from "./evidence";
 import "./guard-panel.css";
 
@@ -287,15 +288,24 @@ function RecheckDetail({ pair, domain }: { pair: Pair; domain: Domain }) {
 
 function ClosureAudit() {
   const [domain, select] = useState<Domain>("overall");
-  const [compare, change] = useState(false);
+  const [view, change] = useState<"guard" | "recheck" | "bounds">("guard");
   return (
     <div className="tc-detail">
       <div className="guard-views" role="group" aria-label="종결 검증 단계">
-        <button aria-pressed={!compare} onClick={() => change(false)}>
+        <button aria-pressed={view === "guard"} onClick={() => change("guard")}>
           기존 판정
         </button>
-        <button aria-pressed={compare} onClick={() => change(true)}>
+        <button
+          aria-pressed={view === "recheck"}
+          onClick={() => change("recheck")}
+        >
           동의 재검토 비교
+        </button>
+        <button
+          aria-pressed={view === "bounds"}
+          onClick={() => change("bounds")}
+        >
+          표본 한계
         </button>
       </div>
       <div className="tc-toolbar">
@@ -311,21 +321,23 @@ function ClosureAudit() {
           ))}
         </div>
         <a
-          href={
-            compare
-              ? "/v1/experiments/trace-recheck"
-              : "/v1/experiments/trace-guard"
-          }
-          download={
-            compare ? "rule-replay-recheck.json" : "rule-replay-guard.json"
-          }
+          href={"/v1/experiments/trace-" + view}
+          download={"rule-replay-" + view + ".json"}
         >
           <Download size={15} />
           전체 집계
         </a>
       </div>
 
-      {compare ? (
+      {view === "bounds" ? (
+        <Experiment<LimitsReport>
+          key="bounds"
+          name="trace-bounds"
+          label="표본 한계"
+        >
+          {(report) => <ClosureLimits report={report} domain={domain} />}
+        </Experiment>
+      ) : view === "recheck" ? (
         <Experiment<Report<Pair>>
           key="recheck"
           name="trace-recheck"
