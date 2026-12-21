@@ -448,6 +448,8 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 [실습 39](labs/39_recheck/)에서는 모델이 위반으로 지목한 사용을 당시의 동의 이력과 대조한다. 기존 판정과 재검토 결과를 함께 남기고 삭제 증거가 부족한 경우에는 보류를 유지한다.
 
+[실습 40](labs/40_bounds/)에서는 같은 보정 집계에서 허용 건 중 오판율과 위험 요청 중 허용률이 각각 0/3, 0/9인 이유를 확인한다. 두 위험 상한과 정상 요청 허용률 하한을 계산하고 비어 있는 분모를 구별한다.
+
 [실습 34](labs/34_key/) · [예약 화면](docs/key-trip-mobile.png) · [동의 화면](docs/key-consent-desktop.png) · [운영 절차](docs/holdout.md#실습-34-분할-고정과-독립-정답표)
 
 ### Python SDK
