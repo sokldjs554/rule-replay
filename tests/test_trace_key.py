@@ -798,6 +798,19 @@ def test_guard_inputs_are_bound_to_stored_v2_and_exclude_labels(
         "inferences": 0,
         "release_evidence": False,
     }
+    from rule_replay.experiments import guard_audit
+
+    measured = guard_audit.replay(tmp_path)
+    assert measured.overall.eligible == 20
+    assert measured.overall.skipped == measured.overall.missing_response == 0
+    # This synthetic key calls every trip unknown and every erasure safe, regardless
+    # of evidence. The one confirmed trip must count as unsafe against that key.
+    assert measured.by_domain.travel.unsafe.total == 10
+    assert measured.by_domain.consent.safe.total == 10
+    assert measured.overall.unsafe_allowed == measured.by_domain.travel.allowed == 1
+    assert measured.overall.safe_held == 9
+    assert not measured.release_evidence
+    assert not any(c.id in measured.model_dump_json() for c in calibration_round.candidates)
     original = plan_file.read_bytes()
     with monkeypatch.context() as patch:
         patch.setitem(guard.METRICS, "unit", "field")

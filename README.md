@@ -125,6 +125,10 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 ## 모델 비교
 
+**모델 비교 → 완료 주장과 증거 대조**에서 Qwen v2가 완료를 선언한 12건을 확인한다. 검증 전에는 9건을 잘못 종결했을 것이다. 증거 검증 후 차단 7건, 검토 5건으로 자동 종결은 없었다. 정상 요청 3건도 모두 검토로 넘어갔다. 이 결과로 실제 배포를 승인하지 않는다.
+
+[데스크톱](docs/trace-guard-desktop.png) · [모바일](docs/trace-guard-mobile.png) · [검증 결과와 한계](docs/verification.md#실습-38-자동-종결-검증-결과)
+
 **모델 비교 → Qwen 지시문 변경 분석**에서 같은 모델의 두 지시문을 비교한다. 합성 보정 사례 20건 중 완전 일치는 1건에서 3건으로 늘었지만, 새 지시문이 동의 사례 4건에서 위험 오판 5개를 일으켰다. **기억·동의**에서 사건별 위반 누락과 삭제 완료 오판을 확인할 수 있다. 후보를 배포에 채택하지 않았다.
 
 [데스크톱](docs/trace-prompts-desktop.png) · [모바일](docs/trace-prompts-mobile.png) · [실측과 실패 분석](docs/verification.md#실습-37-보정-비교-결과)
@@ -438,7 +442,7 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 [실습 37](labs/37_decisions/)에서는 Qwen의 시스템 지시문만 바꿔 비교한다. [공개 예시 7건](docs/verification.md#실습-37-공개-지시문-비교)에서 두 버전이 각각 1건을 통과했고 위험 오판은 각 3건이었다. 위험이 발생한 사례는 모두 달라졌다. 저장된 공개 기록으로 개별 오류가 어떻게 이동했는지 분석할 수 있다.
 
-[실습 38](labs/38_guard/)에서는 모델의 예약·삭제 완료 주장을 공급사 원장, 알림, 삭제 확인 경로와 동의 이력에 대조한다. 저장된 공개 Qwen 응답으로 자동 종결을 허용·보류·차단하거나 적용 대상에서 제외하는 함수를 작성한다. [고정한 보정 입력](docs/holdout.md#실습-38-자동-종결-검증-입력) 중 모델이 완료를 선언한 건 12건이다.
+[실습 38](labs/38_guard/)에서는 모델의 예약·삭제 완료 주장을 공급사 원장, 알림, 삭제 확인 경로와 동의 이력에 대조한다. 저장된 공개 Qwen 응답으로 허용·검토·차단과 적용 제외를 재생할 수 있다. [고정한 보정 입력](docs/holdout.md#실습-38-자동-종결-검증-입력) 중 모델이 완료를 선언한 건 12건이다.
 
 [실습 34](labs/34_key/) · [예약 화면](docs/key-trip-mobile.png) · [동의 화면](docs/key-consent-desktop.png) · [운영 절차](docs/holdout.md#실습-34-분할-고정과-독립-정답표)
 
@@ -539,6 +543,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | GET /healthz | DB와 시드 일관성 검사. 실패 시 503 |
 | GET /v1/workspace | 기본 정책, 사례 및 독립 정답표, 변경 근거와 후보 관계 |
 | POST /v1/policy-diffs | before, after 두 정책을 받아 전체 연결, 빠른 검증 대상과 검색 경로별 근거를 계산한다. 저장이나 정답표 조회 없이 응답한다. 잘못된 입력 형식은 422 |
+| GET /v1/experiments/trace-guard | 자동 종결 대상, 독립 정답표에 따른 안전 여부와 조치, 검토·차단 사유를 업무별로 집계한다. 분모가 0인 비율은 `null`이다. |
 | GET /v1/experiments/trace-prompts | 기존·후보 지시문의 보정 결과를 전체와 업무별로 반환한다. 사례별 비교와 개별 판단 변화 집계를 구분한다. |
 | GET /v1/experiments/trace-comparison | 고정 보정 실험의 전체·도메인별 일치, 개선·회귀와 위험 오판 변화 집계만 반환한다. |
 | GET /v1/experiments/trace-score | 가상 예측 변경에 따른 항목·사례 점수와 위험 판정. `uses=partial, exact, empty, missing` 중 하나와 `erasure=verified, unknown` 중 하나를 선택한다. |
