@@ -432,6 +432,8 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 [실습 36](labs/36_comparison/)에서는 같은 정답표로 규칙 판정기와 Qwen을 비교했다. [공개 예시](docs/verification.md#실습-36--공개-모델-연결과-실패-사례)로 형식을 점검하고 [조건을 고정](docs/holdout.md#실습-36-비교-조건-고정)한 뒤 보정 20건에서 사례별 회귀 19건을 확인했다. [실패 유형과 해석](docs/verification.md#실습-36-보정-비교-결과)
 
+[실습 37](labs/37_decisions/)에서는 Qwen의 시스템 지시문만 바꿔 비교한다. [공개 예시 7건](docs/verification.md#실습-37-공개-지시문-비교)에서 두 버전이 각각 1건을 통과했고 위험 오판은 각 3건이었다. 위험이 발생한 사례는 모두 달라졌다. 저장된 공개 기록으로 개별 오류가 어떻게 이동했는지 분석할 수 있다.
+
 [실습 34](labs/34_key/) · [예약 화면](docs/key-trip-mobile.png) · [동의 화면](docs/key-consent-desktop.png) · [운영 절차](docs/holdout.md#실습-34-분할-고정과-독립-정답표)
 
 ### Python SDK

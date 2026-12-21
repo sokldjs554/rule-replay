@@ -380,3 +380,24 @@ uv run --frozen python -m rule_replay.experiments.trace_run replay --draft .cach
 ```
 
 재채점은 모델 호출 없이 입력과 고정 조건, 요청 순서, 응답 상태와 형식, 집계의 일치 여부를 검증한다. 원본이나 기록이 누락되거나 바뀌면 중단한다. 표준 출력으로는 전체와 도메인별 집계만 제공한다. [측정 결과](verification.md#실습-36-보정-비교-결과)를 배포 근거에서 제외한다.
+
+### 실습 37 지시문 비교
+
+[공개 실습](../labs/37_decisions/)에는 모델 설치나 검토 자료가 필요 없다. 공개 예시 7건의 기록을 직접 다시 만들려면 실습 36의 CPU 엔진과 가중치를 설치한 뒤 아래 명령을 실행한다. 공개 예시에 대해 총 14번 로컬 추론한다. 저장된 실습 파일은 바꾸지 않는다.
+
+```bash
+dir=.cache/rule-replay-models/qwen36
+PYTHONPATH="$dir/cpu" .venv/bin/python -m rule_replay.experiments.trace_prompt --weights "$dir/qwen.gguf"
+```
+
+비공개 보정 비교는 실습 36의 저장된 Qwen 응답을 기준으로 한다. 운영자는 해당 실행을 재채점한 뒤 아래 명령으로 보정 20건의 v2 조건을 고정하고 재확인한다. 두 명령 모두 모델을 호출하지 않는다.
+
+```bash
+root=.cache/holdouts/trace-32
+uv run --frozen python -m rule_replay.experiments.trace_prompt_plan freeze --draft "$root"
+uv run --frozen python -m rule_replay.experiments.trace_prompt_plan verify --draft "$root"
+```
+
+`trace-comparison-prompt-v2.json`은 기존 실행과 계획, 시스템 지시문, 보정 요청 및 코드의 해시를 기록한다. 이전 응답이나 요청 조건이 바뀌면 비교를 중단한다. 모델과 생성 설정을 고정하고 기존 응답과 같은 사례에 대해 후보만 한 번씩 실행하도록 정했다. 잠금 35건은 후보 요청에서 제외한다.
+
+주 지표는 실습 36의 사례 완전 일치율 차이다. 미응답은 실패로 포함한다. 실습 37의 보조 분석에서는 예약과 삭제는 각각 한 판단, 사용 사건은 선택 가능한 번호마다 한 판단이다. 미응답은 해당 판단만 변화 미판정으로 처리한다. 한 사례의 사건들을 독립 표본으로 간주하지 않는다. 어느 결과도 배포 승인에 사용하지 않는다.

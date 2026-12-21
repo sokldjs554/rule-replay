@@ -588,3 +588,54 @@ def test_capture_once_then_rescore_without_model(calibration_round, tmp_path, mo
     receipt.rename(tmp_path / "outside.json")
     with pytest.raises(ValueError):
         trace_run.replay(tmp_path)
+
+
+def test_instruction_plan_requires_verified_v1_and_never_predicts(
+    calibration_round, tmp_path, monkeypatch
+):
+    from rule_replay.experiments import trace_model, trace_plan, trace_prompt, trace_run
+    from rule_replay.experiments import trace_prompt_plan as v2
+    from rule_replay.policy.document import digest
+
+    plan = trace_plan.check(tmp_path, freeze=True)
+    monkeypatch.setattr(trace_model, "load", lambda _: object())
+    monkeypatch.setattr(
+        trace_model, "predict", lambda _, item: trace_model.unavailable(item, "error")
+    )
+    with pytest.raises(FileNotFoundError):
+        v2.check(tmp_path, freeze=True)
+    trace_run.capture(tmp_path, tmp_path / "fake")
+    trace_run.replay(tmp_path, seal=True)
+
+    def forbidden(*args):
+        pytest.fail("planning must not load a model or predict")
+
+    monkeypatch.setattr(trace_model, "load", forbidden)
+    monkeypatch.setattr(trace_model, "predict", forbidden)
+    monkeypatch.setattr(trace_prompt, "predict", forbidden)
+    proposed = v2.check(tmp_path, freeze=True)
+    assert proposed == v2.check(tmp_path) == v2.check(tmp_path, freeze=True)
+    assert proposed["candidate"] == plan["candidate"]
+    assert proposed["metrics"] == plan["metrics"]
+    assert proposed["runs_per_case"] == 1 and proposed["retries"] == 0
+    assert proposed["cases"] == 20 and not proposed["release_evidence"]
+    assert proposed["requests"] == [
+        digest([c.id, trace_prompt.prompt(c.evidence), trace_model.schema(c.evidence)])
+        for c in sorted(calibration_round.candidates, key=lambda c: c.id)
+        if c.split == "calibration"
+    ]
+    path = tmp_path / v2.NAME
+    raw = path.read_bytes()
+    with monkeypatch.context() as patch:
+        patch.setitem(trace_prompt.INSTRUCTIONS, "travel", "changed")
+        with pytest.raises(ValueError):
+            v2.check(tmp_path, freeze=True)
+        assert path.read_bytes() == raw
+    with monkeypatch.context() as patch:
+        patch.setattr(trace_prompt, "prompt", lambda item: trace_model.prompt(item) + " ")
+        with pytest.raises(ValueError):
+            v2.check(tmp_path)
+    receipt = tmp_path / trace_run.RUN / "000.json"
+    receipt.write_bytes(receipt.read_bytes() + b" ")
+    with pytest.raises(ValueError):
+        v2.check(tmp_path)
