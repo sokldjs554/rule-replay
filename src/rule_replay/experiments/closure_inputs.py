@@ -60,18 +60,18 @@ def calibration() -> dict[str, ClosureCounts]:
     }
 
 
-def binomial_cdf(k: int, n: int, p: float) -> float:
-    """P(X <= k) for valid binomial inputs. Public helper for lab 40."""
+def binomial_cdf(k: int, n: int, p: float, *, complement: bool = False) -> float:
+    """P(X <= k), or P(n-X <= k) with complement=True to avoid rounding 1-p."""
     if type(k) is not int or type(n) is not int or not 0 <= k <= n <= MAX_CASES:
         raise ValueError("이항분포의 관측 건수와 표본 수를 확인하세요.")
     if type(p) not in (float, int) or not 0 <= p <= 1:
         raise ValueError("확률은 0 이상 1 이하여야 합니다.")
-    if k == n or p == 0:
+    if k == n or p == (1 if complement else 0):
         return 1.0
-    if p == 1:
+    if p == (0 if complement else 1):
         return 0.0
     # Evaluate probabilities in log space so large binomial coefficients never overflow.
-    return min(1.0, exp(_log_cdf(k, n, p)))
+    return min(1.0, exp(_log_cdf(k, n, p, complement=complement)))
 
 
 def _log_cdf(k: int, n: int, p: float, *, complement: bool = False) -> float:

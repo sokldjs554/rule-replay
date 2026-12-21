@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
 import { request } from "./api";
 import { download } from "./evidence";
+import { CollectionPlanner, defaultRates } from "./collection-planner";
 import "./sample-sizing.css";
 
 type Scenario = { unsafe_allowed: number; safe_held: number; budget: number };
@@ -159,10 +160,12 @@ function Projection({ data }: { data: Result }) {
 }
 
 export function SampleSizing() {
+  const [rates, setRates] = useState(defaultRates);
   const [draft, edit] = useState(initial);
   const [submitted, submit] = useState<typeof initial | null>(initial);
   const [data, show] = useState<Result>();
   const [failed, fail] = useState(false);
+  const c = data?.plan.projected;
   const valid = Object.values(draft).every(
     (v) => /^\d+$/.test(v) && Number(v) <= 10000,
   );
@@ -242,6 +245,15 @@ export function SampleSizing() {
           <p role="status">표본 구성을 계산하고 있습니다…</p>
         )}
       </div>
+      {data && c && (
+        <CollectionPlanner
+          safe={c.safe_allowed + c.safe_held}
+          unsafe={c.unsafe_allowed + c.unsafe_held}
+          budget={data.scenario.budget}
+          draft={rates}
+          edit={setRates}
+        />
+      )}
     </div>
   );
 }

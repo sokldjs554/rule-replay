@@ -97,7 +97,7 @@ export function Experiment<T>({
 }
 
 export function download(
-  name: "travel" | "consent" | "trace-sizing",
+  name: "travel" | "consent" | "trace-sizing" | "trace-collection",
   report: unknown,
 ) {
   const url = URL.createObjectURL(

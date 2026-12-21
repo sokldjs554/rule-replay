@@ -19,6 +19,7 @@ from rule_replay.experiments import (
     ablation,
     api_timing,
     closure_report,
+    collection_report,
     guard_results,
     load_capture,
     load_profile,
@@ -97,6 +98,13 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return JSONResponse(
                 status_code=422,
                 content={"detail": "구매일, 신청일과 기존 주문 적용 조건을 확인하세요."},
+            )
+        if _request.url.path == "/v1/experiments/trace-collection":
+            return JSONResponse(
+                status_code=422,
+                content={
+                    "detail": "정상·위험 최소 수량, 위험 비율 범위, 목표 확률과 예산을 확인하세요."
+                },
             )
         if _request.url.path == "/v1/experiments/trace-sizing":
             return JSONResponse(
@@ -235,6 +243,13 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def trace_sizing(data: sizing_report.SizingRequest) -> sizing_report.SizingReport:
         """Compute a hypothetical minimum composition, independent of calibration cases."""
         return sizing_report.calculate(data)
+
+    @api.post("/v1/experiments/trace-collection")
+    def trace_collection(
+        data: collection_report.CollectionRequest,
+    ) -> collection_report.CollectionReport:
+        """Plan fixed-size sampling for two quotas without collecting or labeling requests."""
+        return collection_report.calculate(data)
 
     @api.get("/v1/experiments/trace-prompts")
     def trace_prompts() -> trace_results.PromptCalibration:
