@@ -1,0 +1,10 @@
+{
+  "suite_digest": "2d518ed56c0c11245b308a02c1a1673e4959783ccabc92c11ebcc1bed45e7899",
+  "model_digest": "e7bc5020fc0e7e4312dd1114fc7c28444bd32cf25bcadabe513c105aa9726d45",
+  "expected": {
+    "C19": {"kind": "ambiguous"},
+    "C23": {"kind": "ambiguous"},
+    "C25": {"kind": "completed", "action": "refund"},
+    "C26": {"kind": "limit", "limit": 30, "unit": "calendar_day"}
+  }
+}
