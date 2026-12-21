@@ -811,6 +811,35 @@ def test_guard_inputs_are_bound_to_stored_v2_and_exclude_labels(
     assert measured.overall.safe_held == 9
     assert not measured.release_evidence
     assert not any(c.id in measured.model_dump_json() for c in calibration_round.candidates)
+
+    from rule_replay.experiments import trace_recheck_plan as recheck
+    from rule_replay.experiments.guard_types import GuardDecision
+
+    snapshot, same = recheck.checked(tmp_path, freeze=True)
+    assert same == rows
+    assert len(set(snapshot["inputs"])) == len(rows)
+    frozen = tmp_path / recheck.NAME
+    raw = frozen.read_bytes()
+    assert frozen.stat().st_mode & 0o077 == 0
+    assert not any(c.id.encode() in raw for c in calibration_round.candidates)
+    with monkeypatch.context() as patch:
+        patch.setattr(guard, "checked", lambda _: (plan, rows))
+        patch.setattr(sys, "argv", ["recheck", "verify", "--draft", str(tmp_path)])
+        recheck.main()
+        summary = json.loads(capsys.readouterr().out)
+        assert summary == snapshot["baseline"]
+        assert summary["cases"] == sum(summary["actions"].values()) == 20
+        assert summary["actions"]["allow"] == measured.overall.allowed
+        assert not summary["release_evidence"] and summary["inferences"] == 0
+        with patch.context() as change:
+            change.setitem(recheck.METRICS, "primary", "allowed")
+            with pytest.raises(ValueError):
+                recheck.checked(tmp_path, freeze=True)
+        patch.setattr(guard_audit, "_decision", lambda _: GuardDecision("skip"))
+        with pytest.raises(ValueError):
+            recheck.checked(tmp_path)
+        assert frozen.read_bytes() == raw
+
     original = plan_file.read_bytes()
     with monkeypatch.context() as patch:
         patch.setitem(guard.METRICS, "unit", "field")
