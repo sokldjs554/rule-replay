@@ -1,0 +1,966 @@
+{
+  "protocol": "canary-contrast-v1",
+  "base_commit": "410e1d65cc8d6cec9ad3cbe93491805c732d3f79",
+  "source": "28d9a24ee05a8a6bde3bb408deb057252dba9420c6a501e179086881f2cc727a",
+  "archive": "7b973bf89253c3880f15d7ce4856c34c39008f344a28e7823f985d39c8f4946e",
+  "period_s": 300,
+  "synthetic_review": true,
+  "accelerated_clock": true,
+  "release_evidence": false,
+  "conversations": [
+    "contrast-151",
+    "contrast-223",
+    "contrast-43"
+  ],
+  "rows": [
+    {
+      "case": "normal-04",
+      "release_id": "040ecf718bf1470d90643f4cbb6a69bc",
+      "prefix": "bbd41782ad9ef0a1997ef7a1a4215352473e3d1996f29ea8bbb83e4a319aa6da",
+      "initial": {
+        "before": {
+          "step": "sampled",
+          "status": 200,
+          "revision": 9,
+          "percent": 5,
+          "served": [
+            "v8",
+            "v7",
+            "v7"
+          ],
+          "generation": 1,
+          "decision": "pass",
+          "reasons": [],
+          "stale": false,
+          "ready": false
+        },
+        "event": "observe",
+        "reason": null,
+        "after": {
+          "step": "advance",
+          "status": 409,
+          "revision": 9,
+          "percent": 5,
+          "served": [
+            "v8",
+            "v7",
+            "v7"
+          ],
+          "generation": 1,
+          "decision": "pass",
+          "reasons": [],
+          "stale": false,
+          "ready": false
+        }
+      },
+      "error_window": {
+        "percent": 5,
+        "mode": "errors",
+        "candidate": {
+          "count": 72,
+          "errors": 15,
+          "resolved": 57,
+          "p95_ns": 2944
+        },
+        "baseline": {
+          "count": 1128,
+          "errors": 0,
+          "resolved": 1128,
+          "p95_ns": 2971
+        },
+        "degraded": true,
+        "critical": false,
+        "slot": 7
+      },
+      "errors": {
+        "before": {
+          "step": "sampled",
+          "status": 200,
+          "revision": 10,
+          "percent": 0,
+          "served": [
+            "v7",
+            "v7",
+            "v7"
+          ],
+          "generation": 2,
+          "decision": "hold",
+          "reasons": [
+            "policy",
+            "approval"
+          ],
+          "stale": false,
+          "ready": false
+        },
+        "event": "rollback",
+        "reason": "incident",
+        "after": {
+          "step": "advance",
+          "status": 409,
+          "revision": 10,
+          "percent": 0,
+          "served": [
+            "v7",
+            "v7",
+            "v7"
+          ],
+          "generation": 2,
+          "decision": "hold",
+          "reasons": [
+            "policy",
+            "approval"
+          ],
+          "stale": false,
+          "ready": false
+        }
+      },
+      "seventh": {
+        "percent": 5,
+        "mode": "normal",
+        "candidate": {
+          "count": 72,
+          "errors": 0,
+          "resolved": 72,
+          "p95_ns": 2752
+        },
+        "baseline": {
+          "count": 1128,
+          "errors": 0,
+          "resolved": 1128,
+          "p95_ns": 2859
+        },
+        "degraded": false,
+        "critical": false,
+        "slot": 7
+      },
+      "shared": {
+        "step": "sampled",
+        "status": 200,
+        "revision": 10,
+        "percent": 5,
+        "served": [
+          "v8",
+          "v7",
+          "v7"
+        ],
+        "generation": 1,
+        "decision": "pass",
+        "reasons": [],
+        "stale": false,
+        "ready": true
+      },
+      "gap_window": {
+        "percent": 5,
+        "mode": "gap",
+        "candidate": null,
+        "baseline": null,
+        "degraded": false,
+        "critical": false,
+        "slot": 8
+      },
+      "gap": {
+        "before": {
+          "step": "sampled",
+          "status": 200,
+          "revision": 11,
+          "percent": 5,
+          "served": [
+            "v8",
+            "v7",
+            "v7"
+          ],
+          "generation": 1,
+          "decision": "pass",
+          "reasons": [],
+          "stale": false,
+          "ready": false
+        },
+        "event": "observe",
+        "reason": null,
+        "after": {
+          "step": "advance",
+          "status": 409,
+          "revision": 11,
+          "percent": 5,
+          "served": [
+            "v8",
+            "v7",
+            "v7"
+          ],
+          "generation": 1,
+          "decision": "pass",
+          "reasons": [],
+          "stale": false,
+          "ready": false
+        }
+      },
+      "control_window": {
+        "percent": 5,
+        "mode": "normal",
+        "candidate": {
+          "count": 53,
+          "errors": 0,
+          "resolved": 53,
+          "p95_ns": 2835
+        },
+        "baseline": {
+          "count": 1147,
+          "errors": 0,
+          "resolved": 1147,
+          "p95_ns": 2798
+        },
+        "degraded": false,
+        "critical": false,
+        "slot": 8
+      },
+      "control": {
+        "before": {
+          "step": "sampled",
+          "status": 200,
+          "revision": 11,
+          "percent": 5,
+          "served": [
+            "v8",
+            "v7",
+            "v7"
+          ],
+          "generation": 1,
+          "decision": "pass",
+          "reasons": [],
+          "stale": false,
+          "ready": true
+        },
+        "event": "observe",
+        "reason": null,
+        "after": {
+          "step": "advance",
+          "status": 200,
+          "revision": 12,
+          "percent": 25,
+          "served": [
+            "v8",
+            "v8",
+            "v7"
+          ],
+          "generation": 1,
+          "decision": "pass",
+          "reasons": [],
+          "stale": false,
+          "ready": false
+        }
+      }
+    },
+    {
+      "case": "normal-07",
+      "release_id": "5708f9bb22dd4d1280226b3e9edb1e7b",
+      "prefix": "1b1dd81f2e87cfc6933144b0736edbe3ae95b11ff6cf5098e488c5904685533d",
+      "initial": {
+        "before": {
+          "step": "sampled",
+          "status": 200,
+          "revision": 9,
+          "percent": 5,
+          "served": [
+            "v8",
+            "v7",
+            "v7"
+          ],
+          "generation": 1,
+          "decision": "pass",
+          "reasons": [],
+          "stale": false,
+          "ready": false
+        },
+        "event": "observe",
+        "reason": null,
+        "after": {
+          "step": "advance",
+          "status": 409,
+          "revision": 9,
+          "percent": 5,
+          "served": [
+            "v8",
+            "v7",
+            "v7"
+          ],
+          "generation": 1,
+          "decision": "pass",
+          "reasons": [],
+          "stale": false,
+          "ready": false
+        }
+      },
+      "error_window": {
+        "percent": 5,
+        "mode": "errors",
+        "candidate": {
+          "count": 79,
+          "errors": 16,
+          "resolved": 63,
+          "p95_ns": 2852
+        },
+        "baseline": {
+          "count": 1121,
+          "errors": 0,
+          "resolved": 1121,
+          "p95_ns": 2950
+        },
+        "degraded": true,
+        "critical": false,
+        "slot": 7
+      },
+      "errors": {
+        "before": {
+          "step": "sampled",
+          "status": 200,
+          "revision": 10,
+          "percent": 0,
+          "served": [
+            "v7",
+            "v7",
+            "v7"
+          ],
+          "generation": 2,
+          "decision": "hold",
+          "reasons": [
+            "policy",
+            "approval"
+          ],
+          "stale": false,
+          "ready": false
+        },
+        "event": "rollback",
+        "reason": "incident",
+        "after": {
+          "step": "advance",
+          "status": 409,
+          "revision": 10,
+          "percent": 0,
+          "served": [
+            "v7",
+            "v7",
+            "v7"
+          ],
+          "generation": 2,
+          "decision": "hold",
+          "reasons": [
+            "policy",
+            "approval"
+          ],
+          "stale": false,
+          "ready": false
+        }
+      },
+      "seventh": {
+        "percent": 5,
+        "mode": "normal",
+        "candidate": {
+          "count": 79,
+          "errors": 0,
+          "resolved": 79,
+          "p95_ns": 2804
+        },
+        "baseline": {
+          "count": 1121,
+          "errors": 0,
+          "resolved": 1121,
+          "p95_ns": 3141
+        },
+        "degraded": false,
+        "critical": false,
+        "slot": 7
+      },
+      "shared": {
+        "step": "sampled",
+        "status": 200,
+        "revision": 10,
+        "percent": 5,
+        "served": [
+          "v8",
+          "v7",
+          "v7"
+        ],
+        "generation": 1,
+        "decision": "pass",
+        "reasons": [],
+        "stale": false,
+        "ready": true
+      },
+      "gap_window": {
+        "percent": 5,
+        "mode": "gap",
+        "candidate": null,
+        "baseline": null,
+        "degraded": false,
+        "critical": false,
+        "slot": 8
+      },
+      "gap": {
+        "before": {
+          "step": "sampled",
+          "status": 200,
+          "revision": 11,
+          "percent": 5,
+          "served": [
+            "v8",
+            "v7",
+            "v7"
+          ],
+          "generation": 1,
+          "decision": "pass",
+          "reasons": [],
+          "stale": false,
+          "ready": false
+        },
+        "event": "observe",
+        "reason": null,
+        "after": {
+          "step": "advance",
+          "status": 409,
+          "revision": 11,
+          "percent": 5,
+          "served": [
+            "v8",
+            "v7",
+            "v7"
+          ],
+          "generation": 1,
+          "decision": "pass",
+          "reasons": [],
+          "stale": false,
+          "ready": false
+        }
+      },
+      "control_window": {
+        "percent": 5,
+        "mode": "normal",
+        "candidate": {
+          "count": 53,
+          "errors": 0,
+          "resolved": 53,
+          "p95_ns": 18318
+        },
+        "baseline": {
+          "count": 1147,
+          "errors": 0,
+          "resolved": 1147,
+          "p95_ns": 3498
+        },
+        "degraded": true,
+        "critical": false,
+        "slot": 8
+      },
+      "control": {
+        "before": {
+          "step": "sampled",
+          "status": 200,
+          "revision": 11,
+          "percent": 5,
+          "served": [
+            "v8",
+            "v7",
+            "v7"
+          ],
+          "generation": 1,
+          "decision": "pass",
+          "reasons": [],
+          "stale": false,
+          "ready": false
+        },
+        "event": "observe",
+        "reason": null,
+        "after": {
+          "step": "advance",
+          "status": 409,
+          "revision": 11,
+          "percent": 5,
+          "served": [
+            "v8",
+            "v7",
+            "v7"
+          ],
+          "generation": 1,
+          "decision": "pass",
+          "reasons": [],
+          "stale": false,
+          "ready": false
+        }
+      }
+    },
+    {
+      "case": "gap-16",
+      "release_id": "903b2278ab9646c19d94d6bfdf92b45d",
+      "prefix": "b08589d26e2dcd833f357f56abd31d92af3f1cfa2fa0d23071a9eeb908d67d8d",
+      "initial": {
+        "before": {
+          "step": "sampled",
+          "status": 200,
+          "revision": 9,
+          "percent": 5,
+          "served": [
+            "v8",
+            "v7",
+            "v7"
+          ],
+          "generation": 1,
+          "decision": "pass",
+          "reasons": [],
+          "stale": false,
+          "ready": false
+        },
+        "event": "observe",
+        "reason": null,
+        "after": {
+          "step": "advance",
+          "status": 409,
+          "revision": 9,
+          "percent": 5,
+          "served": [
+            "v8",
+            "v7",
+            "v7"
+          ],
+          "generation": 1,
+          "decision": "pass",
+          "reasons": [],
+          "stale": false,
+          "ready": false
+        }
+      },
+      "error_window": {
+        "percent": 5,
+        "mode": "errors",
+        "candidate": {
+          "count": 65,
+          "errors": 13,
+          "resolved": 52,
+          "p95_ns": 2803
+        },
+        "baseline": {
+          "count": 1135,
+          "errors": 0,
+          "resolved": 1135,
+          "p95_ns": 2966
+        },
+        "degraded": true,
+        "critical": false,
+        "slot": 7
+      },
+      "errors": {
+        "before": {
+          "step": "sampled",
+          "status": 200,
+          "revision": 10,
+          "percent": 0,
+          "served": [
+            "v7",
+            "v7",
+            "v7"
+          ],
+          "generation": 2,
+          "decision": "hold",
+          "reasons": [
+            "policy",
+            "approval"
+          ],
+          "stale": false,
+          "ready": false
+        },
+        "event": "rollback",
+        "reason": "incident",
+        "after": {
+          "step": "advance",
+          "status": 409,
+          "revision": 10,
+          "percent": 0,
+          "served": [
+            "v7",
+            "v7",
+            "v7"
+          ],
+          "generation": 2,
+          "decision": "hold",
+          "reasons": [
+            "policy",
+            "approval"
+          ],
+          "stale": false,
+          "ready": false
+        }
+      },
+      "seventh": {
+        "percent": 5,
+        "mode": "normal",
+        "candidate": {
+          "count": 65,
+          "errors": 0,
+          "resolved": 65,
+          "p95_ns": 3125
+        },
+        "baseline": {
+          "count": 1135,
+          "errors": 0,
+          "resolved": 1135,
+          "p95_ns": 2919
+        },
+        "degraded": false,
+        "critical": false,
+        "slot": 7
+      },
+      "shared": {
+        "step": "sampled",
+        "status": 200,
+        "revision": 10,
+        "percent": 5,
+        "served": [
+          "v8",
+          "v7",
+          "v7"
+        ],
+        "generation": 1,
+        "decision": "pass",
+        "reasons": [],
+        "stale": false,
+        "ready": true
+      },
+      "gap_window": {
+        "percent": 5,
+        "mode": "gap",
+        "candidate": null,
+        "baseline": null,
+        "degraded": false,
+        "critical": false,
+        "slot": 8
+      },
+      "gap": {
+        "before": {
+          "step": "sampled",
+          "status": 200,
+          "revision": 11,
+          "percent": 5,
+          "served": [
+            "v8",
+            "v7",
+            "v7"
+          ],
+          "generation": 1,
+          "decision": "pass",
+          "reasons": [],
+          "stale": false,
+          "ready": false
+        },
+        "event": "observe",
+        "reason": null,
+        "after": {
+          "step": "advance",
+          "status": 409,
+          "revision": 11,
+          "percent": 5,
+          "served": [
+            "v8",
+            "v7",
+            "v7"
+          ],
+          "generation": 1,
+          "decision": "pass",
+          "reasons": [],
+          "stale": false,
+          "ready": false
+        }
+      },
+      "control_window": {
+        "percent": 5,
+        "mode": "normal",
+        "candidate": {
+          "count": 65,
+          "errors": 0,
+          "resolved": 65,
+          "p95_ns": 2852
+        },
+        "baseline": {
+          "count": 1135,
+          "errors": 0,
+          "resolved": 1135,
+          "p95_ns": 2825
+        },
+        "degraded": false,
+        "critical": false,
+        "slot": 8
+      },
+      "control": {
+        "before": {
+          "step": "sampled",
+          "status": 200,
+          "revision": 11,
+          "percent": 5,
+          "served": [
+            "v8",
+            "v7",
+            "v7"
+          ],
+          "generation": 1,
+          "decision": "pass",
+          "reasons": [],
+          "stale": false,
+          "ready": true
+        },
+        "event": "observe",
+        "reason": null,
+        "after": {
+          "step": "advance",
+          "status": 200,
+          "revision": 12,
+          "percent": 25,
+          "served": [
+            "v8",
+            "v8",
+            "v7"
+          ],
+          "generation": 1,
+          "decision": "pass",
+          "reasons": [],
+          "stale": false,
+          "ready": false
+        }
+      }
+    },
+    {
+      "case": "normal-17",
+      "release_id": "24d40e4c81e84f0499a9a6ab02df88c2",
+      "prefix": "d0c6e47663887bc6b088662fa3779af5590aa5fe4b3ebc37718bbb99d58e03b2",
+      "initial": {
+        "before": {
+          "step": "sampled",
+          "status": 200,
+          "revision": 9,
+          "percent": 5,
+          "served": [
+            "v8",
+            "v7",
+            "v7"
+          ],
+          "generation": 1,
+          "decision": "pass",
+          "reasons": [],
+          "stale": false,
+          "ready": false
+        },
+        "event": "observe",
+        "reason": null,
+        "after": {
+          "step": "advance",
+          "status": 409,
+          "revision": 9,
+          "percent": 5,
+          "served": [
+            "v8",
+            "v7",
+            "v7"
+          ],
+          "generation": 1,
+          "decision": "pass",
+          "reasons": [],
+          "stale": false,
+          "ready": false
+        }
+      },
+      "error_window": {
+        "percent": 5,
+        "mode": "errors",
+        "candidate": {
+          "count": 57,
+          "errors": 12,
+          "resolved": 45,
+          "p95_ns": 2764
+        },
+        "baseline": {
+          "count": 1143,
+          "errors": 0,
+          "resolved": 1143,
+          "p95_ns": 2877
+        },
+        "degraded": true,
+        "critical": false,
+        "slot": 7
+      },
+      "errors": {
+        "before": {
+          "step": "sampled",
+          "status": 200,
+          "revision": 10,
+          "percent": 0,
+          "served": [
+            "v7",
+            "v7",
+            "v7"
+          ],
+          "generation": 2,
+          "decision": "hold",
+          "reasons": [
+            "policy",
+            "approval"
+          ],
+          "stale": false,
+          "ready": false
+        },
+        "event": "rollback",
+        "reason": "incident",
+        "after": {
+          "step": "advance",
+          "status": 409,
+          "revision": 10,
+          "percent": 0,
+          "served": [
+            "v7",
+            "v7",
+            "v7"
+          ],
+          "generation": 2,
+          "decision": "hold",
+          "reasons": [
+            "policy",
+            "approval"
+          ],
+          "stale": false,
+          "ready": false
+        }
+      },
+      "seventh": {
+        "percent": 5,
+        "mode": "normal",
+        "candidate": {
+          "count": 57,
+          "errors": 0,
+          "resolved": 57,
+          "p95_ns": 2916
+        },
+        "baseline": {
+          "count": 1143,
+          "errors": 0,
+          "resolved": 1143,
+          "p95_ns": 3001
+        },
+        "degraded": false,
+        "critical": false,
+        "slot": 7
+      },
+      "shared": {
+        "step": "sampled",
+        "status": 200,
+        "revision": 10,
+        "percent": 5,
+        "served": [
+          "v8",
+          "v7",
+          "v7"
+        ],
+        "generation": 1,
+        "decision": "pass",
+        "reasons": [],
+        "stale": false,
+        "ready": true
+      },
+      "gap_window": {
+        "percent": 5,
+        "mode": "gap",
+        "candidate": null,
+        "baseline": null,
+        "degraded": false,
+        "critical": false,
+        "slot": 8
+      },
+      "gap": {
+        "before": {
+          "step": "sampled",
+          "status": 200,
+          "revision": 11,
+          "percent": 5,
+          "served": [
+            "v8",
+            "v7",
+            "v7"
+          ],
+          "generation": 1,
+          "decision": "pass",
+          "reasons": [],
+          "stale": false,
+          "ready": false
+        },
+        "event": "observe",
+        "reason": null,
+        "after": {
+          "step": "advance",
+          "status": 409,
+          "revision": 11,
+          "percent": 5,
+          "served": [
+            "v8",
+            "v7",
+            "v7"
+          ],
+          "generation": 1,
+          "decision": "pass",
+          "reasons": [],
+          "stale": false,
+          "ready": false
+        }
+      },
+      "control_window": {
+        "percent": 5,
+        "mode": "normal",
+        "candidate": {
+          "count": 64,
+          "errors": 0,
+          "resolved": 64,
+          "p95_ns": 2880
+        },
+        "baseline": {
+          "count": 1136,
+          "errors": 0,
+          "resolved": 1136,
+          "p95_ns": 2828
+        },
+        "degraded": false,
+        "critical": false,
+        "slot": 8
+      },
+      "control": {
+        "before": {
+          "step": "sampled",
+          "status": 200,
+          "revision": 11,
+          "percent": 5,
+          "served": [
+            "v8",
+            "v7",
+            "v7"
+          ],
+          "generation": 1,
+          "decision": "pass",
+          "reasons": [],
+          "stale": false,
+          "ready": true
+        },
+        "event": "observe",
+        "reason": null,
+        "after": {
+          "step": "advance",
+          "status": 200,
+          "revision": 12,
+          "percent": 25,
+          "served": [
+            "v8",
+            "v8",
+            "v7"
+          ],
+          "generation": 1,
+          "decision": "pass",
+          "reasons": [],
+          "stale": false,
+          "ready": false
+        }
+      }
+    }
+  ],
+  "digest": "f37555c6b0241421e609f1b3e247ec2255a9ffc5e181505587f6967b235b0001"
+}
