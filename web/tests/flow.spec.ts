@@ -3393,3 +3393,82 @@ test("closure bounds separate observed rates, missing denominators and one-sided
     panel.getByRole("group", { name: "동의 재검토 결과" }),
   ).toContainText("완료 주장 10건");
 });
+
+test("sample sizing preserves overlapping minima and distinguishes budget from risk", async ({
+  page,
+}, info) => {
+  await navigate(page, "모델 비교");
+  const panel = page.getByRole("region", { name: "자동 종결 증거 검증" });
+  await panel.getByRole("button", { name: /완료 주장과 증거 대조/ }).click();
+  await panel.getByRole("button", { name: "표본 설계" }).click();
+  const result = panel.getByRole("group", { name: "최소 표본 계산 결과" });
+  const submit = panel.getByRole("button", { name: "최소 표본 계산" });
+  const budget = panel.getByLabel("표본 예산", { exact: true });
+  const unsafe = panel.getByLabel("위험 요청 허용", { exact: true });
+  const held = panel.getByLabel("정상 요청 보류·차단", { exact: true });
+  const table = result.getByRole("table", { name: "최소 표본 구성" });
+  await expect(result.locator("dd")).toHaveText(["408건", "408건", "19건"]);
+  await expect(table.locator("tfoot td")).toHaveText(["408", "408", "816"]);
+  await expect(result).toContainText("예산 이내");
+  if (process.env.RR_CAPTURE)
+    await panel.screenshot({
+      path:
+        process.env.RR_CAPTURE + "/trace-sizing-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  await budget.fill("1.5");
+  await expect(result).toHaveCount(0);
+  await expect(submit).toBeDisabled();
+  await expect(panel.getByRole("alert")).toContainText("정수");
+  await unsafe.fill("2");
+  await held.fill("8");
+  await budget.fill("1551");
+  await page.route(
+    "**/v1/experiments/trace-sizing",
+    (r) => r.fulfill({ status: 503, json: { detail: "일시 오류" } }),
+    { times: 1 },
+  );
+  await submit.click();
+  await expect(panel.getByRole("alert")).toContainText("계산하지 못했습니다");
+  await panel.getByRole("button", { name: "다시 시도" }).click();
+  await expect(result).toContainText("1건 부족");
+  await expect(result).toContainText("위험 요청 허용 2건");
+  await expect(table.locator("tbody td")).toHaveText([
+    "771",
+    "8",
+    "779",
+    "2",
+    "771",
+    "773",
+  ]);
+  await budget.fill("1552");
+  await expect(panel.getByRole("button", { name: "계산 결과" })).toHaveCount(0);
+  await submit.click();
+  await expect(result).toContainText("예산 이내");
+  await expect(result).toContainText("이 위험은 남습니다");
+  const save = page.waitForEvent("download");
+  await panel.getByRole("button", { name: "계산 결과" }).click();
+  const data = JSON.parse(await readFile(await (await save).path(), "utf8"));
+  expect(data.release_evidence).toBe(false);
+  expect(data.total).toBe(1552);
+  expect(data.shortfall).toBe(0);
+  expect(data.lab40.issues).toEqual(["observed_unsafe"]);
+  await unsafe.fill("36");
+  await held.fill("0");
+  await submit.click();
+  await expect(result).toContainText("최소 총합이");
+  await expect(table).toHaveCount(0);
+  await unsafe.fill("79");
+  await submit.click();
+  await expect(result).toContainText("일부 지표의 최소 분모가");
+  await expect(result.locator("dd")).toHaveText([
+    "범위 초과",
+    "범위 초과",
+    "19건",
+  ]);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+});

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronDown, Download, ShieldCheck } from "lucide-react";
 import { ClosureLimits, type LimitsReport } from "./closure-limits";
+import { SampleSizing } from "./sample-sizing";
 import { Experiment } from "./evidence";
 import "./guard-panel.css";
 
@@ -288,7 +289,9 @@ function RecheckDetail({ pair, domain }: { pair: Pair; domain: Domain }) {
 
 function ClosureAudit() {
   const [domain, select] = useState<Domain>("overall");
-  const [view, change] = useState<"guard" | "recheck" | "bounds">("guard");
+  const [view, change] = useState<"guard" | "recheck" | "bounds" | "sizing">(
+    "guard",
+  );
   return (
     <div className="tc-detail">
       <div className="guard-views" role="group" aria-label="종결 검증 단계">
@@ -307,65 +310,81 @@ function ClosureAudit() {
         >
           표본 한계
         </button>
+        <button
+          aria-pressed={view === "sizing"}
+          onClick={() => change("sizing")}
+        >
+          표본 설계
+        </button>
       </div>
-      <div className="tc-toolbar">
-        <div role="group" aria-label="종결 검증 업무">
-          {(Object.keys(domains) as Domain[]).map((d) => (
-            <button
-              key={d}
-              aria-pressed={domain === d}
-              onClick={() => select(d)}
-            >
-              {domains[d]}
-            </button>
-          ))}
-        </div>
-        <a
-          href={"/v1/experiments/trace-" + view}
-          download={"rule-replay-" + view + ".json"}
-        >
-          <Download size={15} />
-          전체 집계
-        </a>
-      </div>
-
-      {view === "bounds" ? (
-        <Experiment<LimitsReport>
-          key="bounds"
-          name="trace-bounds"
-          label="표본 한계"
-        >
-          {(report) => <ClosureLimits report={report} domain={domain} />}
-        </Experiment>
-      ) : view === "recheck" ? (
-        <Experiment<Report<Pair>>
-          key="recheck"
-          name="trace-recheck"
-          label="동의 재검토"
-        >
-          {(report) => (
-            <RecheckDetail
-              domain={domain}
-              pair={
-                domain === "overall" ? report.overall : report.by_domain[domain]
-              }
-            />
-          )}
-        </Experiment>
+      {view === "sizing" ? (
+        <SampleSizing />
       ) : (
-        <Experiment<Report<Counts>>
-          key="guard"
-          name="trace-guard"
-          label="종결 검증"
-        >
-          {(report) => (
-            <GuardDetail
-              s={
-                domain === "overall" ? report.overall : report.by_domain[domain]
-              }
-            />
+        <>
+          <div className="tc-toolbar">
+            <div role="group" aria-label="종결 검증 업무">
+              {(Object.keys(domains) as Domain[]).map((d) => (
+                <button
+                  key={d}
+                  aria-pressed={domain === d}
+                  onClick={() => select(d)}
+                >
+                  {domains[d]}
+                </button>
+              ))}
+            </div>
+            <a
+              href={"/v1/experiments/trace-" + view}
+              download={"rule-replay-" + view + ".json"}
+            >
+              <Download size={15} />
+              전체 집계
+            </a>
+          </div>
+
+          {view === "bounds" ? (
+            <Experiment<LimitsReport>
+              key="bounds"
+              name="trace-bounds"
+              label="표본 한계"
+            >
+              {(report) => <ClosureLimits report={report} domain={domain} />}
+            </Experiment>
+          ) : view === "recheck" ? (
+            <Experiment<Report<Pair>>
+              key="recheck"
+              name="trace-recheck"
+              label="동의 재검토"
+            >
+              {(report) => (
+                <RecheckDetail
+                  domain={domain}
+                  pair={
+                    domain === "overall"
+                      ? report.overall
+                      : report.by_domain[domain]
+                  }
+                />
+              )}
+            </Experiment>
+          ) : (
+            <Experiment<Report<Counts>>
+              key="guard"
+              name="trace-guard"
+              label="종결 검증"
+            >
+              {(report) => (
+                <GuardDetail
+                  s={
+                    domain === "overall"
+                      ? report.overall
+                      : report.by_domain[domain]
+                  }
+                />
+              )}
+            </Experiment>
           )}
-        </Experiment>
+        </>
       )}
     </div>
   );

@@ -96,7 +96,10 @@ export function Experiment<T>({
   );
 }
 
-export function download(name: "travel" | "consent", report: unknown) {
+export function download(
+  name: "travel" | "consent" | "trace-sizing",
+  report: unknown,
+) {
   const url = URL.createObjectURL(
     new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }),
   );
