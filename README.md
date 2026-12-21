@@ -268,7 +268,9 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 [검증 결과](docs/verification.md#실습-44--카나리-추가-관측) · [데스크톱](docs/rollout-followup-desktop.png) · [모바일](docs/rollout-followup-mobile.png)
 
-[실습 45 · 관측 공백과 자동 복구](labs/45_contrast/)에서는 미완료 4회의 첫 6구간을 재생하고, 같은 샌드박스 저장 상태에서 정상 관측과 자료 공백을 비교한다. 대조군의 확대 요청은 3회 성공했고 1회는 지연으로 거부됐다. 공백군은 4회 모두 거부됐다. 버킷 0·10·99의 실제 응답과 별도 오류 주입 경로도 기록했다. [재실행 조건과 한계](docs/verification.md#실습-45--관측-공백과-자동-복구의-대조-실험)
+[실습 45 · 관측 공백과 자동 복구](labs/45_contrast/)에서는 미완료 4건의 첫 6구간을 재생한 뒤 샌드박스에서 추가로 관측했다. **배포 관제 → 배포 차단 및 복구 기록 → 추가 확인 → 카나리 대조 실험**에서 확대 요청 전후 버킷 0·10·99의 실제 제공 버전을 비교할 수 있다. 공백 효과는 3건에서 확인했다. normal-07은 대조군에서도 확대가 거부돼 공백 효과가 미확정이다. 별도로 오류를 주입한 4건은 모두 자동 복구가 확인됐다.
+
+[재실행 조건과 한계](docs/verification.md#실습-45--관측-공백과-자동-복구의-대조-실험) · [데스크톱](docs/contrast-desktop.png) · [모바일](docs/contrast-mobile.png)
 
 ### 반복 검증
 
@@ -556,6 +558,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | GET /v1/experiments/api-timing.csv | 검증한 전체 측정 기록을 마이크로초 단위 CSV로 내려받는다. |
 | GET /v1/experiments/rollout | 샌드박스 배포 100회의 전체 집계(`stats`), 조건별 집계와 회차 판정(`summaries`), 두 대화의 응답을 포함한 원본(`capture`)과 배포 증거 사용 여부 |
 | GET /v1/experiments/rollout-followup | `case=normal-04&tail=steady&budget=1`처럼 회차와 가상 조건, 추가 관측 한도(0~7)를 지정한다. 원본 6구간, 사용한 가상 구간, 구간별 신호와 최초 판단을 반환한다. |
+| GET /v1/experiments/rollout-contrast | 샌드박스 재실행 4회의 원본 기록(`capture`), 버킷 순서(`buckets`), 요청별 판정과 공백·복구 결과(`results`), 회차별 집계(`stats`)를 조회한다. |
 | GET /v1/experiments/rollout.json | 동일한 실험 기록 전체를 JSON으로 내려받는다. |
 | GET /v1/experiments/recovery | 로컬 장애 주입 기록 120건과 유형별 집계 및 p95 근거 회차(`summaries`), 목표 시간과 배포 증거 사용 여부를 반환한다. |
 | GET /v1/experiments/recovery.json | 동일한 측정 조건과 원장 대조 기록을 JSON으로 내려받는다. |

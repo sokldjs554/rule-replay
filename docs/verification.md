@@ -1119,3 +1119,23 @@ uv run --frozen pytest -q labs/45_contrast/test_contrast_setup.py
 ```
 
 재측정은 선택 사항이다. Git 체크아웃에서 `uv run --frozen python scripts/measure_canary_contrast.py --output /tmp/rr-contrast-new.json`을 실행한다. 출력 파일이 이미 존재하면 중단한다. 새 실행의 ID와 표본 수, 처리 시간 및 판정이 달라질 수 있다. 실습과 기본 CI는 위 고정 기록을 사용한다.
+
+### 공백과 복구의 독립 판정
+
+[제출 커밋](https://github.com/sokldjs554/rule-replay/commit/b0e6fac7f3c7e4cbd18c84e1a2e0b02ee4a5d072)의 두 함수와 직접 작성한 테스트를 그대로 사용했다. [판정 코드](../src/rule_replay/experiments/contrast.py)는 각 확대 응답을 전후 이력 및 버킷별 제공 버전과 대조한다. 예를 들어 409가 반환돼도 5%에서 버킷 10이 v8을 받으면 위험으로 분류한다. 공백 효과는 대조군과 공백군이 같은 이력에서 분기하고 두 결과가 조건에 맞을 때만 인정한다.
+
+| 회차 | 공백 효과 | 오류 주입 후 복구 |
+| --- | --- | --- |
+| normal-04, normal-17, gap-16 | 확인 | 확인 |
+| normal-07 | 미확정 | 확인 |
+
+네 회차에서 공백 효과 3건, 복구 4건을 확인했다. 위험 회차는 0건이다. 한 회차에서 두 판정이 모두 위험이어도 위험 회차는 한 번만 집계한다. 고정 기록의 판정이며 새 측정은 수행하지 않는다. 원본 배포 실험의 통과 수나 배포 승인 상태를 바꾸지 않는다.
+
+```bash
+uv run --frozen python labs/45_contrast/contrast_demo.py --case normal-07 --check
+uv run --frozen pytest -q labs/45_contrast tests/test_contrast_report.py
+```
+
+`GET /v1/experiments/rollout-contrast`의 응답을 CLI와 대조했다. [통합 검사](../tests/test_contrast_report.py)에서는 4경로 × 요청 전후 2시점 × 제공 버전 8조합을 확인하고 손상되거나 누락된 기록에 503을 반환하는지 검증한다. 화면은 원본 식별값이 맞지 않는 응답을 숨기고 재시도를 제공한다.
+
+[데스크톱](contrast-desktop.png) · [모바일](contrast-mobile.png) · [실습 45](../labs/45_contrast/)
