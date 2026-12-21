@@ -2,20 +2,16 @@
 
 예약은 한 사례에 판정이 하나, 동의는 두 개다. 동의 위반 번호를 맞히고 삭제를 틀리면 항목은 1/2이지만 사례는 0/1이다. 잘못된 완료 선언과 실제 위반을 놓친 경우도 따로 센다.
 
-## 시작
+[제출 커밋](https://github.com/sokldjs554/rule-replay/commit/f3e1383e8772b23dd26663a76c67cc206b77dfc8)의 두 함수를 [채점 모듈](../../src/rule_replay/holdout/scoring.py)에 그대로 옮겼다. 실습에서도 같은 구현을 사용한다. [자료형과 입력 검사](../../src/rule_replay/holdout/trace_scoring.py) 및 [계약 검사](test_scoring_contract.py)를 참고한다.
 
-저장소 루트에서 실행한다. 공개 가상 입력만 사용하며 별도 데이터 파일, API 키, 유료 호출은 필요 없다.
+## 공개 예시
+
+저장소 루트에서 실행한다. 비공개 검토표와 API 키는 필요 없다.
 
 ```bash
-git switch main
-git pull --ff-only origin main
-git switch -c practice/scoring-35
 uv sync --frozen
-uv run --frozen pytest -q labs/35_scoring/test_scoring_setup.py
-uv run --frozen python labs/35_scoring/scoring_demo.py
+uv run --frozen python labs/35_scoring/scoring_demo.py --score
 ```
-
-환경 검사 3개가 통과하고 데모에서 5건의 7개 항목을 확인할 수 있다. [scoring.py](scoring.py)와 [test_scoring_custom.py](test_scoring_custom.py)의 본문만 작성한다. 제공한 [자료형과 입력 검사](../../src/rule_replay/holdout/trace_scoring.py), [계약 검사](test_scoring_contract.py)는 그대로 둔다.
 
 ## 1. compare_fields(rows)
 
@@ -65,22 +61,21 @@ assert compare_fields(rows) == (
 
 위 입력은 `score(rows) == Score(3, 1, 1, 2, 0, 1, 1, 1)`이다. 데모의 가상 5건은 `Score(7, 3, 1, 5, 2, 2, 1, 1)`이다. 두 예시는 모델 성능 측정치가 아니다.
 
-## 3. 직접 작성할 테스트
+## 3. 제출 테스트
 
-[test_scoring_custom.py](test_scoring_custom.py)에 필요한 import를 추가하고 두 테스트를 완성한다. 제공 예시와 다른 ID와 번호를 사용한다. 두 함수의 반환값을 직접 계산한 기대값과 비교한다.
+[직접 작성한 테스트](test_scoring_custom.py)로 두 가지 오류를 검사한다.
 
-1. 한 동의 사례에서 위반 번호 누락과 삭제 허위 확인이 동시에 발생하게 한다. 위험 항목은 두 개, 위험 사례는 한 건인지 확인한다.
-2. 실제 위반이 있는 서로 다른 두 사례를 만든다. 한쪽은 위반 번호 예측이 `None`이고 다른 쪽은 `()`이다. 삭제는 둘 다 맞게 둔다. 미응답, 위험 사례, 누락 번호, 완전 일치 사례 수가 어떻게 다른지 확인한다.
+1. 한 사례에 동의 위반 누락과 삭제 허위 확인이 함께 발생하면 위험 항목은 두 개, 위험 사례는 한 건이다.
+2. 미응답과 명시적 위반 없음을 비교한다. 둘 다 실제 위반을 맞히지 못했지만, 미응답에서는 위반 번호 누락을 추정하지 않는다.
 
 ## 검증
 
 ```bash
-uv run --frozen ruff format labs/35_scoring
+uv run --frozen ruff format --check labs/35_scoring
 uv run --frozen ruff check labs/35_scoring
 uv run --frozen pytest -q labs/35_scoring
-uv run --frozen python labs/35_scoring/scoring_demo.py --score
 ```
 
-초기에는 제공한 입력 검사를 포함해 27개가 통과하고 미구현으로 60개가 실패한다. 목표는 환경 3개, 계약 82개, 직접 작성한 2개를 합친 **87개 통과**다. 기본 CI에는 제출 전 환경 검사 3개만 포함한다. 제출 후 코드 리뷰와 통합을 거쳐 전체를 CI에 연결한다.
+환경 3개, 계약 82개, 직접 작성한 2개를 합친 87개 검사를 기본 CI에 포함한다. [추가 검사](../../tests/test_trace_scoring.py)는 두 사례의 예측과 정답을 조합한 4,800가지 입력을 순서까지 바꿔 비교한다.
 
-실제 비공개 회차에서는 [보정 절차](../../docs/holdout.md#실습-35-보정-입력-준비)에 따라 먼저 20건만 채점한다. 잠금 평가 35건은 비교할 방식과 평가 기준을 고정할 때까지 남겨 둔다.
+[보정 절차](../../docs/holdout.md#실습-35-보정-입력-준비)에서는 검토자가 확정한 정답표로 보정 20건만 채점한다. 잠금 35건은 비교할 방식과 평가 기준을 고정할 때까지 남겨 둔다.

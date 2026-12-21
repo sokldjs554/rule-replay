@@ -28,7 +28,7 @@ from rule_replay.experiments import (
     transition,
 )
 from rule_replay.experiments.report import ComparisonRequest, Report, recorded_report
-from rule_replay.holdout import key_demo, review_demo, traces
+from rule_replay.holdout import key_demo, review_demo, score_demo, traces
 from rule_replay.holdout.review_blocks import Vote
 from rule_replay.models import AnalyzeRequest, Comparison, Workspace
 from rule_replay.policy.analysis import compare
@@ -200,6 +200,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def trace_answer_key(resolve: bool = False) -> key_demo.Demo:
         """Compare fixed fictional ballots. Never load or update private reviews."""
         return key_demo.demo(resolve)
+
+    @api.get("/v1/experiments/trace-score")
+    def trace_score(
+        uses: score_demo.UsePrediction = "partial",
+        erasure: score_demo.DeletionPrediction = "verified",
+    ) -> score_demo.Demo:
+        """Only fixed public evidence. The private calibration CLI is never invoked."""
+        return score_demo.demo(uses, erasure)
 
     @api.get("/v1/experiments/consent")
     def consent_report() -> consent.Report:

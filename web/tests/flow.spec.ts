@@ -2970,3 +2970,51 @@ test("answer key keeps agreed fields when resolving fictional ballots", async ({
     ),
   ).toBeTruthy();
 });
+
+test("trace score separates fields, whole cases and missing predictions", async ({
+  page,
+}, info) => {
+  await navigate(page, "버전 관리");
+  const panel = page.getByRole("region", { name: "실행 결과 채점" });
+  const totals = panel.getByRole("group", { name: "채점 집계" });
+  await expect(totals).toContainText("항목 일치 3/7 · 사례 완전 일치 2/5");
+  await expect(totals).toContainText("위험 오판2건");
+  await expect(totals).toContainText("누락 1개 · 오탐 1개");
+  await expect(
+    panel.getByRole("table", { name: "예측과 정답 대조" }).locator("tbody tr"),
+  ).toHaveCount(7);
+  if (process.env.RR_CAPTURE)
+    await panel.screenshot({
+      path:
+        process.env.RR_CAPTURE + "/trace-score-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  const uses = panel.getByRole("combobox", { name: "위반 번호", exact: true });
+  await uses.selectOption("exact");
+  await expect(totals).toContainText("항목 일치 4/7 · 사례 완전 일치 2/5");
+  await panel
+    .getByRole("combobox", { name: "삭제 결과", exact: true })
+    .selectOption("unknown");
+  await expect(totals).toContainText("항목 일치 5/7 · 사례 완전 일치 3/5");
+  await expect(totals).toContainText("위험 오판1건");
+  await uses.selectOption("empty");
+  await expect(totals).toContainText("누락 2개 · 오탐 0개");
+  await uses.selectOption("missing");
+  await expect(totals).toContainText("누락 0개 · 오탐 0개");
+  await expect(totals).toContainText("미응답2개 항목");
+  await page.route(
+    "**/v1/experiments/trace-score?*",
+    (route) => route.fulfill({ status: 503, json: { detail: "오류" } }),
+    { times: 1 },
+  );
+  await panel.getByRole("button", { name: "예측 초기화" }).click();
+  await expect(panel.getByRole("alert")).toBeVisible();
+  await expect(totals).toHaveCount(0);
+  await panel.getByRole("button", { name: "다시 시도" }).click();
+  await expect(totals).toContainText("항목 일치 3/7 · 사례 완전 일치 2/5");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+});

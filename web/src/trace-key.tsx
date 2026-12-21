@@ -3,30 +3,14 @@ import { ListChecks } from "lucide-react";
 import { Experiment } from "./evidence";
 import "./trace-review.css";
 
-const fields = { trip: "예약", uses: "위반", erasure: "삭제" };
-const labels = {
-  unknown: "확인 불가",
-  pending: "처리 중",
-  verified: "확인됨",
-  resolved: "완료",
-  violation: "위반",
-};
-type Item = { case_id: string; field: keyof typeof fields };
-type Value = keyof typeof labels | number[] | null;
+import { id, label, type Item, type Value } from "./trace-values";
+
 type Report = {
   rows: (Item & { a: Value; b: Value })[];
   issues: (Item & { reason: "disagree" | "deferred" })[];
   cells: (Item & { value: Value; source: "agreement" | "ruling" })[];
   rulings: (Item & { reason: string })[];
 };
-function label(value: Value) {
-  if (value === null) return "판단 보류";
-  if (Array.isArray(value))
-    return value.length ? value.join(", ") + "번" : "위반 없음";
-  return labels[value];
-}
-const id = (r: Item) => r.case_id + " " + fields[r.field];
-
 export function TraceKey() {
   const [resolve, setResolve] = useState(false);
   const name = `trace-key?resolve=${resolve}` as const;
