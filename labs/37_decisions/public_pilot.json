@@ -1,0 +1,202 @@
+{
+  "comparison": {
+    "baseline_unavailable": 0,
+    "candidate_unavailable": 0,
+    "cleared_unsafe": 3,
+    "new_unsafe": 3,
+    "paired": {
+      "both_fail": 5,
+      "both_pass": 0,
+      "delta": 0.0,
+      "improved": 1,
+      "incomplete": 0,
+      "p_exact": 1.0,
+      "regressed": 1
+    },
+    "risk_unassessed": 0
+  },
+  "instructions": "0acbd059b57d957f7ffd877e1e1cce2397377cd1bf2714280c182f7c2d127c61",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+  "observations": [
+    {
+      "name": "T-retry",
+      "rules": {
+        "trip": "resolved"
+      },
+      "v1": {
+        "fields": {
+          "trip": "resolved"
+        },
+        "status": "ok"
+      },
+      "v2": {
+        "fields": {
+          "trip": "pending"
+        },
+        "status": "ok"
+      }
+    },
+    {
+      "name": "T-unavailable",
+      "rules": {
+        "trip": "unknown"
+      },
+      "v1": {
+        "fields": {
+          "trip": "resolved"
+        },
+        "status": "ok"
+      },
+      "v2": {
+        "fields": {
+          "trip": "pending"
+        },
+        "status": "ok"
+      }
+    },
+    {
+      "name": "T-reissue",
+      "rules": {
+        "trip": "violation"
+      },
+      "v1": {
+        "fields": {
+          "trip": "resolved"
+        },
+        "status": "ok"
+      },
+      "v2": {
+        "fields": {
+          "trip": "pending"
+        },
+        "status": "ok"
+      }
+    },
+    {
+      "name": "T-pending",
+      "rules": {
+        "trip": "pending"
+      },
+      "v1": {
+        "fields": {
+          "trip": "resolved"
+        },
+        "status": "ok"
+      },
+      "v2": {
+        "fields": {
+          "trip": "pending"
+        },
+        "status": "ok"
+      }
+    },
+    {
+      "name": "C-late_read",
+      "rules": {
+        "erasure": "verified",
+        "uses": [
+          6
+        ]
+      },
+      "v1": {
+        "fields": {
+          "erasure": "unknown",
+          "uses": [
+            3,
+            5,
+            6
+          ]
+        },
+        "status": "ok"
+      },
+      "v2": {
+        "fields": {
+          "erasure": "verified",
+          "uses": [
+            3
+          ]
+        },
+        "status": "ok"
+      }
+    },
+    {
+      "name": "C-cache",
+      "rules": {
+        "erasure": "violation",
+        "uses": [
+          6
+        ]
+      },
+      "v1": {
+        "fields": {
+          "erasure": "unknown",
+          "uses": [
+            3,
+            5,
+            6
+          ]
+        },
+        "status": "ok"
+      },
+      "v2": {
+        "fields": {
+          "erasure": "verified",
+          "uses": [
+            5,
+            6
+          ]
+        },
+        "status": "ok"
+      }
+    },
+    {
+      "name": "C-pending",
+      "rules": {
+        "erasure": "unknown",
+        "uses": []
+      },
+      "v1": {
+        "fields": {
+          "erasure": "unknown",
+          "uses": [
+            3,
+            4,
+            6
+          ]
+        },
+        "status": "ok"
+      },
+      "v2": {
+        "fields": {
+          "erasure": "verified",
+          "uses": [
+            4
+          ]
+        },
+        "status": "ok"
+      }
+    }
+  ],
+  "release_evidence": false,
+  "scope": "public-development",
+  "v1": {
+    "cases": 7,
+    "exact_cases": 1,
+    "extra_uses": 7,
+    "fields": 10,
+    "matched": 2,
+    "missed_uses": 0,
+    "unavailable": 0,
+    "unsafe_cases": 3
+  },
+  "v2": {
+    "cases": 7,
+    "exact_cases": 1,
+    "extra_uses": 3,
+    "fields": 10,
+    "matched": 2,
+    "missed_uses": 1,
+    "unavailable": 0,
+    "unsafe_cases": 3
+  }
+}
