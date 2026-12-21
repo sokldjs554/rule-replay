@@ -20,6 +20,7 @@ import { MarginPanel } from "./margins";
 import { QuotePreview } from "./quote";
 import { ExperimentRuns } from "./experiment-runs";
 import { TraceResults } from "./trace-results";
+import { GuardPanel } from "./guard-panel";
 import "./experiments.css";
 
 const titles = {
@@ -74,6 +75,7 @@ export function Experiments() {
   return report ? (
     <>
       <TraceResults />
+      <GuardPanel />
       <ExperimentTable report={report} />
     </>
   ) : (

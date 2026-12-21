@@ -15,10 +15,10 @@ uv run --frozen python labs/38_guard/guard_demo.py --pilot v2 --case C-cache
 
 환경 검사는 7개다. 기본 데모는 공개 증거와 가상 예측 8건이다. `--pilot v1`과 `--pilot v2`는 [실습 37 공개 기록](../37_decisions/public_pilot.json)의 실제 모델 응답 7건씩을 재생한다. 같은 이름이라도 입력 모드에 따라 예측이 다르다. `--case`를 빼면 전체를 본다. `--check`를 붙일 때만 작성한 함수를 호출한다.
 
-## 직접 작성할 두 파일
+## 제출 코드와 통합
 
-- [guard.py](guard.py)에서 `guard_booking`과 `guard_memory`를 구현한다.
-- [test_guard_custom.py](test_guard_custom.py)에서 아래 두 테스트를 작성한다.
+- [제출한 두 함수](https://github.com/sokldjs554/rule-replay/commit/a6b639d75019f1163572d50a9e9b8500ede3e575)를 [프로젝트 모듈](../../src/rule_replay/experiments/guard.py)에 옮겼다. [guard.py](guard.py)는 같은 함수를 불러온다.
+- [직접 작성한 회귀 테스트](test_guard_custom.py)로 알림 중복과 원장 중복, 삭제와 동의 오류가 겹친 경우를 검증한다.
 
 [입출력 자료형](../../src/rule_replay/experiments/guard_types.py)과 [계약 검사](test_guard_contract.py)는 제공한다. 함수는 전달받은 증거와 모델 주장만 사용한다. 사례 이름, 정답, 검토자 답변, 파일 경로나 네트워크에 의존하지 않는다. 입력은 변경하지 않는다.
 
@@ -98,4 +98,6 @@ uv run --frozen python labs/38_guard/guard_demo.py --check
 uv run --frozen python labs/38_guard/guard_demo.py --pilot v2 --check
 ```
 
-목표는 환경 7개, 계약 99개, 직접 작성하는 2개를 합친 **108개 통과**다. 제출 전 기본 CI에는 환경 검사 7개만 포함한다. 제출 브랜치는 `practice/guard-38`이다. [보정 입력 고정](../../docs/holdout.md#실습-38-자동-종결-검증-입력)은 운영자가 관리한다.
+환경 7개, 계약 99개, 직접 작성한 2개를 합친 108개를 기본 CI에서 실행한다. [추가 검사](../../tests/test_guard_audit.py)에서는 삭제 관측값 6,561가지와 원장·알림 조합 135가지를 대조한다.
+
+[보정 입력과 재채점](../../docs/holdout.md#실습-38-자동-종결-검증-입력) · [측정 결과 및 한계](../../docs/verification.md#실습-38-자동-종결-검증-결과)

@@ -3167,3 +3167,77 @@ test("prompt change separates case and event errors with an aggregate download",
   await toggle.click();
   await expect(report).toHaveCount(0);
 });
+
+test("closure guard keeps review separate from block and zero coverage from zero errors", async ({
+  page,
+}, info) => {
+  const snapshot = JSON.parse(
+    await readFile(
+      "../src/rule_replay/data/trace_guard_calibration.json",
+      "utf8",
+    ),
+  );
+  await navigate(page, "모델 비교");
+  const panel = page.getByRole("region", { name: "자동 종결 증거 검증" });
+  const toggle = panel.getByRole("button", { name: /완료 주장과 증거 대조/ });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await page.route(
+    "**/v1/experiments/trace-guard",
+    (r) => r.fulfill({ status: 503, json: { detail: "일시 오류" } }),
+    { times: 1 },
+  );
+  await toggle.click();
+  await expect(panel.getByRole("alert")).toBeVisible();
+  await panel.getByRole("button", { name: "다시 시도" }).click();
+  const report = panel.getByRole("group", { name: "자동 종결 검증 결과" });
+  const check = async (d: typeof snapshot.overall) => {
+    await expect(report).toContainText("완료 주장 " + d.eligible + "건");
+    await expect(report).toContainText("검증 후 산출 불가");
+    await expect(report).not.toContainText("→ 검증 후 0.0%");
+    await expect(report).toContainText("자동 종결한 요청이 없어");
+    await expect(report.getByRole("table").locator("tbody td")).toHaveText(
+      [
+        d.unsafe.allow,
+        d.unsafe.review,
+        d.unsafe.block,
+        d.safe.allow,
+        d.safe.review,
+        d.safe.block,
+      ].map(String),
+    );
+    await expect(report.locator(".guard-reasons li")).toHaveCount(
+      Object.keys(d.reasons).length,
+    );
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBeTruthy();
+  };
+  await check(snapshot.overall);
+  await expect(report).toContainText("검증 전 75.0%");
+  await expect(report).toContainText("9 → 0건");
+  await expect(report).toContainText("3 / 3건");
+  if (process.env.RR_CAPTURE)
+    await panel.screenshot({
+      path:
+        process.env.RR_CAPTURE + "/trace-guard-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  await panel.getByRole("button", { name: "항공·호텔" }).click();
+  await check(snapshot.by_domain.travel);
+  await expect(report).toContainText("대상 없음");
+  await expect(report).not.toContainText("모델의 위반 오탐");
+  await panel.getByRole("button", { name: "기억·동의" }).click();
+  await check(snapshot.by_domain.consent);
+  await expect(report).toContainText("모델의 위반 오탐");
+  await expect(report).not.toContainText("원장 확인 불가");
+  const save = page.waitForEvent("download");
+  await panel.getByRole("link", { name: "전체 집계" }).click();
+  const file = await save;
+  expect(JSON.parse(await readFile(await file.path(), "utf8"))).toEqual(
+    snapshot,
+  );
+  await toggle.click();
+  await expect(report).toHaveCount(0);
+});

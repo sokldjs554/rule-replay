@@ -18,6 +18,7 @@ from rule_replay.compare.sandbox import SimulationRequest, UnsupportedSimulation
 from rule_replay.experiments import (
     ablation,
     api_timing,
+    guard_results,
     load_capture,
     load_profile,
     margins,
@@ -206,6 +207,11 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def trace_comparison() -> trace_results.Calibration:
         """Read a recorded calibration aggregate without running a model."""
         return trace_results.recorded()
+
+    @api.get("/v1/experiments/trace-guard")
+    def trace_guard() -> guard_results.GuardReport:
+        """Return the offline closure audit without accessing private claims or taking action."""
+        return guard_results.recorded()
 
     @api.get("/v1/experiments/trace-prompts")
     def trace_prompts() -> trace_results.PromptCalibration:
