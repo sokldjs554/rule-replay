@@ -723,3 +723,89 @@ def test_prompt_run_bound_to_both_captures(calibration_round, tmp_path, monkeypa
     a.rename(tmp_path / "gone")
     with pytest.raises(ValueError):
         run.replay(tmp_path)
+
+
+def test_guard_inputs_are_bound_to_stored_v2_and_exclude_labels(
+    calibration_round, tmp_path, monkeypatch, capsys
+):
+    import sys
+    from dataclasses import asdict
+
+    from rule_replay.experiments import trace_guard_plan as guard
+    from rule_replay.experiments import (
+        trace_model,
+        trace_plan,
+        trace_prompt,
+        trace_prompt_plan,
+        trace_prompt_run,
+        trace_run,
+    )
+    from rule_replay.experiments.guard_types import BookingClaim, MemoryClaim
+    from rule_replay.holdout.traces import Booking
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("unexpected model access")
+
+    def sample(_, item):
+        if isinstance(item, Booking):
+            return trace_model.Prediction("ok", {"trip": "resolved"})
+        return trace_model.Prediction("ok", {"erasure": "verified", "uses": ()})
+
+    plan_file = tmp_path / guard.NAME
+    with pytest.raises(FileNotFoundError):
+        guard.checked(tmp_path, freeze=True)
+    assert not plan_file.exists()
+    monkeypatch.setattr(trace_model, "load", lambda _: object())
+    monkeypatch.setattr(trace_model, "predict", lambda _, e: trace_model.unavailable(e, "invalid"))
+    trace_plan.check(tmp_path, freeze=True)
+    trace_run.capture(tmp_path, tmp_path / "fake")
+    trace_run.replay(tmp_path, seal=True)
+    trace_prompt_plan.check(tmp_path, freeze=True)
+    monkeypatch.setattr(trace_prompt, "predict", sample)
+    trace_prompt_run.capture(tmp_path, tmp_path / "fake")
+    trace_prompt_run.replay(tmp_path, seal=True)
+    monkeypatch.setattr(trace_model, "load", forbidden)
+    monkeypatch.setattr(trace_model, "predict", forbidden)
+    monkeypatch.setattr(trace_prompt, "predict", forbidden)
+    capsys.readouterr()
+    with pytest.raises(FileNotFoundError):
+        guard.checked(tmp_path)
+    plan, rows = guard.checked(tmp_path, freeze=True)
+    assert guard.checked(tmp_path) == (plan, rows)
+    assert plan_file.stat().st_mode & 0o077 == 0
+    assert not plan["release_evidence"] and plan["inferences"] == 0
+    expected = sorted(
+        (r for r in calibration_round.candidates if r.split == "calibration"), key=lambda c: c.id
+    )
+    assert len(rows) == len(expected) == len(set(plan["inputs"])) == 20
+    for (case_id, claim), source in zip(rows, expected, strict=True):
+        assert case_id == source.id and claim.evidence == source.evidence
+        if isinstance(source.evidence, Booking):
+            assert claim == BookingClaim(source.evidence, "resolved")
+            assert set(asdict(claim)) == {"evidence", "trip"}
+        else:
+            assert claim == MemoryClaim(source.evidence, "verified", ())
+            assert set(asdict(claim)) == {"evidence", "uses", "erasure"}
+    monkeypatch.setattr(sys, "argv", ["guard", "verify", "--draft", str(tmp_path)])
+    guard.main()
+    report = json.loads(capsys.readouterr().out)
+    assert report == {
+        "cases": 20,
+        "split": "calibration",
+        "travel": {"cases": 10, "claimed": 10},
+        "consent": {"cases": 10, "claimed": 10},
+        "missing_response": 0,
+        "inferences": 0,
+        "release_evidence": False,
+    }
+    original = plan_file.read_bytes()
+    with monkeypatch.context() as patch:
+        patch.setitem(guard.METRICS, "unit", "field")
+        with pytest.raises(ValueError):
+            guard.checked(tmp_path, freeze=True)
+        assert plan_file.read_bytes() == original
+    receipt = tmp_path / trace_prompt_run.RUN / "000.json"
+    receipt.write_bytes(receipt.read_bytes() + b" ")
+    with pytest.raises(ValueError):
+        guard.checked(tmp_path)
+    assert plan_file.read_bytes() == original
