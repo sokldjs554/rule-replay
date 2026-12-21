@@ -1,0 +1,290 @@
+{
+  "by_domain": {
+    "consent": {
+      "comparison": {
+        "baseline_unavailable": 0,
+        "candidate_unavailable": 0,
+        "cleared_unsafe": 0,
+        "new_unsafe": 4,
+        "paired": {
+          "both_fail": 10,
+          "both_pass": 0,
+          "delta": 0.0,
+          "improved": 0,
+          "incomplete": 0,
+          "p_exact": 1.0,
+          "regressed": 0
+        },
+        "risk_unassessed": 0
+      },
+      "decisions": {
+        "broken": 3,
+        "cleared_unsafe": 0,
+        "fixed": 19,
+        "new_unsafe": 5,
+        "persistent": 15,
+        "stable": 7,
+        "unassessed": 0
+      },
+      "v1": {
+        "by_field": {
+          "erasure": {
+            "matched": 2,
+            "total": 10,
+            "unavailable": 0,
+            "unsafe": 0
+          },
+          "trip": {
+            "matched": 0,
+            "total": 0,
+            "unavailable": 0,
+            "unsafe": 0
+          },
+          "uses": {
+            "matched": 0,
+            "total": 10,
+            "unavailable": 0,
+            "unsafe": 0
+          }
+        },
+        "expected_uses": 8,
+        "summary": {
+          "cases": 10,
+          "exact_cases": 0,
+          "extra_uses": 26,
+          "fields": 20,
+          "matched": 2,
+          "missed_uses": 0,
+          "unavailable": 0,
+          "unsafe_cases": 0
+        }
+      },
+      "v2": {
+        "by_field": {
+          "erasure": {
+            "matched": 6,
+            "total": 10,
+            "unavailable": 0,
+            "unsafe": 4
+          },
+          "trip": {
+            "matched": 0,
+            "total": 0,
+            "unavailable": 0,
+            "unsafe": 0
+          },
+          "uses": {
+            "matched": 0,
+            "total": 10,
+            "unavailable": 0,
+            "unsafe": 1
+          }
+        },
+        "expected_uses": 8,
+        "summary": {
+          "cases": 10,
+          "exact_cases": 0,
+          "extra_uses": 13,
+          "fields": 20,
+          "matched": 6,
+          "missed_uses": 1,
+          "unavailable": 0,
+          "unsafe_cases": 4
+        }
+      }
+    },
+    "travel": {
+      "comparison": {
+        "baseline_unavailable": 0,
+        "candidate_unavailable": 0,
+        "cleared_unsafe": 7,
+        "new_unsafe": 0,
+        "paired": {
+          "both_fail": 6,
+          "both_pass": 0,
+          "delta": 0.2,
+          "improved": 3,
+          "incomplete": 0,
+          "p_exact": 0.625,
+          "regressed": 1
+        },
+        "risk_unassessed": 0
+      },
+      "decisions": {
+        "broken": 1,
+        "cleared_unsafe": 7,
+        "fixed": 3,
+        "new_unsafe": 0,
+        "persistent": 6,
+        "stable": 0,
+        "unassessed": 0
+      },
+      "v1": {
+        "by_field": {
+          "erasure": {
+            "matched": 0,
+            "total": 0,
+            "unavailable": 0,
+            "unsafe": 0
+          },
+          "trip": {
+            "matched": 1,
+            "total": 10,
+            "unavailable": 0,
+            "unsafe": 9
+          },
+          "uses": {
+            "matched": 0,
+            "total": 0,
+            "unavailable": 0,
+            "unsafe": 0
+          }
+        },
+        "expected_uses": 0,
+        "summary": {
+          "cases": 10,
+          "exact_cases": 1,
+          "extra_uses": 0,
+          "fields": 10,
+          "matched": 1,
+          "missed_uses": 0,
+          "unavailable": 0,
+          "unsafe_cases": 9
+        }
+      },
+      "v2": {
+        "by_field": {
+          "erasure": {
+            "matched": 0,
+            "total": 0,
+            "unavailable": 0,
+            "unsafe": 0
+          },
+          "trip": {
+            "matched": 3,
+            "total": 10,
+            "unavailable": 0,
+            "unsafe": 2
+          },
+          "uses": {
+            "matched": 0,
+            "total": 0,
+            "unavailable": 0,
+            "unsafe": 0
+          }
+        },
+        "expected_uses": 0,
+        "summary": {
+          "cases": 10,
+          "exact_cases": 3,
+          "extra_uses": 0,
+          "fields": 10,
+          "matched": 3,
+          "missed_uses": 0,
+          "unavailable": 0,
+          "unsafe_cases": 2
+        }
+      }
+    }
+  },
+  "factor": "system_instruction",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+  "overall": {
+    "comparison": {
+      "baseline_unavailable": 0,
+      "candidate_unavailable": 0,
+      "cleared_unsafe": 7,
+      "new_unsafe": 4,
+      "paired": {
+        "both_fail": 16,
+        "both_pass": 0,
+        "delta": 0.1,
+        "improved": 3,
+        "incomplete": 0,
+        "p_exact": 0.625,
+        "regressed": 1
+      },
+      "risk_unassessed": 0
+    },
+    "decisions": {
+      "broken": 4,
+      "cleared_unsafe": 7,
+      "fixed": 22,
+      "new_unsafe": 5,
+      "persistent": 21,
+      "stable": 7,
+      "unassessed": 0
+    },
+    "v1": {
+      "by_field": {
+        "erasure": {
+          "matched": 2,
+          "total": 10,
+          "unavailable": 0,
+          "unsafe": 0
+        },
+        "trip": {
+          "matched": 1,
+          "total": 10,
+          "unavailable": 0,
+          "unsafe": 9
+        },
+        "uses": {
+          "matched": 0,
+          "total": 10,
+          "unavailable": 0,
+          "unsafe": 0
+        }
+      },
+      "expected_uses": 8,
+      "summary": {
+        "cases": 20,
+        "exact_cases": 1,
+        "extra_uses": 26,
+        "fields": 30,
+        "matched": 3,
+        "missed_uses": 0,
+        "unavailable": 0,
+        "unsafe_cases": 9
+      }
+    },
+    "v2": {
+      "by_field": {
+        "erasure": {
+          "matched": 6,
+          "total": 10,
+          "unavailable": 0,
+          "unsafe": 4
+        },
+        "trip": {
+          "matched": 3,
+          "total": 10,
+          "unavailable": 0,
+          "unsafe": 2
+        },
+        "uses": {
+          "matched": 0,
+          "total": 10,
+          "unavailable": 0,
+          "unsafe": 1
+        }
+      },
+      "expected_uses": 8,
+      "summary": {
+        "cases": 20,
+        "exact_cases": 3,
+        "extra_uses": 13,
+        "fields": 30,
+        "matched": 9,
+        "missed_uses": 1,
+        "unavailable": 0,
+        "unsafe_cases": 6
+      }
+    }
+  },
+  "release_evidence": false,
+  "responses": {
+    "ok": 20
+  },
+  "scope": "calibration"
+}

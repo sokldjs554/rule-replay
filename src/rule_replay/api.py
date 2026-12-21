@@ -207,6 +207,11 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         """Read a recorded calibration aggregate without running a model."""
         return trace_results.recorded()
 
+    @api.get("/v1/experiments/trace-prompts")
+    def trace_prompts() -> trace_results.PromptCalibration:
+        """Read aggregate v1/v2 results for the same model and calibration evidence."""
+        return trace_results.recorded_prompts()
+
     @api.get("/v1/experiments/trace-score")
     def trace_score(
         uses: score_demo.UsePrediction = "partial",

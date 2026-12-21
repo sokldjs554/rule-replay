@@ -13,7 +13,7 @@ uv run --frozen python labs/37_decisions/decisions_demo.py
 uv run --frozen python labs/37_decisions/decisions_demo.py --pilot
 ```
 
-기본 데모는 가상 사례 3건이다. `--pilot`은 공개 개발 예시 7건에 대한 [로컬 Qwen 기록](public_pilot.json)을 읽는다. 이 예시의 기준은 기존 규칙 판정기다. 독립 정답표를 쓴 보정 실험과 구분한다. 지금은 환경 검사 3개만 통과하며 아래 두 파일을 완성하면 전체 검사를 실행할 수 있다.
+기본 데모는 가상 사례 3건이다. `--pilot`은 공개 개발 예시 7건에 대한 [로컬 Qwen 기록](public_pilot.json)을 읽는다. 이 예시의 기준은 기존 규칙 판정기다. 독립 정답표를 쓴 보정 실험과 구분한다. [제출한 두 함수](https://github.com/sokldjs554/rule-replay/commit/f2f4544bbee99fdb54a377d2cc196fa8faba31ca)는 [프로젝트 모듈](../../src/rule_replay/experiments/decisions.py)에 옮겨 실습과 실제 보정 비교에 함께 사용한다.
 
 ## 1. [decisions.py](decisions.py)의 compare_decisions
 
@@ -71,7 +71,7 @@ DecisionSummary(
 
 ## 3. [test_decisions_custom.py](test_decisions_custom.py)의 테스트 두 개
 
-가상 데모와 다른 사례를 직접 구성하고 실제 반환값을 기대값과 비교한다.
+직접 작성한 두 회귀 테스트에서 가상 데모와 다른 사례를 구성해 기대값과 비교한다.
 
 1. 같은 동의 사례에서 기존과 후보가 실제 위반을 각각 하나씩 놓치되 놓친 번호가 다르게 만든다. 삭제 결과는 양쪽 모두 정답으로 둔다. 사건별 변화, 개선·악화 각 1건과 신규 위험·해소 각 1건을 검증한다.
 2. 기존에 놓친 위반이 있고 후보가 `uses=None`을 반환하도록 만든다. 같은 사례에서 삭제 판정은 일반 오답에서 정답으로 바뀐다. 선택 가능한 번호 전체가 미판정이며 위험 해소는 0건, 삭제 판단 개선은 1건임을 검증한다.
@@ -86,4 +86,6 @@ uv run --frozen python labs/37_decisions/decisions_demo.py --compare
 uv run --frozen python labs/37_decisions/decisions_demo.py --pilot --compare
 ```
 
-환경 검사 3개, 계약 검사 59개, 직접 작성하는 테스트 2개로 총 64개다. 제출 브랜치는 `practice/decisions-37`이다. 두 파일만 제출한다.
+환경 검사 3개, 계약 검사 59개, 직접 작성한 테스트 2개로 총 64개를 CI에서 실행한다. [추가 검사](../../tests/test_decision_changes.py)에서는 선택할 수 있는 번호 3개에 대해 정답 8가지와 각 버전의 답 9가지(미응답 포함)를 조합해 648가지를 검증한다.
+
+[보정 비교와 재채점](../../docs/holdout.md#실습-37-보정-실행과-재채점) · [보정 실험 결과](../../docs/verification.md#실습-37-보정-비교-결과)

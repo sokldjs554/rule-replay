@@ -67,3 +67,4 @@ Rule-Replay-34-AB.zip
 *.gguf
 trace-comparison-*.json
 trace-comparison-run-v1/
+trace-comparison-run-v2/

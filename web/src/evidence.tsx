@@ -48,6 +48,7 @@ export function Experiment<T>({
     | "travel"
     | "consent"
     | "trace-comparison"
+    | "trace-prompts"
     | `trace-overlap?threshold=${number}`
     | `trace-score?uses=${string}&erasure=${string}`
     | `trace-key?resolve=${boolean}`

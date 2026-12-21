@@ -401,3 +401,25 @@ uv run --frozen python -m rule_replay.experiments.trace_prompt_plan verify --dra
 `trace-comparison-prompt-v2.json`은 기존 실행과 계획, 시스템 지시문, 보정 요청 및 코드의 해시를 기록한다. 이전 응답이나 요청 조건이 바뀌면 비교를 중단한다. 모델과 생성 설정을 고정하고 기존 응답과 같은 사례에 대해 후보만 한 번씩 실행하도록 정했다. 잠금 35건은 후보 요청에서 제외한다.
 
 주 지표는 실습 36의 사례 완전 일치율 차이다. 미응답은 실패로 포함한다. 실습 37의 보조 분석에서는 예약과 삭제는 각각 한 판단, 사용 사건은 선택 가능한 번호마다 한 판단이다. 미응답은 해당 판단만 변화 미판정으로 처리한다. 한 사례의 사건들을 독립 표본으로 간주하지 않는다. 어느 결과도 배포 승인에 사용하지 않는다.
+
+### 실습 37 보정 실행과 재채점
+
+운영자는 기존 보정 원본, 정답표, 실습 36의 Qwen 기록과 고정된 v2 조건이 있는 폴더를 사용한다. 공개 저장소에서는 [실습 데모](../labs/37_decisions/)와 [보정 집계](../src/rule_replay/data/trace_prompt_calibration.json)를 모델이나 비공개 자료 없이 확인할 수 있다.
+
+후보를 처음 실행할 때만 다음 명령을 사용한다. 실습 36에서 설치한 가중치와 CPU 엔진을 사용한다. 기존 모델 응답은 재사용한다.
+
+```bash
+dir=.cache/rule-replay-models/qwen36
+root=.cache/holdouts/trace-32
+PYTHONPATH="$dir/cpu" .venv/bin/python -m rule_replay.experiments.trace_prompt_run run --draft "$root" --weights "$dir/qwen.gguf"
+```
+
+보정 자료와 v1의 저장 기록을 검증한 뒤 `trace-comparison-run-v2`를 선점한다. 이미 폴더가 있으면 실행을 거부한다. 이 폴더에는 후보의 요청별 해시와 응답 상태, 정규화한 예측, 채점 코드와 응답의 해시 및 집계가 있으므로 외부에 공유하지 않는다. 중단된 회차를 자동으로 재시도하지 않는다.
+
+완료된 회차는 다음 명령으로 재채점한다. 모델을 호출하지 않는다.
+
+```bash
+uv run --frozen python -m rule_replay.experiments.trace_prompt_run replay --draft .cache/holdouts/trace-32
+```
+
+입력, 이전 회차, 두 버전의 요청과 응답, 채점 코드 및 최종 집계를 검증한다. 표준 출력과 공개 API에는 전체·항공·동의 집계만 포함한다. 파일의 해시는 변경을 감지하기 위한 용도다.
