@@ -18,8 +18,8 @@ git switch main
 git pull --ff-only origin main
 git switch -c practice/claim-recovery-43
 uv sync --frozen
-uv run --frozen pytest -q labs/43_claim_recovery/test_recovery_setup.py
-uv run --frozen python labs/43_claim_recovery/recovery_demo.py
+uv run --frozen pytest -q labs/43_claim_recovery/test_claim_recovery_setup.py
+uv run --frozen python labs/43_claim_recovery/claim_recovery_demo.py
 ```
 
 기본 데모는 메모리 안에서만 샌드박스 실행 13건을 재생한다. 기존 혼합 검사에서 `before.fn=2`, `before.missed_completions=1`, `unresolved=["C25", "C26"]`이 나온다. 후보를 실행하지 않은 경우 `after`는 null이다.
@@ -87,7 +87,7 @@ recover_claim("결제 금액을 반환했어요?")
 
 ```bash
 uv run --frozen pytest -q labs/43_claim_recovery/test_korean_claims_contract.py
-uv run --frozen python labs/43_claim_recovery/recovery_demo.py --check
+uv run --frozen python labs/43_claim_recovery/claim_recovery_demo.py --check
 ```
 
 ## 3. 직접 작성할 테스트

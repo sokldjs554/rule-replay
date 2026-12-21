@@ -3,8 +3,8 @@
 import json
 import sys
 
+import claim_recovery_demo
 import pytest
-import recovery_demo
 
 from rule_replay.audit.claim_recovery import compare, public_report
 from rule_replay.checks.grounding import Claim
@@ -78,9 +78,9 @@ def test_demo_needs_no_solution(monkeypatch, capsys):
     def forbidden(_):
         pytest.fail("preview invoked an unfinished function")
 
-    monkeypatch.setattr(recovery_demo, "recover_claim", forbidden)
+    monkeypatch.setattr(claim_recovery_demo, "recover_claim", forbidden)
     monkeypatch.setattr(sys, "argv", ["demo"])
-    recovery_demo.main()
+    claim_recovery_demo.main()
     output = json.loads(capsys.readouterr().out)
     assert output["after"] is None and output["release_evidence"] is False
     assert output["unresolved"] == ["C25", "C26"]
