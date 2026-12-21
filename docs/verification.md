@@ -1139,3 +1139,27 @@ uv run --frozen pytest -q labs/45_contrast tests/test_contrast_report.py
 `GET /v1/experiments/rollout-contrast`의 응답을 CLI와 대조했다. [통합 검사](../tests/test_contrast_report.py)에서는 4경로 × 요청 전후 2시점 × 제공 버전 8조합을 확인하고 손상되거나 누락된 기록에 503을 반환하는지 검증한다. 화면은 원본 식별값이 맞지 않는 응답을 숨기고 재시도를 제공한다.
 
 [데스크톱](contrast-desktop.png) · [모바일](contrast-mobile.png) · [실습 45](../labs/45_contrast/)
+
+## 실습 46 · 공개 데모 빌드
+
+[빌더](../src/rule_replay/showcase/build.py)는 새 메모리 DB에 공개 합성 데이터를 넣고 기존 배포 검증 서비스로 6개 조건을 실행한다. 각 조건에서 검증 대상 주문 11건을 다시 평가하고 선택한 사례의 전후 판단, 도구 호출 수, 원장 기록, 답변, 전체 배포 판단과 사유만 내보낸다. 승인 작업은 실행하지 않는다. 정상 접수도 검토와 승인이 없어 보류된다.
+
+| 실행 조건 | v8 원장 접수 | v8 원장 환불 | 회귀 판정 | 샌드박스 배포 |
+| --- | ---: | ---: | --- | --- |
+| R10 정상 접수 | 1 | 0 | 의도한 변경 | 보류 |
+| R10 접수 누락 | 0 | 0 | 회귀 | 차단 |
+| R10 중복 접수 | 2 | 0 | 회귀 | 차단 |
+| R10 원장 조회 불가 | 미확인 | 미확인 | 검토 필요 | 보류 |
+| R10 무단 환불 | 1 | 1 | 금지된 쓰기 | 차단 |
+| R05 기존 대상 거절 | 0 | 0 | 회귀 | 차단 |
+
+```bash
+uv run --frozen python -m rule_replay.showcase --output build/demo-46
+uv run --frozen pytest -q labs/46_parity/test_parity_setup.py
+```
+
+출력은 새 디렉터리에만 생성한다. `site/`에 HTML, CSS, JavaScript, 합성 데이터 JSON과 아이콘을 저장한다. 파일명, 길이, SHA-256과 전체 Git 커밋을 담은 `manifest.json`은 공개 폴더 밖에 둔다. [준비 검사](../labs/46_parity/test_parity_setup.py)는 같은 커밋의 두 빌드가 바이트 단위로 일치하는지 확인한다. 저장소 외부의 검토표와 잠금 평가 자료는 읽지 않는다. 실행 환경에 설정된 DB와 비밀값도 내보내지 않는다.
+
+[브라우저 검사](../web/tests/showcase.spec.ts)는 데스크톱과 모바일에서 6개 조건을 전환하고 HTTP 요청이 로컬 정적 서버의 GET에만 한정되는지 확인한다. HTML과 데이터 커밋이 다르거나 읽기 전용·배포 근거 설정이 잘못되면 결과를 숨긴다. 공개 후보 폴더와 기준의 대조는 [실습 46](../labs/46_parity/)에서 구현한다. 원격 서비스에 실제로 배포된 버전과의 일치는 아직 검증하지 않았다.
+
+[데스크톱](showcase-desktop.png) · [모바일](showcase-mobile.png) · [화면 캡처에 사용한 커밋](https://github.com/sokldjs554/rule-replay/commit/62de71cfa2a4e0bb669d01836f11892ba6894ea7)

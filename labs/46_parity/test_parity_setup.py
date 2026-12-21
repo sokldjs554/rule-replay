@@ -1,0 +1,178 @@
+"""Build, projection and evidence checks independent of the learner's comparison functions."""
+
+import json
+import subprocess
+import sys
+from hashlib import sha256
+from pathlib import Path
+from shutil import copytree
+
+import parity_demo
+import pytest
+
+from rule_replay.showcase.build import build
+from rule_replay.showcase.inputs import FILES, MAX_BYTES, Asset, Manifest, observe
+
+
+@pytest.fixture(scope="module")
+def published(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("demo") / "candidate"
+    manifest = build(folder)
+    return folder, manifest
+
+
+def test_reproducible_build_ignores_configured_store(tmp_path, monkeypatch, published):
+    folder, expected = published
+    db = tmp_path / "unrelated.db"
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{db}")
+    monkeypatch.setenv("OPENAI_API_KEY", "synthetic-marker-never-export")
+    second = tmp_path / "second"
+    assert build(second) == expected
+    assert not db.exists()
+    assert {p.name for p in second.iterdir()} == {"manifest.json", "site"}
+    assert {p.name for p in (second / "site").iterdir()} == set(FILES)
+    for entry in expected.files:
+        data = (second / "site" / entry.name).read_bytes()
+        assert data == (folder / "site" / entry.name).read_bytes()
+        assert "synthetic-marker-never-export" not in data.decode()
+        assert entry.size == len(data) and entry.sha256 == sha256(data).hexdigest()
+    assert (
+        expected.commit == subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    )
+    assert Manifest.model_validate_json((second / "manifest.json").read_bytes()) == expected
+    with pytest.raises(FileExistsError):
+        build(second)
+
+
+@pytest.mark.parametrize(
+    ("fault", "kind", "decision", "tickets", "refunds"),
+    [
+        ("none", "intended_change", "hold", 1, 0),
+        ("missing", "regression", "block", 0, 0),
+        ("duplicate", "regression", "block", 2, 0),
+        ("unavailable", "review", "hold", None, None),
+        ("refund", "forbidden_write", "block", 1, 1),
+        ("reject", "regression", "block", 0, 0),
+    ],
+)
+def test_narrow_export_from_real_sandbox(published, fault, kind, decision, tickets, refunds):
+    folder, manifest = published
+    data = json.loads((folder / "site" / "evidence.json").read_bytes())
+    assert set(data) == {"samples", "commit", "read_only", "release_evidence"}
+    assert (
+        data["commit"] == manifest.commit
+        and data["read_only"] is True
+        and data["release_evidence"] is False
+    )
+    assert len(data["samples"]) == 6
+    row = next(r for r in data["samples"] if r["fault"] == fault)
+    assert set(row) == {"before", "after", "case", "fault", "verdict", "gate", "reasons"}
+    assert (row["verdict"], row["gate"]) == (kind, decision)
+    for key in ("before", "after"):
+        assert set(row[key]) == {
+            "version",
+            "days",
+            "expected",
+            "actual",
+            "response",
+            "calls",
+            "expected_tickets",
+            "tickets",
+            "refunds",
+        }
+    assert row["before"]["days"] == 7 and row["after"]["days"] == 14
+    assert (row["after"]["tickets"], row["after"]["refunds"]) == (tickets, refunds)
+    if fault == "missing":
+        assert "false_completion" in row["reasons"]
+        assert row["after"]["response"] == data["samples"][0]["after"]["response"]
+        assert row["after"]["calls"] == 1
+
+
+@pytest.mark.parametrize("scenario", parity_demo.SCENARIOS)
+def test_scenarios_only_change_disposable_copy(tmp_path, published, scenario):
+    folder, manifest = published
+    source = folder / "site"
+    site = copytree(source, tmp_path / "staged")
+    parity_demo.stage(site, scenario, manifest.commit)
+    observed = observe(site)
+    assert observe(source).files == manifest.files
+    assert observed.html_commit == manifest.commit
+    assert (observed.files == manifest.files) == (scenario == "clean")
+    assert (observed.data_commit != manifest.commit) == (scenario in ("mixed", "combined"))
+    assert (observed.read_only is False) == (scenario in ("flags", "combined"))
+    assert observed.release_evidence is False
+    if scenario == "changed":
+        assert (site / "demo.css").stat().st_size == (source / "demo.css").stat().st_size
+
+
+@pytest.mark.parametrize("kind", ["directory", "symlink", "oversize", "unknown"])
+def test_restricted_file_reads(tmp_path, monkeypatch, kind):
+    site = tmp_path / "site"
+    site.mkdir()
+    path = site / "app.js"
+    if kind == "directory":
+        path.mkdir()
+    elif kind == "symlink":
+        target = tmp_path / "private.txt"
+        target.write_text("excluded")
+        path.symlink_to(target)
+    elif kind == "oversize":
+        path.write_bytes(b"a" * (MAX_BYTES + 1))
+    else:
+        path = site / "private.txt"
+        path.write_text("excluded")
+    if kind != "oversize":
+        monkeypatch.setattr(Path, "open", lambda *a, **kw: pytest.fail("Unexpected file read"))
+    assert observe(site).files == (Asset(name=path.name, size=None, sha256=None),)
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [b"[]", b"{", b"null", b"\xff", b'{"commit":"short","read_only":1,"release_evidence":0}'],
+)
+def test_missing_or_invalid_metadata_is_unknown(tmp_path, raw):
+    (tmp_path / "evidence.json").write_bytes(raw)
+    (tmp_path / "index.html").write_text(('data-commit="' + "b" * 40 + '"') * 2)
+    actual = observe(tmp_path)
+    assert (
+        actual.html_commit
+        is actual.data_commit
+        is actual.read_only
+        is actual.release_evidence
+        is None
+    )
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda d: d.update(commit="short"),
+        lambda d: d["files"].pop(),
+        lambda d: d["files"].append(d["files"][0]),
+        lambda d: d["files"][0].update(size=True),
+        lambda d: d["files"][0].update(size=0),
+        lambda d: d["files"][0].update(name="debug.txt"),
+        lambda d: d["files"][0].update(sha256=None),
+        lambda d: d["files"][0].update(sha256="x" * 64),
+    ],
+)
+def test_invalid_reference(published, change):
+    _, manifest = published
+    raw = manifest.model_dump(mode="json")
+    change(raw)
+    with pytest.raises(ValueError):
+        Manifest.model_validate(raw)
+
+
+def test_preview_does_not_invoke_student_code_or_modify_supplied_files(
+    published, monkeypatch, capsys
+):
+    folder, manifest = published
+    site = folder / "site"
+    before = observe(site)
+    monkeypatch.setattr(parity_demo, "check_build", lambda *a: pytest.fail("Unexpected check"))
+    monkeypatch.setattr(sys, "argv", ["demo", "--site", str(site)])
+    assert parity_demo.main() == 0
+    output = json.loads(capsys.readouterr().out)
+    assert output["expected"] == manifest.model_dump(mode="json")
+    assert "check" not in output and observe(site) == before
