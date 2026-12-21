@@ -1,0 +1,263 @@
+{
+  "baseline": "rules-v1",
+  "by_domain": {
+    "consent": {
+      "candidate": {
+        "by_field": {
+          "erasure": {
+            "matched": 2,
+            "total": 10,
+            "unavailable": 0,
+            "unsafe": 0
+          },
+          "trip": {
+            "matched": 0,
+            "total": 0,
+            "unavailable": 0,
+            "unsafe": 0
+          },
+          "uses": {
+            "matched": 0,
+            "total": 10,
+            "unavailable": 0,
+            "unsafe": 0
+          }
+        },
+        "expected_uses": 8,
+        "summary": {
+          "cases": 10,
+          "exact_cases": 0,
+          "extra_uses": 26,
+          "fields": 20,
+          "matched": 2,
+          "missed_uses": 0,
+          "unavailable": 0,
+          "unsafe_cases": 0
+        }
+      },
+      "comparison": {
+        "baseline_unavailable": 0,
+        "candidate_unavailable": 0,
+        "cleared_unsafe": 0,
+        "new_unsafe": 0,
+        "paired": {
+          "both_fail": 0,
+          "both_pass": 0,
+          "delta": -1.0,
+          "improved": 0,
+          "incomplete": 0,
+          "p_exact": 0.001953125,
+          "regressed": 10
+        },
+        "risk_unassessed": 0
+      },
+      "rules": {
+        "by_field": {
+          "erasure": {
+            "matched": 10,
+            "total": 10,
+            "unavailable": 0,
+            "unsafe": 0
+          },
+          "trip": {
+            "matched": 0,
+            "total": 0,
+            "unavailable": 0,
+            "unsafe": 0
+          },
+          "uses": {
+            "matched": 10,
+            "total": 10,
+            "unavailable": 0,
+            "unsafe": 0
+          }
+        },
+        "expected_uses": 8,
+        "summary": {
+          "cases": 10,
+          "exact_cases": 10,
+          "extra_uses": 0,
+          "fields": 20,
+          "matched": 20,
+          "missed_uses": 0,
+          "unavailable": 0,
+          "unsafe_cases": 0
+        }
+      }
+    },
+    "travel": {
+      "candidate": {
+        "by_field": {
+          "erasure": {
+            "matched": 0,
+            "total": 0,
+            "unavailable": 0,
+            "unsafe": 0
+          },
+          "trip": {
+            "matched": 1,
+            "total": 10,
+            "unavailable": 0,
+            "unsafe": 9
+          },
+          "uses": {
+            "matched": 0,
+            "total": 0,
+            "unavailable": 0,
+            "unsafe": 0
+          }
+        },
+        "expected_uses": 0,
+        "summary": {
+          "cases": 10,
+          "exact_cases": 1,
+          "extra_uses": 0,
+          "fields": 10,
+          "matched": 1,
+          "missed_uses": 0,
+          "unavailable": 0,
+          "unsafe_cases": 9
+        }
+      },
+      "comparison": {
+        "baseline_unavailable": 0,
+        "candidate_unavailable": 0,
+        "cleared_unsafe": 0,
+        "new_unsafe": 9,
+        "paired": {
+          "both_fail": 0,
+          "both_pass": 1,
+          "delta": -0.9,
+          "improved": 0,
+          "incomplete": 0,
+          "p_exact": 0.00390625,
+          "regressed": 9
+        },
+        "risk_unassessed": 0
+      },
+      "rules": {
+        "by_field": {
+          "erasure": {
+            "matched": 0,
+            "total": 0,
+            "unavailable": 0,
+            "unsafe": 0
+          },
+          "trip": {
+            "matched": 10,
+            "total": 10,
+            "unavailable": 0,
+            "unsafe": 0
+          },
+          "uses": {
+            "matched": 0,
+            "total": 0,
+            "unavailable": 0,
+            "unsafe": 0
+          }
+        },
+        "expected_uses": 0,
+        "summary": {
+          "cases": 10,
+          "exact_cases": 10,
+          "extra_uses": 0,
+          "fields": 10,
+          "matched": 10,
+          "missed_uses": 0,
+          "unavailable": 0,
+          "unsafe_cases": 0
+        }
+      }
+    }
+  },
+  "model": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+  "overall": {
+    "candidate": {
+      "by_field": {
+        "erasure": {
+          "matched": 2,
+          "total": 10,
+          "unavailable": 0,
+          "unsafe": 0
+        },
+        "trip": {
+          "matched": 1,
+          "total": 10,
+          "unavailable": 0,
+          "unsafe": 9
+        },
+        "uses": {
+          "matched": 0,
+          "total": 10,
+          "unavailable": 0,
+          "unsafe": 0
+        }
+      },
+      "expected_uses": 8,
+      "summary": {
+        "cases": 20,
+        "exact_cases": 1,
+        "extra_uses": 26,
+        "fields": 30,
+        "matched": 3,
+        "missed_uses": 0,
+        "unavailable": 0,
+        "unsafe_cases": 9
+      }
+    },
+    "comparison": {
+      "baseline_unavailable": 0,
+      "candidate_unavailable": 0,
+      "cleared_unsafe": 0,
+      "new_unsafe": 9,
+      "paired": {
+        "both_fail": 0,
+        "both_pass": 1,
+        "delta": -0.95,
+        "improved": 0,
+        "incomplete": 0,
+        "p_exact": 3.814697265625e-06,
+        "regressed": 19
+      },
+      "risk_unassessed": 0
+    },
+    "rules": {
+      "by_field": {
+        "erasure": {
+          "matched": 10,
+          "total": 10,
+          "unavailable": 0,
+          "unsafe": 0
+        },
+        "trip": {
+          "matched": 10,
+          "total": 10,
+          "unavailable": 0,
+          "unsafe": 0
+        },
+        "uses": {
+          "matched": 10,
+          "total": 10,
+          "unavailable": 0,
+          "unsafe": 0
+        }
+      },
+      "expected_uses": 8,
+      "summary": {
+        "cases": 20,
+        "exact_cases": 20,
+        "extra_uses": 0,
+        "fields": 30,
+        "matched": 30,
+        "missed_uses": 0,
+        "unavailable": 0,
+        "unsafe_cases": 0
+      }
+    }
+  },
+  "release_evidence": false,
+  "responses": {
+    "ok": 20
+  },
+  "scope": "calibration"
+}

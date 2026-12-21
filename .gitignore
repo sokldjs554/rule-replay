@@ -66,3 +66,4 @@ Rule-Replay-34-AB.zip
 # Local inference assets and private paired experiment design
 *.gguf
 trace-comparison-*.json
+trace-comparison-run-v1/
