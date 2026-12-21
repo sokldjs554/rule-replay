@@ -20,6 +20,7 @@ from rule_replay.experiments import (
     api_timing,
     closure_report,
     collection_report,
+    followup_report,
     guard_results,
     load_capture,
     load_profile,
@@ -283,6 +284,16 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def rollout_report() -> rollout.Report:
         """Compare recorded transitions and served versions. Never authorize a release."""
         return rollout.report()
+
+    @api.get("/v1/experiments/rollout-followup")
+    def canary_followup(
+        selection: Annotated[followup_report.Selection, Query()],
+    ) -> followup_report.Report:
+        """Simulate a bounded continuation of the first 5% checkpoint without changing releases."""
+        try:
+            return followup_report.report(selection)
+        except (ValueError, KeyError) as exc:
+            raise HTTPException(503, "기준 관측 기록을 확인할 수 없습니다.") from exc
 
     @api.get("/v1/experiments/rollout.json", response_class=Response)
     def rollout_download() -> Response:

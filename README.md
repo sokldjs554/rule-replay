@@ -264,7 +264,9 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 [측정 조건과 결과](docs/verification.md#실습-26--배포-차단-및-복구-기록) · [데스크톱](docs/rollout-desktop.png) · [모바일](docs/rollout-mobile.png) · [실습 26](labs/26_rollout/)
 
-[실습 44 · 카나리 추가 관측](labs/44_followup/)에서는 정상 전환과 관측 중단 실험 40회의 첫 5% 단계로 돌아간다. 미완료 4회 모두 6번째 구간에서 후보 p95가 기준의 1.5배를 넘었다. 가상 구간을 추가해 재확인과 복구 시점을 연습한다. 원본 점수와 배포 기준은 유지한다.
+[실습 44 · 카나리 추가 관측](labs/44_followup/)은 정상 전환과 관측 중단 실험 40회의 첫 5% 단계를 분석한다. **배포 관제 → 배포 차단 및 복구 기록 → 추가 확인**에서 미완료 회차를 선택하고 가상 관측을 바꿔 볼 수 있다. 네 회차 모두 6번째 구간에서 후보 p95가 기준의 1.5배를 넘었다. 다음 구간이 정상이라면 3회는 확대 조건을 재확인하고 1회는 공백 시험을 시작할 수 있다. 연이어 지연이나 오류 기준을 넘으면 네 회차 모두 복구를 권고한다. 원본 집계와 실제 승인 상태는 유지한다.
+
+[검증 결과](docs/verification.md#실습-44--카나리-추가-관측) · [데스크톱](docs/rollout-followup-desktop.png) · [모바일](docs/rollout-followup-mobile.png)
 
 ### 반복 검증
 
@@ -551,6 +553,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | GET /v1/experiments/api-timing | 로컬 평가 API의 측정 조건, 회차별 분포와 백분위수(`round_stats`), 접수 목표(`submit_targets_us`), 백분위수별 표본(`series[].examples`)을 반환한다. |
 | GET /v1/experiments/api-timing.csv | 검증한 전체 측정 기록을 마이크로초 단위 CSV로 내려받는다. |
 | GET /v1/experiments/rollout | 샌드박스 배포 100회의 전체 집계(`stats`), 조건별 집계와 회차 판정(`summaries`), 두 대화의 응답을 포함한 원본(`capture`)과 배포 증거 사용 여부 |
+| GET /v1/experiments/rollout-followup | `case=normal-04&tail=steady&budget=1`처럼 회차와 가상 조건, 추가 관측 한도(0~7)를 지정한다. 원본 6구간, 사용한 가상 구간, 구간별 신호와 최초 판단을 반환한다. |
 | GET /v1/experiments/rollout.json | 동일한 실험 기록 전체를 JSON으로 내려받는다. |
 | GET /v1/experiments/recovery | 로컬 장애 주입 기록 120건과 유형별 집계 및 p95 근거 회차(`summaries`), 목표 시간과 배포 증거 사용 여부를 반환한다. |
 | GET /v1/experiments/recovery.json | 동일한 측정 조건과 원장 대조 기록을 JSON으로 내려받는다. |

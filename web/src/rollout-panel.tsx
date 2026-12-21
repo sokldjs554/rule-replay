@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ChevronDown, Download, History } from "lucide-react";
 import { request } from "./api";
+import { RolloutFollowup } from "./rollout-followup";
 import "./rollout-panel.css";
 
 const url = "/v1/experiments/rollout";
@@ -347,6 +348,13 @@ function Viewer({ capture, stats, summaries }: Report) {
         {explanation(result, row)}
       </p>
       <Checkpoint key={row.release_id} row={row} />
+      {(scenario === "normal" || scenario === "gap") && (
+        <RolloutFollowup
+          key={"followup-" + row.release_id}
+          id={scenario + "-" + String(number).padStart(2, "0")}
+          digest={capture.digest}
+        />
+      )}
       <footer>
         <small>각 조건 20회 · 모의 시간 · {capture.digest.slice(0, 12)}</small>
         <a href={url + ".json"} download="rule-replay-rollout.json">
