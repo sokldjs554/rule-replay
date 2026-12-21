@@ -61,7 +61,7 @@ def calibration() -> dict[str, ClosureCounts]:
 
 
 def binomial_cdf(k: int, n: int, p: float) -> float:
-    """P(X <= k) for valid binomial inputs. The student implements the inverse."""
+    """P(X <= k) for valid binomial inputs. Public helper for lab 40."""
     if type(k) is not int or type(n) is not int or not 0 <= k <= n <= MAX_CASES:
         raise ValueError("이항분포의 관측 건수와 표본 수를 확인하세요.")
     if type(p) not in (float, int) or not 0 <= p <= 1:
@@ -71,12 +71,27 @@ def binomial_cdf(k: int, n: int, p: float) -> float:
     if p == 1:
         return 0.0
     # Evaluate probabilities in log space so large binomial coefficients never overflow.
+    return min(1.0, exp(_log_cdf(k, n, p)))
+
+
+def _log_cdf(k: int, n: int, p: float, *, complement: bool = False) -> float:
+    """Log P(X <= k) for 0 <= k < n and an interior probability."""
     normalizer = lgamma(n + 1)
     success, failure = log(p), log1p(-p)
-    return min(
-        1.0,
-        fsum(
-            exp(normalizer - lgamma(i + 1) - lgamma(n - i + 1) + i * success + (n - i) * failure)
-            for i in range(k + 1)
-        ),
-    )
+    if complement:
+        success, failure = failure, success
+    terms = [
+        normalizer - lgamma(i + 1) - lgamma(n - i + 1) + i * success + (n - i) * failure
+        for i in range(k + 1)
+    ]
+    # Scale before exponentiation, including when the entire tail is subnormal.
+    peak = max(terms)
+    return peak + log(fsum(exp(t - peak) for t in terms))
+
+
+def cdf_exceeds(k: int, n: int, p: float, alpha: float) -> bool:
+    """Compare at an interior bisection point after the caller validates k, n and alpha."""
+    if alpha > 0.5:
+        # P(X > k) = P(n-X <= n-k-1). Avoid subtracting nearly equal probabilities.
+        return _log_cdf(n - k - 1, n, p, complement=True) < log1p(-alpha)
+    return _log_cdf(k, n, p) > log(alpha)

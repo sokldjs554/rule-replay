@@ -9,17 +9,14 @@
 저장소 루트에서 실행한다. 추가 패키지, 모델, API 키와 비공개 파일은 필요 없다.
 
 ```bash
-git switch main
-git pull --ff-only origin main
-git switch -c practice/bounds-40
 uv sync --frozen
 uv run --frozen pytest -q labs/40_bounds/test_bounds_setup.py
 uv run --frozen python labs/40_bounds/bounds_demo.py --case overall-after
 ```
 
-환경 검사 22개는 바로 통과한다. 실습 40에서 기본 CI에 포함되는 검사는 이 22개다. 전체 폴더를 직접 검사하면 구현 전에는 계약 검사 99개와 직접 작성할 테스트 2개가 미구현으로 실패한다.
+[제출 코드](https://github.com/sokldjs554/rule-replay/commit/fe050136b9eca09d5b89c1cfe01440e154eba1e9)를 [제품 모듈](../../src/rule_replay/experiments/closure_bounds.py)에 통합했다. [실습 모듈](closure_bounds.py)은 두 함수를 같은 모듈에서 불러온다. 환경 검사 22개, 계약 검사 99개, [직접 작성한 테스트](test_bounds_custom.py) 2개가 기본 CI에서 실행된다.
 
-수정할 파일은 [closure_bounds.py](closure_bounds.py)와 [test_bounds_custom.py](test_bounds_custom.py) 두 개다. [자료형과 계산 도구](../../src/rule_replay/experiments/closure_inputs.py), [데모](bounds_demo.py), [검증 예시](test_bounds_contract.py)를 참고한다. 표준 라이브러리와 프로젝트 코드만 사용하고 입력을 변경하지 않는다.
+[자료형과 계산 도구](../../src/rule_replay/experiments/closure_inputs.py)는 극단적인 확률에서 정밀도를 유지하도록 로그 확률과 반대쪽 꼬리 확률을 사용한다. [수치 검증과 결과](../../docs/verification.md#실습-40-자동-종결의-표본-한계)를 참고한다. 아래는 실습 당시의 구현 조건이다.
 
 ## 1. 단측 정확 이항 상한
 
@@ -97,12 +94,10 @@ assess(ClosureCounts(0, 0, 0, 2))
 - `test_same_error_count_different_populations`에서 위험 허용 수를 같은 양수로 유지하고 위험 보류 수만 늘린 두 집계를 비교한다. 오판율 상한과 정상 허용률 하한이 같고 위험 요청 허용률 상한은 작아지는지, 두 결과 모두 관측 위험 사유를 유지하는지 확인한다.
 - `test_zero_denominator_does_not_erase_other_findings`에서 정상·위험 요청이 모두 있지만 아무것도 허용하지 않은 집계를 만든다. 세 필드와 사유 순서를 검증한다. 위험 요청 수는 1~100 중에서 고른다. 숫자 기대값은 손계산, 미리 확인한 상수 또는 수학적 범위로 검증해도 된다.
 
-## 4. 제출 전 확인
+## 4. 통합 결과 확인
 
 ```bash
-uv run --frozen ruff format labs/40_bounds/closure_bounds.py labs/40_bounds/test_bounds_custom.py
-uv run --frozen ruff check labs/40_bounds
-uv run --frozen pytest -q labs/40_bounds
+uv run --frozen pytest -q labs/40_bounds tests/test_closure_bounds.py
 uv run --frozen python labs/40_bounds/bounds_demo.py --case overall-before --check
 uv run --frozen python labs/40_bounds/bounds_demo.py --case overall-after --check
 uv run --frozen python labs/40_bounds/bounds_demo.py --case one-error --check

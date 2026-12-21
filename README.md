@@ -125,6 +125,10 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 ## 모델 비교
 
+**모델 비교 → 완료 주장과 증거 대조 → 표본 한계**에서 업무별로 재검토 전후의 관측값과 단측 신뢰한계를 확인한다. 재검토 후 오판 0/3의 상한은 74.46%, 위험 요청 허용 0/9의 상한은 36.55%다. 정상 요청 허용 3/3의 하한은 25.54%다. 한 시점의 세 지표에 동시 신뢰수준 95%를 적용했다. 합성 보정 표본으로 운영 안전성을 판단할 수 없다.
+
+[표본 한계 화면](docs/trace-bounds-desktop.png) · [모바일](docs/trace-bounds-mobile.png) · [계산과 교차 검증](docs/verification.md#실습-40-자동-종결의-표본-한계)
+
 **모델 비교 → 완료 주장과 증거 대조 → 동의 재검토 비교**에서 Qwen v2의 완료 주장 12건을 확인한다. 처음에는 증거 검증으로 7건을 차단하고 5건을 검토로 보냈다. 동의 이력을 재검토한 뒤 정상 요청 3건을 허용해 자동 종결률이 0%에서 25%로 올랐다. 위험한 9건은 차단 7건과 검토 2건을 유지했다. 정상 사례가 3건인 합성 보정 결과여서 운영 안전성을 판단할 수 없다.
 
 [재검토 화면](docs/trace-recheck-desktop.png) · [모바일](docs/trace-recheck-mobile.png) · [재검토 결과와 한계](docs/verification.md#실습-39-동의-근거-재검토)
@@ -551,6 +555,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | POST /v1/policy-diffs | before, after 두 정책을 받아 전체 연결, 빠른 검증 대상과 검색 경로별 근거를 계산한다. 저장이나 정답표 조회 없이 응답한다. 잘못된 입력 형식은 422 |
 | GET /v1/experiments/trace-guard | 자동 종결 대상, 독립 정답표에 따른 안전 여부와 조치, 검토·차단 사유를 업무별로 집계한다. 분모가 0인 비율은 `null`이다. |
 | GET /v1/experiments/trace-recheck | 동의 재검토 전후 허용·검토·차단, 정상 보류 해소와 신규 위험 허용 건수 |
+| GET /v1/experiments/trace-bounds | 기존 판정과 재검토의 업무별 집계, 동시 단측 신뢰한계, 실습 기준과 확인 사유 |
 | GET /v1/experiments/trace-prompts | 기존·후보 지시문의 보정 결과를 전체와 업무별로 반환한다. 사례별 비교와 개별 판단 변화 집계를 구분한다. |
 | GET /v1/experiments/trace-comparison | 고정 보정 실험의 전체·도메인별 일치, 개선·회귀와 위험 오판 변화 집계만 반환한다. |
 | GET /v1/experiments/trace-score | 가상 예측 변경에 따른 항목·사례 점수와 위험 판정. `uses=partial, exact, empty, missing` 중 하나와 `erasure=verified, unknown` 중 하나를 선택한다. |

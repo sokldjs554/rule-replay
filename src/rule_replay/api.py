@@ -18,6 +18,7 @@ from rule_replay.compare.sandbox import SimulationRequest, UnsupportedSimulation
 from rule_replay.experiments import (
     ablation,
     api_timing,
+    closure_report,
     guard_results,
     load_capture,
     load_profile,
@@ -218,6 +219,11 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def trace_recheck() -> recheck_results.RecheckReport:
         """Return paired calibration counts without loading individual consent histories."""
         return recheck_results.recorded()
+
+    @api.get("/v1/experiments/trace-bounds")
+    def trace_bounds() -> closure_report.ClosureReport:
+        """Compute simultaneous bounds for each public calibration group separately."""
+        return closure_report.recorded()
 
     @api.get("/v1/experiments/trace-prompts")
     def trace_prompts() -> trace_results.PromptCalibration:

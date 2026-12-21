@@ -1,0 +1,123 @@
+.guard-views {
+  flex-wrap: wrap;
+}
+.limits-stage {
+  padding-top: 14px;
+  border-top: 1px solid var(--edge);
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.limits-stage button {
+  padding: 5px 10px;
+}
+.limits-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.limits-card {
+  padding: 16px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  font-size: 0.93rem;
+  color: #243154;
+}
+.limits-values,
+.limits-label,
+.limits-key {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.limits-values {
+  margin-top: 12px;
+}
+.limits-values strong {
+  color: #243154;
+  font-size: 0.94rem;
+}
+.limits-bound {
+  margin-top: 6px;
+  color: #3547bb;
+}
+.limits-bound strong {
+  font-size: 1.38rem;
+  letter-spacing: -0.03em;
+  color: inherit;
+}
+.limits-track {
+  margin: 15px 3px 6px;
+  height: 8px;
+  background: var(--bg);
+  border-radius: 4px;
+  position: relative;
+}
+.limits-track i,
+.limits-track em,
+.limits-track span {
+  position: absolute;
+}
+.limits-track i {
+  background: #bfcaff;
+  inset-block: 0;
+  border-radius: 4px;
+}
+.limits-track em {
+  top: -2px;
+  width: 12px;
+  height: 12px;
+  background: #4559cf;
+  border: 2px solid white;
+  border-radius: 50%;
+  transform: translateX(-50%);
+}
+.limits-track span {
+  width: 2px;
+  top: -3px;
+  bottom: -3px;
+  background: #38445b;
+  transform: translateX(-50%);
+}
+.limits-label {
+  font-size: 0.74rem;
+}
+.limits-warning {
+  color: #955306;
+}
+.limits-ok {
+  color: #007055;
+}
+.limits-key {
+  margin: 12px 0 18px;
+  word-break: keep-all;
+}
+@media (max-width: 990px) {
+  .limits-grid {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .limits-card {
+    padding: 12px;
+  }
+  .limits-values {
+    margin-top: 7px;
+  }
+  .limits-stage {
+    gap: 10px;
+  }
+  .limits-bound strong {
+    font-size: 1.2rem;
+  }
+}
+@media (max-width: 500px) {
+  .guard-views {
+    gap: 10px;
+  }
+  .guard-views button {
+    font-size: 0.82rem;
+  }
+}
