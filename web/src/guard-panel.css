@@ -130,3 +130,38 @@
     gap: 6px 12px;
   }
 }
+.guard-views {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--edge);
+}
+.guard-views button {
+  border: 0;
+  color: var(--muted);
+  padding: 4px 2px 10px;
+  font-size: 0.89rem;
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+}
+.guard-views button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.guard-reasons .guard-legend li {
+  justify-content: flex-start;
+  gap: 5px;
+}
+.guard-reasons .guard-legend {
+  margin: 6px 0 0;
+}
+.guard-reasons > div + div {
+  margin-top: 16px;
+}
+.guard-reasons .guard-bar {
+  margin-top: 9px;
+}
+.recheck-rule {
+  font-size: 0.87rem;
+  color: #243154;
+}

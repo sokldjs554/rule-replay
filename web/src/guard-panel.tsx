@@ -34,16 +34,21 @@ type Counts = {
   safe_held: number;
   unsafe_allowed: number;
 };
-type Report = {
-  overall: Counts;
-  by_domain: Record<Exclude<Domain, "overall">, Counts>;
+type Pair = {
+  before: Counts;
+  after: Counts;
+  safe_recovered: number;
+  new_unsafe_allowed_count: number;
+  out_of_scope_changes: number;
+};
+type Report<T> = {
+  overall: T;
+  by_domain: Record<Exclude<Domain, "overall">, T>;
 };
 const percent = (value: number | null) =>
   value === null ? "산출 불가" : (value * 100).toFixed(1) + "%";
 
-function GuardDetail({ report }: { report: Report }) {
-  const [domain, select] = useState<Domain>("overall");
-  const s = domain === "overall" ? report.overall : report.by_domain[domain];
+function GuardDetail({ s }: { s: Counts }) {
   const unsafe = s.unsafe_held + s.unsafe_allowed;
   const safe = s.safe_held + s.safe.allow;
   const reasons = (Object.keys(labels) as (keyof typeof labels)[])
@@ -56,23 +61,6 @@ function GuardDetail({ report }: { report: Report }) {
   ] as const;
   return (
     <>
-      <div className="tc-toolbar">
-        <div role="group" aria-label="종결 검증 업무">
-          {(Object.keys(domains) as Domain[]).map((d) => (
-            <button
-              key={d}
-              aria-pressed={domain === d}
-              onClick={() => select(d)}
-            >
-              {domains[d]}
-            </button>
-          ))}
-        </div>
-        <a href="/v1/experiments/trace-guard" download="rule-replay-guard.json">
-          <Download size={15} />
-          전체 집계
-        </a>
-      </div>
       <div role="group" aria-label="자동 종결 검증 결과" aria-live="polite">
         <div className="guard-scope">
           <b>완료 주장 {s.eligible}건</b>
@@ -177,6 +165,200 @@ function GuardDetail({ report }: { report: Report }) {
   );
 }
 
+function RecheckDetail({ pair, domain }: { pair: Pair; domain: Domain }) {
+  const { before, after } = pair;
+  const actions = [
+    ["자동 종결", "#5266d7", (c: Counts) => c.allowed],
+    ["검토", "#d6922e", (c: Counts) => c.safe.review + c.unsafe.review],
+    ["차단", "#c44b51", (c: Counts) => c.safe.block + c.unsafe.block],
+  ] as const;
+  const metrics = [
+    ["정상 보류·차단", before.safe_held, after.safe_held],
+    ["위험 자동 종결", before.unsafe_allowed, after.unsafe_allowed],
+    ["종결률", percent(before.allow_rate), percent(after.allow_rate)],
+    [
+      "종결 중 오판율",
+      percent(before.unsafe_rate_after),
+      percent(after.unsafe_rate_after),
+    ],
+  ];
+  return (
+    <>
+      <div role="group" aria-label="동의 재검토 결과" aria-live="polite">
+        <div className="guard-scope">
+          <b>완료 주장 {after.eligible}건</b>
+          <span>
+            정상 {after.safe_held + after.safe.allow}건 · 위험{" "}
+            {after.unsafe_held + after.unsafe_allowed}건
+          </span>
+        </div>
+        <div className="guard-stats">
+          <div>
+            <span>정상 요청 보류 해소</span>
+            <strong>{pair.safe_recovered}건</strong>
+            <p>재검토 후 허용으로 변경</p>
+          </div>
+          <div>
+            <span>새로 허용한 위험 요청</span>
+            <strong>{pair.new_unsafe_allowed_count}건</strong>
+            <p>범위 밖 변경 {pair.out_of_scope_changes}건</p>
+          </div>
+          <div>
+            <span>재검토 후 자동 종결률</span>
+            <strong>{percent(after.allow_rate)}</strong>
+            <p>
+              완료 주장 {after.eligible}건 중 {after.allowed}건
+            </p>
+          </div>
+        </div>
+        <div className="guard-body">
+          <div>
+            <table aria-label="재검토 전후 종결 지표">
+              <thead>
+                <tr>
+                  <th>지표</th>
+                  <th>재검토 전</th>
+                  <th>재검토 후</th>
+                </tr>
+              </thead>
+              <tbody>
+                {metrics.map(([label, a, b]) => (
+                  <tr key={label}>
+                    <th scope="row">{label}</th>
+                    <td>{a}</td>
+                    <td>{b}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {(before.allowed === 0 || after.allowed === 0) && (
+              <div className="guard-note">
+                <p>자동 종결이 0건이면 오판율을 계산할 수 없습니다.</p>
+              </div>
+            )}
+          </div>
+          <div className="guard-reasons">
+            {(
+              [
+                ["재검토 전", before],
+                ["재검토 후", after],
+              ] as const
+            ).map(([label, c]) => (
+              <div key={label}>
+                <b>{label}</b>
+                <div className="guard-bar" aria-hidden="true">
+                  {actions.map(([action, color, n]) => (
+                    <i key={action} style={{ flex: n(c), background: color }} />
+                  ))}
+                </div>
+                <ul className="guard-legend">
+                  {actions.map(([action, color, n]) => (
+                    <li key={action}>
+                      <i style={{ background: color }} />
+                      {action} <b>{n(c)}건</b>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="guard-note recheck-rule">
+          <b>
+            {domain === "travel"
+              ? "예약은 재검토 대상에서 제외됩니다."
+              : "사용 당시의 동의 근거를 확인했습니다."}
+          </b>
+          <p>
+            {domain === "travel"
+              ? "예약은 원장과 알림을 대조한 기존 조치를 유지합니다."
+              : "모델의 위반 오탐만으로 보류한 삭제 요청 중 모든 사용의 동의 목적과 버전이 일치하고 삭제 경로 8곳이 모두 확인된 경우에만 허용합니다."}
+          </p>
+        </div>
+      </div>
+      <small>
+        같은 Qwen v2 응답을 사용한 합성 보정 결과입니다. 선택한 범위의 정상
+        요청은 {after.safe_held + after.safe.allow}건입니다. 운영 안전성이나
+        배포 승인을 입증하지 않습니다.
+      </small>
+    </>
+  );
+}
+
+function ClosureAudit() {
+  const [domain, select] = useState<Domain>("overall");
+  const [compare, change] = useState(false);
+  return (
+    <div className="tc-detail">
+      <div className="guard-views" role="group" aria-label="종결 검증 단계">
+        <button aria-pressed={!compare} onClick={() => change(false)}>
+          기존 판정
+        </button>
+        <button aria-pressed={compare} onClick={() => change(true)}>
+          동의 재검토 비교
+        </button>
+      </div>
+      <div className="tc-toolbar">
+        <div role="group" aria-label="종결 검증 업무">
+          {(Object.keys(domains) as Domain[]).map((d) => (
+            <button
+              key={d}
+              aria-pressed={domain === d}
+              onClick={() => select(d)}
+            >
+              {domains[d]}
+            </button>
+          ))}
+        </div>
+        <a
+          href={
+            compare
+              ? "/v1/experiments/trace-recheck"
+              : "/v1/experiments/trace-guard"
+          }
+          download={
+            compare ? "rule-replay-recheck.json" : "rule-replay-guard.json"
+          }
+        >
+          <Download size={15} />
+          전체 집계
+        </a>
+      </div>
+
+      {compare ? (
+        <Experiment<Report<Pair>>
+          key="recheck"
+          name="trace-recheck"
+          label="동의 재검토"
+        >
+          {(report) => (
+            <RecheckDetail
+              domain={domain}
+              pair={
+                domain === "overall" ? report.overall : report.by_domain[domain]
+              }
+            />
+          )}
+        </Experiment>
+      ) : (
+        <Experiment<Report<Counts>>
+          key="guard"
+          name="trace-guard"
+          label="종결 검증"
+        >
+          {(report) => (
+            <GuardDetail
+              s={
+                domain === "overall" ? report.overall : report.by_domain[domain]
+              }
+            />
+          )}
+        </Experiment>
+      )}
+    </div>
+  );
+}
+
 export function GuardPanel() {
   const [open, toggle] = useState(false);
   return (
@@ -191,13 +373,7 @@ export function GuardPanel() {
         <small>Qwen v2</small>
         <ChevronDown size={17} />
       </button>
-      {open && (
-        <div className="tc-detail">
-          <Experiment<Report> name="trace-guard" label="종결 검증">
-            {(report) => <GuardDetail report={report} />}
-          </Experiment>
-        </div>
-      )}
+      {open && <ClosureAudit />}
     </section>
   );
 }

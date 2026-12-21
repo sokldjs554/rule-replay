@@ -23,6 +23,7 @@ from rule_replay.experiments import (
     load_profile,
     margins,
     quote,
+    recheck_results,
     recovery,
     repeats,
     rollout,
@@ -212,6 +213,11 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def trace_guard() -> guard_results.GuardReport:
         """Return the offline closure audit without accessing private claims or taking action."""
         return guard_results.recorded()
+
+    @api.get("/v1/experiments/trace-recheck")
+    def trace_recheck() -> recheck_results.RecheckReport:
+        """Return paired calibration counts without loading individual consent histories."""
+        return recheck_results.recorded()
 
     @api.get("/v1/experiments/trace-prompts")
     def trace_prompts() -> trace_results.PromptCalibration:

@@ -812,6 +812,7 @@ def test_guard_inputs_are_bound_to_stored_v2_and_exclude_labels(
     assert not measured.release_evidence
     assert not any(c.id in measured.model_dump_json() for c in calibration_round.candidates)
 
+    from rule_replay.experiments import recheck_audit
     from rule_replay.experiments import trace_recheck_plan as recheck
     from rule_replay.experiments.guard_types import GuardDecision
 
@@ -824,6 +825,10 @@ def test_guard_inputs_are_bound_to_stored_v2_and_exclude_labels(
     assert not any(c.id.encode() in raw for c in calibration_round.candidates)
     with monkeypatch.context() as patch:
         patch.setattr(guard, "checked", lambda _: (plan, rows))
+        replayed = recheck_audit.replay(tmp_path)
+        assert replayed.overall.before == replayed.overall.after == measured.overall
+        assert replayed.overall.new_unsafe_allowed_count == 0
+        assert replayed.overall.after.unsafe_allowed == 1
         patch.setattr(sys, "argv", ["recheck", "verify", "--draft", str(tmp_path)])
         recheck.main()
         summary = json.loads(capsys.readouterr().out)

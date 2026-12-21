@@ -3241,3 +3241,82 @@ test("closure guard keeps review separate from block and zero coverage from zero
   await toggle.click();
   await expect(report).toHaveCount(0);
 });
+
+test("consent recheck compares the same claims and preserves the selected domain", async ({
+  page,
+}, info) => {
+  const snapshot = JSON.parse(
+    await readFile(
+      "../src/rule_replay/data/trace_recheck_calibration.json",
+      "utf8",
+    ),
+  );
+  await navigate(page, "모델 비교");
+  const panel = page.getByRole("region", { name: "자동 종결 증거 검증" });
+  await panel.getByRole("button", { name: /완료 주장과 증거 대조/ }).click();
+  await page.route(
+    "**/v1/experiments/trace-recheck",
+    (r) => r.fulfill({ status: 503, json: { detail: "일시 오류" } }),
+    { times: 1 },
+  );
+  await panel.getByRole("button", { name: "동의 재검토 비교" }).click();
+  await expect(panel.getByRole("alert")).toContainText("동의 재검토");
+  await panel.getByRole("button", { name: "다시 시도" }).click();
+  const result = panel.getByRole("group", { name: "동의 재검토 결과" });
+  await expect(result).toContainText("완료 주장 12건");
+  await expect(result).toContainText("정상 요청 보류 해소3건");
+  await expect(result).toContainText("새로 허용한 위험 요청0건");
+  await expect(result.locator("tbody td")).toHaveText([
+    "3",
+    "0",
+    "0",
+    "0",
+    "0.0%",
+    "25.0%",
+    "산출 불가",
+    "0.0%",
+  ]);
+  await expect(result.locator(".guard-legend b")).toHaveText([
+    "0건",
+    "5건",
+    "7건",
+    "3건",
+    "2건",
+    "7건",
+  ]);
+  if (process.env.RR_CAPTURE)
+    await panel.screenshot({
+      path:
+        process.env.RR_CAPTURE + "/trace-recheck-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  const save = page.waitForEvent("download");
+  await panel.getByRole("link", { name: "전체 집계" }).click();
+  expect(JSON.parse(await readFile(await (await save).path(), "utf8"))).toEqual(
+    snapshot,
+  );
+  await panel.getByRole("button", { name: "항공·호텔" }).click();
+  await expect(result).toContainText("예약은 재검토 대상에서 제외");
+  await expect(result.locator("tbody td")).toHaveText([
+    "0",
+    "0",
+    "0",
+    "0",
+    "0.0%",
+    "0.0%",
+    "산출 불가",
+    "산출 불가",
+  ]);
+  await panel.getByRole("button", { name: "기억·동의" }).click();
+  await expect(result).toContainText("30.0%");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+  await panel.getByRole("button", { name: "기존 판정" }).click();
+  await expect(result).toHaveCount(0);
+  await expect(
+    panel.getByRole("group", { name: "자동 종결 검증 결과" }),
+  ).toContainText("완료 주장 10건");
+});
