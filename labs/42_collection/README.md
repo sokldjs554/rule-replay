@@ -7,17 +7,14 @@
 저장소 루트에서 실행한다. 공개 가상 입력만 사용한다. 모델과 API 키, SciPy 설치는 필요 없다.
 
 ```bash
-git switch main
-git pull --ff-only origin main
-git switch -c practice/collection-42
 uv sync --frozen
-uv run --frozen pytest -q labs/42_collection/test_collection_setup.py
-uv run --frozen python labs/42_collection/collection_demo.py --case balanced
+uv run --frozen pytest -q labs/42_collection
+uv run --frozen python labs/42_collection/collection_demo.py --case balanced --check
 ```
 
-준비 상태 검사 16개는 바로 통과한다. 실습 42에서 기본 CI에 포함되는 것은 이 16개다. 구현 전 폴더 전체를 검사하면 계약 검사 103개와 직접 작성할 테스트 2개가 미구현으로 실패한다.
+[제출 커밋](https://github.com/sokldjs554/rule-replay/commit/30819174f41ed4e2d48843806eedb0606ca9d426)의 두 함수를 [제품 모듈](../../src/rule_replay/experiments/collection.py)에 통합했다. [실습 모듈](collection.py)과 API가 같은 함수를 사용한다. 기본 CI에 준비 검사 16개, 계약 검사 103개와 [직접 작성한 테스트](test_collection_custom.py) 2개를 포함한다.
 
-수정할 파일은 [collection.py](collection.py)와 [test_collection_custom.py](test_collection_custom.py) 두 개다. [입출력 자료형과 가상 사례](../../src/rule_replay/experiments/collection_types.py), [실습 40의 누적확률 함수](../../src/rule_replay/experiments/closure_inputs.py), [검증 예시](test_collection_contract.py)를 참고한다.
+**모델 비교 → 완료 주장과 증거 대조 → 표본 설계 → 무작위 수집 계획**에서 위험 비율 하한과 상한, 목표 확보 확률을 바꿔 수집량을 계산한다. [입출력과 가상 사례](../../src/rule_replay/experiments/collection_types.py), [계약 검사](test_collection_contract.py), [검산과 한계](../../docs/verification.md#실습-42-무작위-수집-계획)를 참고한다. 아래는 실습 당시의 구현 조건이다.
 
 ## 수집 가정
 

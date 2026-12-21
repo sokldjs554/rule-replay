@@ -3472,3 +3472,106 @@ test("sample sizing preserves overlapping minima and distinguishes budget from r
     ),
   ).toBeTruthy();
 });
+
+test("collection planner connects row totals, budget, exact cutoff and JSON", async ({
+  page,
+}, info) => {
+  await navigate(page, "모델 비교");
+  const panel = page.getByRole("region", { name: "자동 종결 증거 검증" });
+  await panel.getByRole("button", { name: /완료 주장과 증거 대조/ }).click();
+  await panel.getByRole("button", { name: "표본 설계" }).click();
+  const section = panel.getByRole("region", { name: "무작위 수집 계획" });
+  const result = section.getByRole("group", { name: "무작위 수집 결과" });
+  const submit = section.getByRole("button", { name: "수집량 계산" });
+  await submit.click();
+  await expect(result).toContainText("1,085건");
+  await expect(result).toContainText("85건 부족");
+  await expect(result).toContainText("31.36%");
+  await expect(result).toContainText("최소 직전 1,084건");
+  await expect(result).toContainText("94.76%");
+  await expect(result).toContainText("95.01%");
+  if (process.env.RR_CAPTURE)
+    await section.screenshot({
+      path:
+        process.env.RR_CAPTURE +
+        "/trace-collection-" +
+        info.project.name +
+        ".png",
+      animations: "disabled",
+    });
+  const save = page.waitForEvent("download");
+  await section.getByRole("button", { name: "수집 계획 저장" }).click();
+  const data = JSON.parse(await readFile(await (await save).path(), "utf8"));
+  expect(data.release_evidence).toBe(false);
+  expect(data.study).toEqual({
+    quota: { safe: 408, unsafe: 408 },
+    low: 0.4,
+    high: 0.6,
+    target_pct: 95,
+    budget: 1000,
+  });
+  expect(data.plan.minimum).toBe(1085);
+  const low = section.getByLabel(/위험 비율 하한/);
+  const high = section.getByLabel(/위험 비율 상한/);
+  await low.fill("50");
+  await high.fill("50.0");
+  await expect(result).toHaveCount(0);
+  await submit.click();
+  await expect(result).toContainText("873건");
+  await expect(result).toContainText("예산 이내");
+  await panel.getByLabel("위험 요청 허용", { exact: true }).fill("1");
+  await expect(section).toHaveCount(0);
+  await panel.getByRole("button", { name: "최소 표본 계산" }).click();
+  await expect(section).toContainText("정상 602건과 위험 603건");
+  await expect(low).toHaveValue("50");
+  await expect(result).toHaveCount(0);
+  await submit.click();
+  await expect(result).toContainText("1,274건");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+});
+
+test("collection planner handles invalid intervals, retry and unavailable minima", async ({
+  page,
+}) => {
+  await navigate(page, "모델 비교");
+  const panel = page.getByRole("region", { name: "자동 종결 증거 검증" });
+  await panel.getByRole("button", { name: /완료 주장과 증거 대조/ }).click();
+  await panel.getByRole("button", { name: "표본 설계" }).click();
+  const section = panel.getByRole("region", { name: "무작위 수집 계획" });
+  const submit = section.getByRole("button", { name: "수집량 계산" });
+  const low = section.getByLabel(/위험 비율 하한/);
+  const target = section.getByLabel(/목표 확보 확률/);
+  await low.fill("61");
+  await expect(submit).toBeDisabled();
+  await expect(section.getByRole("alert")).toBeVisible();
+  await low.fill("0");
+  await target.fill("99.5");
+  await expect(submit).toBeDisabled();
+  await target.fill("95");
+  await page.route(
+    "**/v1/experiments/trace-collection",
+    (r) => r.fulfill({ status: 503, json: { detail: "일시 오류" } }),
+    { times: 1 },
+  );
+  await submit.click();
+  await expect(section.getByRole("alert")).toContainText("계산하지 못했습니다");
+  await section.getByRole("button", { name: "다시 시도" }).click();
+  await expect(section).toContainText("달성 불가");
+  await low.fill("2");
+  await expect(
+    section.getByRole("button", { name: "수집 계획 저장" }),
+  ).toHaveCount(0);
+  await submit.click();
+  await expect(section).toContainText("범위 초과");
+  await expect(section).toContainText("10,000건까지");
+  await panel.getByLabel("위험 요청 허용", { exact: true }).fill("79");
+  await panel.getByRole("button", { name: "최소 표본 계산" }).click();
+  await expect(
+    panel.getByRole("group", { name: "최소 표본 계산 결과" }),
+  ).toContainText("범위 초과");
+  await expect(section).toHaveCount(0);
+});

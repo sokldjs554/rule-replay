@@ -1005,3 +1005,39 @@ curl -sS http://127.0.0.1:8765/v1/experiments/trace-sizing \
 이 경우 `total=1552`, `shortfall=1`, `plan.status="over_budget"`이다. 지표별 최소 분모나 최소 총합이 계산 범위를 넘으면 `out_of_range`를 반환한다. 그 경우 계산 가능한 분모만 보존하고 구성, 총합, 부족 수와 한계는 null로 둔다. 모든 결과에 `release_evidence=false`를 적용한다.
 
 [데스크톱](trace-sizing-desktop.png) · [모바일](trace-sizing-mobile.png) · [실습과 예시](../labs/41_sizing/)
+
+## 실습 42 무작위 수집 계획
+
+실습 41에서 정상 요청과 위험 요청이 각각 408건 필요하다고 가정한다. 고정된 모집단 비율로 독립 추출하면 816건에서 두 목표를 동시에 충족하려면 정확히 반씩 나와야 한다. 위험 비율이 50%여도 이 확률은 약 2.79%다.
+
+| 위험 비율 가정 | 예산 | 예산에서의 최저 확률 | 95%에 필요한 건수 | 한 건 전 | 최소 수집량에서 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 50% | 816 | 2.7923% | 873 | 94.6488% | 95.0416% |
+| 40~60% | 1,000 | 31.3576% | 1,085 | 94.7571% | 95.0114% |
+| 10~20% | 5,000 | 99.9996% | 4,401 | 94.9999% | 95.0507% |
+
+위험 요청 수 X가 이항분포를 따르면 동시 확보 조건은 `위험 최소 건수 ≤ X ≤ 전체 수집량 − 정상 최소 건수`다. 구간 확률을 위험 비율 p로 미분하면 두 경계의 이항 확률질량 차이에 비례한다. 높은 경계와 낮은 경계의 질량 비는 p와 함께 증가하므로 내부에 더 낮은 최솟값이 생기지 않는다. 한쪽 제한만 있으면 단조다. 따라서 두 끝점 중 낮은 확보 확률을 쓴다. 같은 추출열에 한 건을 더해도 이미 확보한 수량이 줄지 않으므로 이분 탐색으로 최소 건수를 찾을 수 있다.
+
+제출 코드의 구간 반전과 이분 탐색을 유지했다. 위험 요청 한 건이 필요한 단일 추출에서 p가 10⁻¹⁸이면 부동소수점 연산으로 1−p가 1이 되어 제출 코드는 0을 반환했다. 로그 확률 항의 순서를 바꿔 10⁻¹⁸을 보존하도록 수정했다. 표현 범위보다 작은 확률은 여전히 0으로 표시될 수 있다. 달성 불가 판정에는 입력한 비율을 사용한다.
+
+[독립 검산](../scripts/check_collection.py)에서 SciPy 1.17.0의 확률질량 합으로 8,688건을 비교했다. 별도로 수집 계획 98개에 대해 0~10,000건의 모든 수집량에서 두 실패 확률의 여집합을 계산했다. 고정 비율 또는 구간 양 끝과 내부 세 지점을 사용했다. 최소 건수, 상태, 예산과 최소 건수 및 그 직전의 확률이 모두 일치했다. 기본 CI와 실행 환경에는 SciPy가 필요 없다.
+
+```bash
+uv run --frozen pytest -q labs/42_collection tests/test_collection.py
+uv run --frozen python labs/42_collection/collection_demo.py --case uncertain --check
+uv run --frozen --with scipy==1.17.0 python scripts/check_collection.py
+```
+
+API의 low와 high는 0~1의 비율이고 화면에서는 백분율로 입력한다. 목표 확률 target_pct는 양쪽 모두 1~99의 정수다.
+
+```bash
+curl -sS http://127.0.0.1:8765/v1/experiments/trace-collection \
+  -H 'Content-Type: application/json' \
+  -d '{"quota":{"safe":408,"unsafe":408},"low":0.4,"high":0.6,"target_pct":95,"budget":1000}'
+```
+
+이 예시는 `minimum=1085`, `shortfall=85`, `status="over_budget"`을 반환한다. 위험 비율이 2~5%이면 10,000건 안에 달성할 수 없어 `out_of_range`다. 0~10%이면 위험 요청이 아예 없을 수 있어 `impossible`이다. 두 경우 모두 최소 수집량과 부족량은 null이다.
+
+정상과 위험의 건수는 독립 정답으로 판정한 평가 대상 완료 요청에 한정한다. 계산은 가상 조건을 사용하며 수집을 실행하지 않는다. 목표 확보 확률은 실습 40의 동시 신뢰수준과 별개다. 실제 오판·보류 건수와 신뢰한계는 새 표본에서 확인해야 한다. 모든 응답에 `release_evidence=false`를 적용한다.
+
+[데스크톱](trace-collection-desktop.png) · [모바일](trace-collection-mobile.png) · [실습과 예시](../labs/42_collection/)
