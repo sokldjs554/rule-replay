@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ChevronDown, Download, History } from "lucide-react";
 import { request } from "./api";
+import { RolloutContrast } from "./rollout-contrast";
 import { RolloutFollowup } from "./rollout-followup";
 import "./rollout-panel.css";
 
@@ -269,6 +270,7 @@ function explanation(result: Result, row: Trial) {
 function Viewer({ capture, stats, summaries }: Report) {
   const [scenario, select] = useState<Scenario>("incident");
   const [number, choose] = useState(1);
+  const caseId = scenario + "-" + String(number).padStart(2, "0");
   const row = capture.rows.find(
     (r) => r.number === number && r.scenario === scenario,
   )!;
@@ -348,10 +350,18 @@ function Viewer({ capture, stats, summaries }: Report) {
         {explanation(result, row)}
       </p>
       <Checkpoint key={row.release_id} row={row} />
+      {result.verdict === "incomplete" &&
+        (scenario === "normal" || scenario === "gap") && (
+          <RolloutContrast
+            key={capture.digest}
+            id={caseId}
+            digest={capture.digest}
+          />
+        )}
       {(scenario === "normal" || scenario === "gap") && (
         <RolloutFollowup
           key={"followup-" + row.release_id}
-          id={scenario + "-" + String(number).padStart(2, "0")}
+          id={caseId}
           digest={capture.digest}
         />
       )}

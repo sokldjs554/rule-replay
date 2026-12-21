@@ -4,19 +4,18 @@
 
 ## 시작하기
 
-저장소 루트에서 처음 한 번 실행한다. 이미 실습 브랜치를 만들었다면 `git switch practice/contrast-45`로 돌아오면 된다.
+[제출한 알고리즘](https://github.com/sokldjs554/rule-replay/commit/b0e6fac7f3c7e4cbd18c84e1a2e0b02ee4a5d072)을 [패키지](../../src/rule_replay/experiments/contrast.py)에 그대로 옮겼다. [실습 모듈](contrast.py)과 API가 같은 함수를 사용한다. 저장소 루트에서 서버, DB나 API 키 없이 고정 기록을 조회하고 판정을 재현할 수 있다.
 
 ```bash
-git switch main
-git pull --ff-only origin main
-git switch -c practice/contrast-45
 uv sync --frozen
-uv run --frozen pytest -q labs/45_contrast/test_contrast_setup.py
-uv run --frozen python labs/45_contrast/contrast_demo.py
-uv run --frozen python labs/45_contrast/contrast_demo.py --case normal-07
+uv run --frozen pytest -q labs/45_contrast tests/test_contrast_report.py
+uv run --frozen python labs/45_contrast/contrast_demo.py --check
+uv run --frozen python labs/45_contrast/contrast_demo.py --case normal-07 --check
 ```
 
-준비 검사 28개가 통과하면 시작할 수 있다. 조회 데모는 서버, DB나 API 키 없이 실행된다. 변경할 파일은 [contrast.py](contrast.py)와 [test_contrast_custom.py](test_contrast_custom.py) 두 개다. [입력 자료형](../../src/rule_replay/experiments/contrast_inputs.py)과 [공개 검사](test_contrast_contract.py)는 그대로 둔다.
+배포 관제 → 배포 차단 및 복구 기록 → 추가 확인에서 회차를 고른다. ‘카나리 대조 실험’에서 최초 요청, 대조군, 공백군, 오류 주입을 선택해 이력과 버킷별 응답을 확인한다. 서버의 `GET /v1/experiments/rollout-contrast`로 같은 기록과 판정을 조회할 수 있다.
+
+[입력 자료형](../../src/rule_replay/experiments/contrast_inputs.py) · [공개 검사](test_contrast_contract.py) · [직접 작성한 테스트](test_contrast_custom.py)
 
 ## 관측 순서와 자료형
 
@@ -109,21 +108,21 @@ uv run --frozen pytest -q labs/45_contrast/test_contrast_contract.py
 uv run --frozen python labs/45_contrast/contrast_demo.py --check
 ```
 
-## 3. 직접 작성할 테스트
+## 3. 직접 작성한 테스트
 
 `from contrast import classify_attempt, assess_contrast`로 불러온다. 입력은 `dataclasses.replace`를 사용해 복사할 수 있다.
 
 1. `test_middle_bucket_overrides_rejection`에서 `gap-16`의 공백 경로가 409와 5%를 유지하지만 요청 직후 버킷 10만 추가로 v8을 제공하도록 만든다. 요청 판정과 전체 판정을 모두 확인한다. 복구 경로는 변경하지 않는다.
 2. `test_unmatched_pair_and_independent_recovery`에서 `normal-17`의 대조군 전후 이력 번호를 둘 다 3씩 늘린다. 개별 확대는 정상이고 공백 비교는 미완료인지 확인한다. 이 상태에서 오류 경로의 복구 이벤트 사유만 없애고 두 판정이 각각 어떻게 변하는지 확인한다.
 
-## 4. 제출 전 확인
+## 4. 통합 검증
 
 ```bash
-uv run --frozen ruff format labs/45_contrast/contrast.py labs/45_contrast/test_contrast_custom.py
+uv run --frozen ruff format --check labs/45_contrast src/rule_replay/experiments/contrast*.py
 uv run --frozen ruff check labs/45_contrast
 uv run --frozen pytest -q labs/45_contrast
 ```
 
-제출 목표는 준비 28개, 계약 91개, 직접 작성한 테스트 2개로 총 **121개 통과**다. 구현 전에는 93개가 미구현 상태다. 기본 CI에는 준비 검사만 포함한다.
+준비 검사 28개, 계약 검사 91개, 직접 작성한 테스트 2개를 합친 **121개**가 기본 CI에 포함된다. [통합 검사](../../tests/test_contrast_report.py)는 CLI와 API의 일치 여부, 원본 보존, 버킷별 노출과 증거가 손상됐을 때의 동작을 점검한다.
 
 [측정 방법과 한계](../../docs/verification.md#실습-45--관측-공백과-자동-복구의-대조-실험) · [고정 기록](../../src/rule_replay/data/canary_contrast.json) · [재측정 스크립트](../../scripts/measure_canary_contrast.py)

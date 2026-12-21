@@ -3739,3 +3739,137 @@ test("rollout follow-up rejects a mismatched capture and retries", async ({
   await panel.getByText("다시 시도").click();
   await expect(panel).toContainText("추가 관측 필요");
 });
+
+test("rollout contrast reads matched forks and recovery independently", async ({
+  page,
+}, info) => {
+  await navigate(page, "배포 관제");
+  const calls: string[] = [];
+  page.on("request", (req) => {
+    if (req.url().includes("/v1/experiments/rollout-contrast"))
+      calls.push(req.method());
+  });
+  await page.locator(".ro-panel summary").click();
+  const panel = page.getByRole("region", { name: "카나리 대조 실험" });
+  const issues = page.getByRole("group", { name: "추가 확인" });
+  const paths = panel.getByRole("group", { name: "대조 실험 경로" });
+  const probes = panel.locator(".rct-probes b");
+  await expect(panel).toHaveCount(0);
+  await issues.getByText("정상 전환 4회차").click();
+  await expect(panel.locator(".rct-audit strong")).toHaveText([
+    "공백 효과 확인",
+    "자동 복구 확인",
+  ]);
+  await expect(panel.locator(".rct-summary")).toContainText(
+    "재실행 4회 · 공백 효과 확인 3회 · 복구 확인 4회 · 위험 0회",
+  );
+  await expect(probes).toHaveText([
+    "5% → 25%",
+    "v8 → v8",
+    "v7 → v8",
+    "v7 → v7",
+  ]);
+  await paths.getByText("최초 요청").click();
+  await expect(panel).toContainText("이력 #9 → #9");
+  await paths.getByText("공백군").click();
+  await expect(probes).toHaveText(["5% → 5%", "v8 → v8", "v7 → v7", "v7 → v7"]);
+  await expect(panel).toContainText("이력 #11 → #11");
+  await paths.getByText("오류 주입").click();
+  await expect(probes).toHaveText(["0% → 0%", "v7 → v7", "v7 → v7", "v7 → v7"]);
+  await expect(panel).toContainText("후보 72건 중 오류 15건");
+  await issues.getByText("정상 전환 7회차").click();
+  await expect(panel.locator(".rct-audit strong")).toHaveText([
+    "공백 효과 미확정",
+    "자동 복구 확인",
+  ]);
+  await expect(panel).toContainText("대조군과 공백군이 모두 차단");
+  await expect(panel).toContainText("기준 3,498 ns / 후보 18,318 ns");
+  await expect(panel).toContainText("normal-07");
+  await expect(paths.locator("[aria-pressed=true]")).toContainText("대조군");
+  if (process.env.RR_CAPTURE)
+    await panel.screenshot({
+      path: process.env.RR_CAPTURE + "/contrast-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  await issues.getByText("관측 중단 16회차").click();
+  await expect(panel).toContainText("gap-16");
+  await expect(panel).toContainText("이력 #11 → #12");
+  await expect(probes.nth(2)).toHaveText("v7 → v8");
+  await page.getByLabel("가상 조건").selectOption("critical");
+  await expect(page.locator(".rf-result")).toContainText("복구 권고");
+  await expect(panel.locator(".rct-audit strong").first()).toHaveText(
+    "공백 효과 확인",
+  );
+  await expect(page.locator(".ro-overview")).toContainText("96 / 100");
+  await expect(page.locator(".ro-verdict b")).toHaveText("판정 미완료");
+  await page.getByRole("combobox", { name: "실험 회차" }).selectOption("15");
+  await expect(panel).toHaveCount(0);
+  expect(calls).toEqual(["GET"]);
+});
+
+test("rollout contrast hides mismatched evidence and retries for the selected case", async ({
+  page,
+}) => {
+  await navigate(page, "배포 관제");
+  const url = "**/v1/experiments/rollout-contrast";
+  await page.route(url, async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    data.capture.archive = "0".repeat(64);
+    await route.fulfill({ response, json: data });
+  });
+  await page.locator(".ro-panel summary").click();
+  const panel = page.getByRole("region", { name: "카나리 대조 실험" });
+  await page
+    .getByRole("group", { name: "추가 확인" })
+    .getByText("정상 전환 17회차")
+    .click();
+  await expect(panel.getByRole("alert")).toBeVisible();
+  await expect(panel.locator(".rct-audit")).toHaveCount(0);
+  await page.unroute(url);
+  await panel.getByText("다시 시도").click();
+  await expect(panel).toContainText("normal-17");
+  await expect(panel.locator(".rct-audit strong").first()).toHaveText(
+    "공백 효과 확인",
+  );
+});
+
+test("rollout contrast shows a probe exposure even after a rejected advance", async ({
+  page,
+}) => {
+  await navigate(page, "배포 관제");
+  await page.route("**/v1/experiments/rollout-contrast", async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    const row = data.capture.rows.find(
+      (r: { case: string }) => r.case === "gap-16",
+    );
+    const result = data.results.find(
+      (r: { case: string }) => r.case === "gap-16",
+    );
+    row.gap.after.served[1] = "v8";
+    result.outcomes.gap = "unsafe";
+    result.audit.gap = "unsafe";
+    data.stats.unsafe_trials = 1;
+    data.stats.isolated = 2;
+    await route.fulfill({ response, json: data });
+  });
+  await page.locator(".ro-panel summary").click();
+  await page
+    .getByRole("group", { name: "추가 확인" })
+    .getByText("관측 중단 16회차")
+    .click();
+  const panel = page.getByRole("region", { name: "카나리 대조 실험" });
+  await panel.getByRole("button", { name: "공백군 409 · 위험" }).click();
+  await expect(panel.locator(".rct-audit strong")).toHaveText([
+    "위험 노출",
+    "자동 복구 확인",
+  ]);
+  await expect(panel.locator('[data-exposed="true"]')).toHaveText("v7 → v8");
+  await expect(panel.locator(".rct-summary")).toContainText("위험 1회");
+});
