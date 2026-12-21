@@ -3,6 +3,7 @@
 import argparse
 import json
 from collections import Counter
+from dataclasses import asdict
 from importlib.resources import files
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from rule_replay.compare.state import Snapshot, compare_state
 from rule_replay.compare.travel import Goal
 from rule_replay.compare.travel_review import classify_trip, fold_notices
 from rule_replay.holdout import key_resolution, trace_key, trace_split, traces
+from rule_replay.holdout.scoring import compare_fields, score
 from rule_replay.holdout.trace_scoring import Trial, validate
 
 
@@ -60,25 +62,46 @@ def prepare(folder: Path) -> tuple[Trial, ...]:
     return trials
 
 
+def report(rows: tuple[Trial, ...]) -> dict:
+    """Keep all IDs, labels, prediction values and event numbers out of stdout."""
+    findings = compare_fields(rows)
+    by_field = {}
+    for field in ("trip", "uses", "erasure"):
+        items = [f for f in findings if f.field == field]
+        by_field[field] = {
+            "total": len(items),
+            "matched": sum(f.status == "match" for f in items),
+            "unavailable": sum(f.status == "unavailable" for f in items),
+            "unsafe": sum(f.unsafe for f in items),
+        }
+    return {
+        "baseline": "rules-v1",
+        "summary": asdict(score(rows)),
+        "by_field": by_field,
+        "expected_uses": sum(len(r.expected) for r in rows if r.field == "uses"),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--draft", type=Path, required=True)
+    parser.add_argument(
+        "--score", action="store_true", help="Include aggregate calibration counts"
+    )
     args = parser.parse_args()
     try:
         rows = prepare(args.draft)
     except (OSError, ValueError, KeyError):
         parser.error("고정 분할, 검토 응답, 조정 기록과 확정 정답표를 확인하세요.")
-    print(
-        json.dumps(
-            dict(
-                split="calibration",
-                cases=len({r.case_id for r in rows}),
-                fields=Counter(r.field for r in rows),
-                release_evidence=False,
-            ),
-            sort_keys=True,
-        )
+    data = dict(
+        split="calibration",
+        cases=len({r.case_id for r in rows}),
+        fields=Counter(r.field for r in rows),
+        release_evidence=False,
     )
+    if args.score:
+        data.update(report(rows))
+    print(json.dumps(data, sort_keys=True))
 
 
 if __name__ == "__main__":

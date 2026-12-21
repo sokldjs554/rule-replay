@@ -4,17 +4,7 @@ import argparse
 
 from scoring import compare_fields, score
 
-from rule_replay.holdout.trace_scoring import Trial
-
-ROWS = (
-    Trial("T1", "trip", "pending", "resolved"),
-    Trial("C1", "uses", (2, 4), (4, 7), (2, 4, 7)),
-    Trial("T2", "trip", "unknown", "unknown"),
-    Trial("C2", "erasure", "verified", "verified"),
-    Trial("C1", "erasure", "unknown", "verified"),
-    Trial("T3", "trip", "resolved", None),
-    Trial("C2", "uses", (), (), (1, 3)),
-)
+from rule_replay.holdout.score_demo import ROWS
 
 
 def main():

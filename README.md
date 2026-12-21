@@ -420,7 +420,11 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 **버전 관리 → 독립 정답표**에서 가상 응답 4개를 대조한다. ‘예시 조정 적용’을 누르면 합의한 두 답은 유지하고 보류와 불일치에 해당하는 두 답의 조정 근거를 표시한다.
 
-두 검토자가 각각 합성 입력 55건을 검토했고 85개 항목에서 모두 같은 답을 제출했다. [실습 35](labs/35_scoring/)는 항목 일치와 사례 완전 일치를 따로 계산하고 허위 완료와 누락된 위반을 추적한다. 실제 채점은 보정 20건부터 시작한다. 잠금 35건은 평가 방식을 고정할 때까지 사용하지 않는다.
+두 검토자가 각각 합성 입력 55건을 검토했고 85개 항목에서 모두 같은 답을 제출했다. [실습 35](labs/35_scoring/)는 항목 일치와 사례 완전 일치를 따로 계산하고 허위 완료와 누락된 위반을 추적한다. 기존 규칙 판정기는 보정용 합성 사례 20건의 30개 항목에서 모두 정답과 일치했다. 이 결과로 외부 모델의 성능이나 잠금 35건의 결과를 추정할 수 없다.
+
+**버전 관리 → 실행 결과 채점**에서 C1의 위반 번호를 ‘2, 4번’으로 바꾸면 항목 일치는 3/7에서 4/7로 늘고 사례 완전 일치는 2/5로 유지된다. 삭제 예측까지 ‘확인 불가’로 바꾸면 3/5건이 통과한다. 이 화면에서는 가상 사례 5건만 사용한다.
+
+[채점 화면](docs/trace-score-desktop.png) · [모바일](docs/trace-score-mobile.png) · [보정 결과와 한계](docs/verification.md#실습-35-보정-결과)
 
 [실습 34](labs/34_key/) · [예약 화면](docs/key-trip-mobile.png) · [동의 화면](docs/key-consent-desktop.png) · [운영 절차](docs/holdout.md#실습-34-분할-고정과-독립-정답표)
 
@@ -521,6 +525,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | GET /healthz | DB와 시드 일관성 검사. 실패 시 503 |
 | GET /v1/workspace | 기본 정책, 사례 및 독립 정답표, 변경 근거와 후보 관계 |
 | POST /v1/policy-diffs | before, after 두 정책을 받아 전체 연결, 빠른 검증 대상과 검색 경로별 근거를 계산한다. 저장이나 정답표 조회 없이 응답한다. 잘못된 입력 형식은 422 |
+| GET /v1/experiments/trace-score | 가상 예측 변경에 따른 항목·사례 점수와 위험 판정. `uses=partial, exact, empty, missing` 중 하나와 `erasure=verified, unknown` 중 하나를 선택한다. |
 | GET /v1/experiments/trace-key | 공개 예시의 보류와 불일치를 반환한다. `resolve=true`로 예시 조정 근거와 최종 답을 함께 본다. |
 | GET /v1/experiments/trace-review | 가상 사례 9건의 쌍별 판정과 검토 묶음을 반환한다. A와 C에 관한 두 의견 `a`, `b`는 각각 `same`, `different`(기본값), `unsure` 중 하나다. |
 | GET /v1/experiments/trace-overlap | 공개 이력 6건과 분할 간 정확 일치 그룹, 유사도 기준 이상의 쌍을 반환한다. `threshold`는 1~100 사이 정수이며 기본값은 90이다. |

@@ -402,6 +402,14 @@ def test_only_calibration_evidence_reaches_predictor(
         "fields": {"trip": 10, "uses": 10, "erasure": 10},
         "release_evidence": False,
     }
+    monkeypatch.setattr(sys, "argv", [*sys.argv, "--score"])
+    calibration.main()
+    scored = json.loads(capsys.readouterr().out)
+    expected = json.loads(stdout.out)
+    expected.update(calibration.report(rows))
+    assert scored == expected
+    assert scored["summary"]["fields"] == 30 and scored["summary"]["cases"] == 20
+    assert seen == [c.evidence for c in items] * 3
     assert {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()} == before
 
 
