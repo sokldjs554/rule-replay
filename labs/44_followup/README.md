@@ -9,14 +9,13 @@
 ```bash
 git switch main
 git pull --ff-only origin main
-git switch -c practice/followup-44
 uv sync --frozen
-uv run --frozen pytest -q labs/44_followup/test_followup_setup.py
+uv run --frozen pytest -q labs/44_followup tests/test_followup_report.py
 uv run --frozen python labs/44_followup/followup_demo.py
 uv run --frozen python labs/44_followup/followup_demo.py --case normal-04 --tail steady
 ```
 
-수정할 파일은 [followup.py](followup.py)와 [test_followup_custom.py](test_followup_custom.py) 두 개다. [입력 자료형](../../src/rule_replay/experiments/followup_inputs.py), [검증 예시](test_followup_contract.py), [실측 조건](../../docs/verification.md#실습-26--배포-차단-및-복구-기록)을 참고한다.
+[제출한 두 함수](https://github.com/sokldjs554/rule-replay/commit/1ff66aa6cb633b03618f80d68c58acff906ec07a)를 [패키지](../../src/rule_replay/experiments/followup.py)에 그대로 옮겼다. [실습 모듈](followup.py)과 API가 같은 함수를 사용한다. [입력 자료형](../../src/rule_replay/experiments/followup_inputs.py), [검증 예시](test_followup_contract.py), [실측 조건](../../docs/verification.md#실습-26--배포-차단-및-복구-기록)을 참고한다.
 
 ## 관찰한 문제
 
@@ -112,19 +111,21 @@ uv run --frozen python labs/44_followup/followup_demo.py --case normal-07 --tail
 uv run --frozen python labs/44_followup/followup_demo.py --case gap-16 --tail rebuild --budget 7 --check
 ```
 
-## 3. 직접 작성할 테스트
+## 3. 직접 작성한 테스트
 
 [test_followup_custom.py](test_followup_custom.py)에 [계약 검사](test_followup_contract.py)와 다른 입력을 작성한다. 함수는 `from followup import classify_window, plan_followup`으로 불러온다.
 
 1. `test_unequal_traffic_at_both_boundaries`에서 기준과 후보의 요청 수를 다르게 설정한다. 두 기준에 동시에 정확히 걸칠 때, 후보 오류만 한 건 늘릴 때, 지연만 1ns 늘릴 때, 둘 다 늘릴 때의 신호를 각각 확인한다.
 2. `test_gap_resets_progress_and_cannot_erase_rollback`에서 단일 저하 → 자료 공백 → 다른 저하까지는 복구가 발생하지 않고 집계가 새로 시작하는지 확인한다. 이어서 한 번 더 저하된 뒤 정상으로 돌아오는 입력을 넣어 두 번째 연속 저하에서 멈추는지 검증한다. 두 경우 모두 반환한 `Plan`의 다섯 필드를 비교한다.
 
-## 4. 제출 전 검증
+## 4. 통합 검증
 
 ```bash
-uv run --frozen ruff format labs/44_followup/followup.py labs/44_followup/test_followup_custom.py
+uv run --frozen ruff format --check labs/44_followup src/rule_replay/experiments/followup*.py
 uv run --frozen ruff check labs/44_followup
 uv run --frozen pytest -q labs/44_followup
 ```
 
-기본 CI에는 준비 검사 38개가 포함된다. 구현 전에는 계약 검사 108개와 직접 작성할 테스트 2개가 미구현으로 실패한다. 제출 목표는 148개 통과다.
+기본 CI에 준비 검사 38개, 계약 검사 108개, 직접 작성한 테스트 2개를 포함한다. [통합 검사](../../tests/test_followup_report.py)에서는 저장된 신호와 판정, 모든 조건과 한도의 조합, API 입력 검증과 원본 보존을 확인한다.
+
+배포 관제 → 배포 차단 및 복구 기록 → 추가 확인에서 회차를 선택한다. ‘5% 카나리 추가 관측’에서 가상 조건과 한도를 조정한다. 서버에서 `GET /v1/experiments/rollout-followup?case=gap-16&tail=rebuild&budget=7`로 같은 결과를 읽을 수 있다. CLI의 `hypothetical.extra`는 제공한 가상 입력 전체이고 API의 `hypothetical.consumed`는 실제 판단에 사용한 부분이다. [검증 결과](../../docs/verification.md#실습-44--카나리-추가-관측)

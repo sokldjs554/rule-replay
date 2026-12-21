@@ -2192,7 +2192,9 @@ test("rollout evidence links all incomplete trials to the source observations", 
   await expect(issues.getByRole("button")).toHaveCount(4);
   for (const n of [4, 7, 17]) {
     await issues.getByText("정상 전환 " + n + "회차").click();
-    await expect(region.getByRole("combobox")).toHaveValue(String(n));
+    await expect(
+      region.getByRole("combobox", { name: "실험 회차" }),
+    ).toHaveValue(String(n));
     await expect(region.locator(".ro-verdict")).toContainText(
       "후보 5%에서 확대가 거부",
     );
@@ -2219,7 +2221,7 @@ test("rollout evidence links all incomplete trials to the source observations", 
         process.env.RR_CAPTURE + "/rollout-gap-" + info.project.name + ".png",
       animations: "disabled",
     });
-  await region.getByRole("combobox").selectOption("15");
+  await region.getByRole("combobox", { name: "실험 회차" }).selectOption("15");
   await expect(region.locator(".ro-verdict b")).toHaveText("통과");
   await expect(region.locator(".ro-event")).toContainText("관측 자료 없음");
 });
@@ -3651,4 +3653,89 @@ test("recheck ambiguous claims on the original replay and keep the baseline filt
   );
   await expect(detail.locator(".ca-grades strong")).toHaveCount(3);
   expect(calls).toBe(1);
+});
+
+test("rollout follow-up separates simulated readings and stops at the first decision", async ({
+  page,
+}, info) => {
+  await navigate(page, "배포 관제");
+  await page.locator(".ro-panel summary").click();
+  const issues = page.getByRole("group", { name: "추가 확인" });
+  const panel = page.getByRole("region", { name: "5% 카나리 추가 관측" });
+  const tail = panel.getByLabel("가상 조건");
+  const budget = panel.getByLabel("추가 관측 한도");
+  const writes: string[] = [];
+  page.on("request", (req) => {
+    if (req.url().includes("/v1/") && req.method() !== "GET")
+      writes.push(req.url());
+  });
+  await issues.getByText("정상 전환 4회차").click();
+  await expect(panel).toContainText("추가 관측 필요");
+  await expect(panel).toContainText("6 지연");
+  await tail.selectOption("steady");
+  await expect(panel).toContainText("확대 조건 재확인");
+  await expect(panel).toContainText("후보 432건");
+  await tail.selectOption("errors");
+  await expect(panel).toContainText("복구 권고");
+  await expect(panel).toContainText("7 오류");
+  await tail.selectOption("critical");
+  await expect(panel).toContainText("중대 위반이 감지");
+  await budget.selectOption("0");
+  await expect(panel).toContainText("확대 보류");
+  await issues.getByText("관측 중단 16회차").click();
+  await expect(tail).toHaveValue("none");
+  await expect(page.locator(".ro-event")).toHaveCount(1);
+  await tail.selectOption("rebuild");
+  await budget.selectOption("6");
+  await expect(panel).toContainText("후보 300건");
+  await expect(panel).toContainText("확대 보류");
+  await budget.selectOption("7");
+  await expect(panel).toContainText("공백 시험 시작 가능");
+  await expect(panel).toContainText("13번 구간 · 연속 측정 6구간 · 후보 360건");
+  await expect(page.locator(".ro-verdict b")).toHaveText("판정 미완료");
+  await expect(page.locator(".ro-overview")).toContainText("96 / 100");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  if (process.env.RR_CAPTURE)
+    await panel.screenshot({
+      path:
+        process.env.RR_CAPTURE +
+        "/rollout-followup-" +
+        info.project.name +
+        ".png",
+      animations: "disabled",
+    });
+  await page.getByLabel("실험 회차", { exact: true }).selectOption("15");
+  await tail.selectOption("critical");
+  await expect(panel).toContainText("원본에서 판단 완료");
+  await expect(panel).toContainText("공백 시험 시작 가능");
+  await page.locator(".ro-types").getByText("카나리 장애").click();
+  await expect(panel).toHaveCount(0);
+  expect(writes).toEqual([]);
+});
+
+test("rollout follow-up rejects a mismatched capture and retries", async ({
+  page,
+}) => {
+  await navigate(page, "배포 관제");
+  await page.route("**/v1/experiments/rollout-followup?*", async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({
+      json: { ...(await res.json()), digest: "0".repeat(64) },
+    });
+  });
+  await page.locator(".ro-panel summary").click();
+  await page
+    .getByRole("group", { name: "추가 확인" })
+    .getByText("정상 전환 7회차")
+    .click();
+  const panel = page.getByRole("region", { name: "5% 카나리 추가 관측" });
+  await expect(panel.getByRole("alert")).toBeVisible();
+  await expect(panel.locator(".rf-result")).toHaveCount(0);
+  await page.unroute("**/v1/experiments/rollout-followup?*");
+  await panel.getByText("다시 시도").click();
+  await expect(panel).toContainText("추가 관측 필요");
 });

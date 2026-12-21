@@ -1067,3 +1067,29 @@ uv run --frozen python labs/43_claim_recovery/claim_recovery_demo.py --check
 서버 실행 중에는 `POST /v1/audits/claims`의 `recovery`에서 같은 결과를 읽는다. `before`와 `after`는 전체 26개의 점수이며 `reviewed`는 재검토한 4개 구간이다. 기존 `rows`와 `metrics`는 세 검사 방식의 원래 값을 유지한다. `release_evidence=false`이며 배포 상태에 영향을 주지 않는다.
 
 [데스크톱](claim-recovery-desktop.png) · [모바일](claim-recovery-mobile.png) · [실습 43](../labs/43_claim_recovery/)
+
+## 실습 44 · 카나리 추가 관측
+
+[제출 코드](https://github.com/sokldjs554/rule-replay/commit/1ff66aa6cb633b03618f80d68c58acff906ec07a)의 구간 진단, 관측 계획과 직접 작성한 두 검사를 그대로 사용했다. [원본 샌드박스 기록](#실습-26--배포-차단-및-복구-기록)의 정상 전환과 관측 중단 각 20회에서 첫 5% 단계의 6구간을 추출했다. 240개 구간의 성능 저하 신호와 40개 회차의 확대 준비 여부가 저장 기록과 일치했다. 배포 승인 상태와 이후 기록은 계획 함수의 입력에서 제외했다.
+
+미완료 4회는 마지막 구간에서 후보 p95가 기준의 1.52~2.18배였다. 두 집단 모두 오류가 없었고 후보 요청도 354~372건으로 최소 200건을 충족했다. 특히 gap-16은 공백을 주입하기 전부터 지연 기준을 넘어서 공백에 따른 차단 여부를 분리해 검증할 수 없었다.
+
+| 가상 조건 | 정상 전환 04·07·17 | 관측 중단 16 |
+| --- | --- | --- |
+| 추가 자료 없음, 한도 1 | 추가 관측 | 추가 관측 |
+| 7번째 정상 | 확대 조건 재확인 | 공백 시험 시작 가능 |
+| 7번째 지연 증가 또는 오류 증가 | 연속 저하로 복구 권고 | 연속 저하로 복구 권고 |
+| 7번째 중대 위반 | 즉시 복구 권고 | 즉시 복구 권고 |
+| 7번째 자료 공백, 한도 1 | 확대 보류 | 확대 보류 |
+| 공백 후 정상 6구간, 한도 7 | 13번째에 확대 조건 재확인 | 13번째에 공백 시험 시작 가능 |
+
+[통합 검사](../tests/test_followup_report.py)는 40회 × 가상 조건 7개 × 한도 8개로 총 2,240개 조합의 행동과 결정 구간을 검증한다. 첫 판단 이후의 자료는 사용하지 않는다. API 호출 전후의 원본 전체와 배포 이벤트 수를 비교했다. 화면은 원본 식별값이 다른 응답을 거부한다. 모든 추가 관측은 합성 자료이며 실제 승인, 복구, 공백 시험을 실행하지 않는다. 원본 100회 중 통과 96회, 중대 오통과 0회, 미완료 4회는 그대로 유지한다.
+
+화면 통합 초기에는 회차를 바꿀 때 이전 전환 기록이 중복 표시됐다. 원본과 가상 관측 컴포넌트가 같은 React 키를 쓰던 문제를 수정했다. 회차 변경 뒤 전환 기록이 한 개만 남는지 데스크톱과 모바일에서 검사한다.
+
+```bash
+uv run --frozen pytest -q labs/44_followup tests/test_followup_report.py
+uv run --frozen python labs/44_followup/followup_demo.py --case gap-16 --tail rebuild --budget 7 --check
+```
+
+[데스크톱](rollout-followup-desktop.png) · [모바일](rollout-followup-mobile.png) · [실습 44](../labs/44_followup/)
