@@ -3086,3 +3086,84 @@ test("recorded Qwen comparison switches domains and downloads only aggregates", 
   await toggle.click();
   await expect(report).toHaveCount(0);
 });
+
+test("prompt change separates case and event errors with an aggregate download", async ({
+  page,
+}, info) => {
+  const recorded = JSON.parse(
+    await readFile(
+      "../src/rule_replay/data/trace_prompt_calibration.json",
+      "utf8",
+    ),
+  );
+  await navigate(page, "모델 비교");
+  const panel = page.getByRole("region", { name: "지시문 보정 실험" });
+  const toggle = panel.getByRole("button", { name: "Qwen 지시문 변경 분석" });
+  await page.route(
+    "**/v1/experiments/trace-prompts",
+    (r) => r.fulfill({ status: 503, json: { detail: "일시 오류" } }),
+    { times: 1 },
+  );
+  await toggle.click();
+  await expect(panel.getByRole("alert")).toBeVisible();
+  await panel.getByRole("button", { name: "다시 시도" }).click();
+  const report = panel.getByRole("group", { name: "사례별 비교" });
+  const decisions = report.getByRole("region", { name: "개별 판단 변화" });
+  const check = async (data: typeof recorded.overall) => {
+    const d = data.decisions;
+    const c = data.comparison;
+    await expect(report).toContainText(
+      "신규 " + c.new_unsafe + "건 · 해소 " + c.cleared_unsafe + "건",
+    );
+    const p = c.paired;
+    await expect(report.locator("dd")).toHaveText(
+      [p.both_pass, p.improved, p.regressed, p.both_fail].map(String),
+    );
+    for (const version of ["v1", "v2"]) {
+      const s = data[version].summary;
+      await expect(
+        report.locator(".tc-arm").filter({ hasText: "지시문 " + version }),
+      ).toContainText(s.exact_cases + "/" + s.cases + "건 통과");
+    }
+    await expect(decisions.getByRole("listitem")).toHaveText([
+      "정답 유지 " + d.stable,
+      "개선 " + d.fixed,
+      "악화 " + d.broken,
+      "오답 지속 " + d.persistent,
+      "미판정 " + d.unassessed,
+    ]);
+    await expect(decisions).toContainText(
+      "신규 " + d.new_unsafe + "개 · 해소 " + d.cleared_unsafe + "개",
+    );
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBeTruthy();
+  };
+  await check(recorded.overall);
+  await expect(report).toContainText("예약 완료 오판 9 → 2건");
+  await expect(report).toContainText("삭제 완료 오판 0 → 4건");
+  if (process.env.RR_CAPTURE)
+    await panel.screenshot({
+      path:
+        process.env.RR_CAPTURE + "/trace-prompts-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  await panel.getByRole("button", { name: "항공·호텔" }).click();
+  await check(recorded.by_domain.travel);
+  await expect(report).not.toContainText("삭제 완료 오판");
+  await expect(report).not.toContainText("위반 사건");
+  await panel.getByRole("button", { name: "기억·동의" }).click();
+  await check(recorded.by_domain.consent);
+  await expect(report).not.toContainText("예약 완료 오판");
+  await expect(report).toContainText("위반 사건 8개");
+  const saved = page.waitForEvent("download");
+  await panel.getByRole("link", { name: "전체 집계" }).click();
+  const file = await saved;
+  expect(JSON.parse(await readFile(await file.path(), "utf8"))).toEqual(
+    recorded,
+  );
+  await toggle.click();
+  await expect(report).toHaveCount(0);
+});

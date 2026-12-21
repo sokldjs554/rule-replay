@@ -639,3 +639,87 @@ def test_instruction_plan_requires_verified_v1_and_never_predicts(
     receipt.write_bytes(receipt.read_bytes() + b" ")
     with pytest.raises(ValueError):
         v2.check(tmp_path)
+
+
+def test_prompt_run_bound_to_both_captures(calibration_round, tmp_path, monkeypatch):
+    from rule_replay.experiments import (
+        trace_model,
+        trace_plan,
+        trace_prompt,
+        trace_prompt_plan,
+        trace_run,
+    )
+    from rule_replay.experiments import trace_prompt_run as run
+    from rule_replay.holdout import trace_calibration
+
+    weights = tmp_path / "fake"
+    expected = [
+        c.evidence
+        for c in sorted(calibration_round.candidates, key=lambda c: c.id)
+        if c.split == "calibration"
+    ]
+    called = []
+    engine = object()
+
+    def predict(runtime, item):
+        assert runtime is engine
+        called.append(item)
+        if len(called) <= 3:
+            return trace_model.unavailable(
+                item, ("invalid", "error", "truncated")[len(called) - 1]
+            )
+        return trace_model.Prediction("ok", trace_calibration.predict(item))
+
+    def forbidden(*args):
+        pytest.fail("unexpected inference")
+
+    monkeypatch.setattr(trace_model, "load", lambda _: engine)
+    monkeypatch.setattr(trace_model, "predict", predict)
+    trace_plan.check(tmp_path, freeze=True)
+    trace_run.capture(tmp_path, weights)
+    baseline = trace_run.replay(tmp_path, seal=True)
+    assert called == expected
+    monkeypatch.setattr(trace_model, "predict", forbidden)
+    monkeypatch.setattr(trace_prompt, "predict", predict)
+    with pytest.raises(FileNotFoundError):
+        run.capture(tmp_path, weights)
+    trace_prompt_plan.check(tmp_path, freeze=True)
+    called.clear()
+    run.capture(tmp_path, weights)
+    assert called == expected
+    monkeypatch.setattr(trace_model, "load", forbidden)
+    monkeypatch.setattr(trace_prompt, "predict", forbidden)
+    with pytest.raises(FileExistsError):
+        run.capture(tmp_path, weights)
+    with pytest.raises(FileNotFoundError):
+        run.replay(tmp_path)
+    data = run.replay(tmp_path, seal=True)
+    assert run.replay(tmp_path) == data
+    assert data["overall"]["v1"] == baseline["overall"]["candidate"]
+    assert data["responses"] == {"invalid": 1, "truncated": 1, "error": 1, "ok": 17}
+    assert not data["release_evidence"]
+    assert data["overall"]["comparison"]["risk_unassessed"] == 3
+    assert data["overall"]["comparison"]["paired"]["regressed"] == 0
+    assert data["overall"]["decisions"]["unassessed"] >= 3
+    assert not any(c.id in json.dumps(data) for c in calibration_round.candidates)
+    root = tmp_path / run.RUN
+    original = (root / trace_run.RESULT).read_bytes()
+    a = root / "000.json"
+    b = tmp_path / trace_run.RUN / "000.json"
+    assert a.stat().st_mode & 0o077 == 0
+    for file, modified in (
+        (a, b.read_bytes()),
+        (a, (root / "001.json").read_bytes()),
+        (a, a.read_bytes().replace(b'"invalid"', b'"error"')),
+        (b, b.read_bytes() + b" "),
+        (root / trace_run.RESULT, original + b" "),
+    ):
+        raw = file.read_bytes()
+        file.write_bytes(modified)
+        with pytest.raises(ValueError):
+            run.replay(tmp_path)
+        file.write_bytes(raw)
+    assert (root / trace_run.RESULT).read_bytes() == original
+    a.rename(tmp_path / "gone")
+    with pytest.raises(ValueError):
+        run.replay(tmp_path)
