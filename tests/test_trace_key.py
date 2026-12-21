@@ -455,3 +455,63 @@ def test_prediction_matches_existing_public_runs():
     for r in consent.report().runs:
         item = key.traces.Memory(events=r.events, proof=r.proof)
         assert predict(item) == {"uses": r.violations, "erasure": r.erasure}
+
+
+def test_model_plan_pins_only_calibration_and_never_infers(
+    calibration_round, tmp_path, monkeypatch, capsys
+):
+    import sys
+
+    from rule_replay.experiments import trace_model, trace_plan
+
+    observed = []
+    render = trace_model.prompt
+
+    def capture(item):
+        observed.append(item)
+        return render(item)
+
+    monkeypatch.setattr(trace_model, "prompt", capture)
+    monkeypatch.setattr(trace_model, "load", lambda *_: pytest.fail("model loading"))
+    monkeypatch.setattr(trace_model, "predict", lambda *_: pytest.fail("inference"))
+    path = tmp_path / trace_plan.NAME
+    with pytest.raises(FileNotFoundError):
+        trace_plan.check(tmp_path)
+    assert not path.exists()
+    observed.clear()
+    plan = trace_plan.check(tmp_path, freeze=True)
+    raw = path.read_bytes()
+    assert observed == [
+        c.evidence
+        for c in sorted(calibration_round.candidates, key=lambda c: c.id)
+        if c.split == "calibration"
+    ]
+    assert plan["cases"] == len(set(plan["requests"])) == 20
+    assert plan["runs_per_case"] == 1 and plan["retries"] == 0 and not plan["release_evidence"]
+    assert not any(c.id.encode() in raw for c in calibration_round.candidates)
+    assert trace_plan.check(tmp_path, freeze=True) == plan
+    monkeypatch.setattr(sys, "argv", ["trace_plan", "verify", "--draft", str(tmp_path)])
+    trace_plan.main()
+    assert json.loads(capsys.readouterr().out) == dict(
+        split="calibration",
+        cases=20,
+        baseline="rules-v1",
+        candidate=trace_model.MODEL,
+        inferences=0,
+        release_evidence=False,
+    )
+    for table, field, value in [
+        (trace_model.RULES, "travel", "changed"),
+        (trace_model.DECODE, "max_tokens", 9),
+        (trace_plan.METRICS, "unit", "field"),
+    ]:
+        with monkeypatch.context() as patch:
+            patch.setitem(table, field, value)
+            with pytest.raises(ValueError):
+                trace_plan.check(tmp_path)
+            with pytest.raises(ValueError):
+                trace_plan.check(tmp_path, freeze=True)
+            assert path.read_bytes() == raw
+    path.write_bytes(raw + b" ")
+    with pytest.raises(ValueError):
+        trace_plan.check(tmp_path)
