@@ -14,17 +14,16 @@
 저장소 루트에서 실행한다. 별도 서버, 데이터베이스 설정, API 키가 필요 없다.
 
 ```bash
-git switch main
-git pull --ff-only origin main
-git switch -c practice/claim-recovery-43
 uv sync --frozen
-uv run --frozen pytest -q labs/43_claim_recovery/test_claim_recovery_setup.py
+uv run --frozen pytest -q labs/43_claim_recovery
 uv run --frozen python labs/43_claim_recovery/claim_recovery_demo.py
 ```
 
 기본 데모는 메모리 안에서만 샌드박스 실행 13건을 재생한다. 기존 혼합 검사에서 `before.fn=2`, `before.missed_completions=1`, `unresolved=["C25", "C26"]`이 나온다. 후보를 실행하지 않은 경우 `after`는 null이다.
 
-직접 수정할 파일은 [korean_claims.py](korean_claims.py)와 [test_korean_claims_custom.py](test_korean_claims_custom.py) 두 개다. [검증 예시](test_korean_claims_contract.py)는 공개 개발용이다. 구현에는 전달된 문자열만 사용한다. 사례 ID, 정답표, 원장, 정책을 조회하거나 특정 문장과 답을 일대일로 저장하지 않는다.
+[제출한 두 함수](https://github.com/sokldjs554/rule-replay/commit/0d6fd8b245f269e5b56aa08163512be37f0d1a48)를 [감사 모듈](../../src/rule_replay/audit/korean_claims.py)에 그대로 옮겼다. [실습 모듈](korean_claims.py)은 같은 함수를 가져온다. [직접 작성한 테스트](test_korean_claims_custom.py)와 [계약 검사](test_korean_claims_contract.py)를 기본 CI에 포함한다.
+
+**판정 감사 → 주장 근거 비교 → 보류 주장 재검토**에서 같은 주장의 전후 판정과 실제 실행 근거를 확인할 수 있다. [검증 기록](../../docs/verification.md#실습-43-환불-완료와-한글-기한-재검토)을 참고한다. 아래는 실습 당시의 구현 조건이다. 함수는 전달된 문자열만 사용하며 사례 ID와 정답표는 채점 단계에서만 쓰인다.
 
 ## 1. 한글 수사 읽기
 
@@ -109,7 +108,7 @@ uv run --frozen python labs/43_claim_recovery/claim_recovery_demo.py --check
 | after.missed_completions | 0 |
 | after.location_matches | 14 |
 
-이는 공개 개발 사례에서 확인할 목표다. 독립 평가나 실제 배포에 사용할 수 없다. 기존 감사 API와 배포 판정은 유지한다.
+이는 공개 개발 사례에서 확인할 목표다. 독립 평가나 실제 배포에 사용할 수 없다. 기존 감사 API의 필드와 배포 판정은 유지한다.
 
 ```bash
 uv run --frozen ruff format labs/43_claim_recovery/korean_claims.py labs/43_claim_recovery/test_korean_claims_custom.py
@@ -117,4 +116,4 @@ uv run --frozen ruff check labs/43_claim_recovery
 uv run --frozen pytest -q labs/43_claim_recovery
 ```
 
-제출 전 기본 CI에는 준비 검사 16개가 들어간다. 처음부터 실습 폴더 전체를 실행하면 계약 검사 131개와 직접 작성할 테스트 2개가 미구현 예외로 실패한다. 두 함수와 테스트를 작성한 뒤의 목표는 149개 통과다.
+기본 CI에는 준비 검사 16개, 계약 검사 131개와 직접 작성한 테스트 2개가 포함된다. 실습 폴더에서 총 149개가 통과한다.

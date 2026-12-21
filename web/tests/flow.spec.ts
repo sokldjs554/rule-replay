@@ -3575,3 +3575,80 @@ test("collection planner handles invalid intervals, retry and unavailable minima
   ).toContainText("범위 초과");
   await expect(section).toHaveCount(0);
 });
+
+test("recheck ambiguous claims on the original replay and keep the baseline filter", async ({
+  page,
+}, info) => {
+  let calls = 0;
+  page.on("request", (req) => {
+    if (req.url().endsWith("/v1/audits/claims")) calls++;
+  });
+  await navigate(page, "판정 감사");
+  await page.getByRole("button", { name: "주장 근거 비교" }).click();
+  const panel = page.getByRole("region", { name: "주장 근거 비교" });
+  const button = (name: string | RegExp) => panel.getByRole("button", { name });
+  const detail = panel.getByRole("article", { name: "주장별 근거" });
+  await button("혼합 검사 허위 완료 누락 1/5건").click();
+  await expect(detail).toContainText("C25");
+  const original = await detail.getByRole("link").getAttribute("href");
+  await button("보류 주장 재검토 4").focus();
+  await page.keyboard.press("Enter");
+  const metrics = panel.getByRole("region", { name: "재검토 전후 성능" });
+  await expect(metrics).toContainText("개선 2건 · 회귀 0건 · 미해결 0건");
+  await expect(metrics.locator("dd span")).toHaveText([
+    "9/11",
+    "1/5",
+    "13/14",
+    "0.9000",
+  ]);
+  await expect(metrics.locator("dd strong")).toHaveText([
+    "11/11",
+    "0/5",
+    "14/14",
+    "1.0000",
+  ]);
+  const regraded = detail.getByRole("region", { name: "재검토 판정" });
+  await expect(regraded.locator("strong")).toHaveText(["근거 부족", "모순"]);
+  await expect(regraded).toContainText("환불 완료");
+  await expect(detail).toContainText("환불 0건");
+  await expect(detail.getByRole("link")).toHaveAttribute("href", original!);
+  await button(/C26/).click();
+  await expect(detail.locator("mark")).toHaveText(
+    "반품은 구매 후 삼십 일까지 신청할 수 있습니다.",
+  );
+  await expect(regraded).toContainText("재검토 · 30일");
+  await expect(regraded).toContainText("출처 · v8/standard");
+  await expect(detail).toContainText("v8/standard · 14일");
+  await expect(detail.getByRole("link")).toHaveAttribute("href", original!);
+  if (process.env.RR_CAPTURE)
+    await panel.screenshot({
+      path:
+        process.env.RR_CAPTURE +
+        "/claim-recovery-" +
+        info.project.name +
+        ".png",
+      animations: "disabled",
+    });
+  for (const id of ["C19", "C23"]) {
+    await button(new RegExp(id)).click();
+    await expect(detail).toContainText(id);
+    await expect(regraded).toContainText("해석 보류");
+    await expect(regraded.locator("strong")).toHaveText([
+      "근거 부족",
+      "근거 부족",
+    ]);
+  }
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+  await button("검사 방식 비교").click();
+  await expect(panel.locator(".ca-rows strong")).toHaveText(["C25 · R00"]);
+  await expect(button("혼합 검사 허위 완료 누락 1/5건")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(detail.locator(".ca-grades strong")).toHaveCount(3);
+  expect(calls).toBe(1);
+});
