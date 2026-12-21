@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse, Response
 from sqlalchemy import Engine, exc
 
 from rule_replay import db, store
-from rule_replay.audit import causes, claims, reliability, resolutions, verdicts
+from rule_replay.audit import causes, claim_recovery, claims, reliability, resolutions, verdicts
 from rule_replay.audit import report as audit
 from rule_replay.audit.review import Finding as ErrorFinding
 from rule_replay.checks.answer import AnswerReport, GroundingRequest, check_answer
@@ -187,10 +187,10 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return resolutions.run(conn)
 
     @api.post("/v1/audits/claims")
-    def audit_claims() -> claims.Report:
-        """Compare three extraction strategies on synthetic answers with fixed evidence."""
+    def audit_claims() -> claim_recovery.AuditReport:
+        """Compare three baselines and recheck ambiguous statements on the same evidence."""
         with database.begin() as conn:
-            return claims.run(conn)
+            return claim_recovery.with_recovery(claims.run(conn))
 
     @api.post("/v1/audits/verdicts")
     def audit_verdicts() -> verdicts.Report:

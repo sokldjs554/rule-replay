@@ -7,6 +7,7 @@ from typing import Literal
 from rule_replay import db, store
 from rule_replay.audit import claims
 from rule_replay.audit.detection import Detection, score_detection
+from rule_replay.audit.korean_claims import recover_claim
 from rule_replay.checks.answer import CheckedClaim
 from rule_replay.checks.grounding import Claim
 from rule_replay.models import Contract
@@ -40,6 +41,15 @@ class Comparison(Contract):
     fixed: tuple[str, ...]
     regressed: tuple[str, ...]
     unresolved: tuple[str, ...]
+
+
+class AuditReport(claims.Report):
+    recovery: Comparison
+
+
+def with_recovery(report: claims.Report) -> AuditReport:
+    """Reuse a single audit run for the three original methods and the targeted recheck."""
+    return AuditReport(**dict(report), recovery=compare(report, recover_claim))
 
 
 def public_report() -> claims.Report:

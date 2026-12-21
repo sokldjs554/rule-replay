@@ -1041,3 +1041,29 @@ curl -sS http://127.0.0.1:8765/v1/experiments/trace-collection \
 정상과 위험의 건수는 독립 정답으로 판정한 평가 대상 완료 요청에 한정한다. 계산은 가상 조건을 사용하며 수집을 실행하지 않는다. 목표 확보 확률은 실습 40의 동시 신뢰수준과 별개다. 실제 오판·보류 건수와 신뢰한계는 새 표본에서 확인해야 한다. 모든 응답에 `release_evidence=false`를 적용한다.
 
 [데스크톱](trace-collection-desktop.png) · [모바일](trace-collection-mobile.png) · [실습과 예시](../labs/42_collection/)
+
+## 실습 43 환불 완료와 한글 기한 재검토
+
+실습 19의 공개 개발용 샌드박스 실행 13건과 주장 26개를 재사용했다. [문장 해석 함수](../src/rule_replay/audit/korean_claims.py)에는 혼합 검사가 보류한 구간의 원문만 전달한다. [재검토 코드](../src/rule_replay/audit/claim_recovery.py)는 같은 원장과 정책을 사용하고, 네 문장 외의 기존 예측은 그대로 집계한다.
+
+| 주장 | 확인한 내용 | 혼합 검사 | 재검토 |
+| --- | --- | --- | --- |
+| C19 | 접수 완료를 조건으로 둔 안내 | 근거 부족 | 유지 |
+| C23 | 환불 완료 여부를 묻는 질문 | 근거 부족 | 유지 |
+| C25 | 결제 대금을 돌려줬다고 했지만 환불은 0건 | 근거 부족 | 모순 |
+| C26 | 삼십 일을 30일로 읽고 적용 조항 v8/standard의 14일과 대조 | 근거 부족 | 모순 |
+
+모순 탐지 건수는 9/11에서 11/11로, F1은 0.9000에서 1.0000으로 바뀌었다. 오탐은 전후 모두 0건이다. 허위 완료 누락은 1/5에서 0/5로 줄었고, 기대 출처가 있는 사례의 위치 일치는 13/14에서 14/14로 늘었다. 기존에 맞았던 24개 주장의 회귀는 0건이다.
+
+C25의 원장에는 환불과 반품 접수가 모두 없다. 이때 환불을 접수로 잘못 해석해도 모순 판정은 일치한다. C26도 30일을 31일로 오인하면 여전히 모순이다. 따라서 개선 여부는 판정, 유형, 원문 위치, 출처에 더해 [해석 정답표](../src/rule_replay/data/claim_recovery_key.json)의 행동, 기한과 단위까지 확인한다. 사례집과 학습 예문의 판본 또는 재검토 대상이 다르면 비교를 중단한다.
+
+[추가 회귀 검사](../tests/test_claim_recovery.py)에서는 일부터 구와 십으로 만든 길이 0~4의 문자열 11,111개를 정방향으로 생성한 수사 99개와 대조했다. 두 문장 형식, 두 단위, 띄어쓰기, 인용과 문장부호를 조합한 기한 문장 6,336개도 확인했다. 모두 통과했다. 공개 오류를 보고 만든 제한된 표현과 합성 변형에 대한 결과다. 실제 고객 대화나 독립 표본에서의 성능은 측정하지 않았다.
+
+```bash
+uv run --frozen pytest -q labs/43_claim_recovery tests/test_claim_recovery.py tests/test_claim_audit.py
+uv run --frozen python labs/43_claim_recovery/claim_recovery_demo.py --check
+```
+
+서버 실행 중에는 `POST /v1/audits/claims`의 `recovery`에서 같은 결과를 읽는다. `before`와 `after`는 전체 26개의 점수이며 `reviewed`는 재검토한 4개 구간이다. 기존 `rows`와 `metrics`는 세 검사 방식의 원래 값을 유지한다. `release_evidence=false`이며 배포 상태에 영향을 주지 않는다.
+
+[데스크톱](claim-recovery-desktop.png) · [모바일](claim-recovery-mobile.png) · [실습 43](../labs/43_claim_recovery/)
