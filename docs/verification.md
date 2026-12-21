@@ -961,3 +961,47 @@ uv run --frozen --with scipy==1.17.0 python scripts/check_closure_bounds.py
 ```
 
 [데스크톱](trace-bounds-desktop.png) · [모바일](trace-bounds-mobile.png) · [입력 집계](../src/rule_replay/data/trace_recheck_calibration.json)
+
+## 실습 41 독립 평가의 최소 표본 구성
+
+[제출 코드](https://github.com/sokldjs554/rule-replay/commit/b99f04d2c9935b6250d01cf753a41112576b1e50)는 정수 이분 탐색으로 분모를 찾는다. 정상 허용은 허용과 정상 양쪽에, 위험 허용은 허용과 위험 양쪽에 포함한다. 최소 총합은 서로 겹치지 않는 네 칸을 한 번씩 더한 값이다.
+
+| 위험 허용 가정 | 정상 보류 가정 | 정상 허용 | 위험 보류 | 최소 총합 | 예산 | 부족 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | 0 | 408 | 408 | 816 | 1,000 | 0 |
+| 1 | 0 | 602 | 602 | 1,205 | 1,500 | 0 |
+| 2 | 8 | 771 | 771 | 1,552 | 1,551 | 1 |
+| 0 | 110 | 550 | 408 | 1,068 | 1,200 | 0 |
+
+**예산과 안전성은 따로 확인한다.** 위험 허용을 1건으로 가정한 두 번째 줄에서 1,205건은 예산 안에 들어가지만 실습 40의 `observed_unsafe`가 남는다. 첫 번째 줄의 816건은 가정과 정확히 일치하는 구성을 만들 수 있을 때의 최솟값이다. 무작위 수집 시 필요한 전체 건수는 대상 모집단의 구성과 실제 오류율에 따라 달라진다. 결과를 본 뒤 사람이나 요청을 골라 이 비율을 맞추면 독립 평가의 의미가 사라진다. 운영 승인에는 사용하지 않는다.
+
+### 계산 검증
+
+[통합 모듈](../src/rule_replay/experiments/sample_sizing.py)은 매 탐색 단계에서 신뢰상한을 역산하는 대신 기준 확률에서 누적 이항 확률을 비교한다. 확률이 증가할수록 누적확률이 감소하므로 위험 상한이 1% 미만일 조건은 1%에서의 누적확률이 0.05/3 미만인 것이다. 정상 허용률 하한은 80% 이상이어야 하므로 보류율 20%에서의 누적확률이 0.05/3 이하인지 본다. 계산 가능한 최종 구성은 실습 40의 원래 함수로 다시 평가한다.
+
+[독립 검산](../scripts/check_sample_sizing.py)에는 SciPy 1.17.0의 음이항분포를 사용했다. 불리한 사건이 k번까지 관측될 확률은 k+1번째 사건이 해당 분모보다 늦게 생길 확률과 같다. 지표별로 계산 범위 안에 해가 있는 사건 수, 처음 범위를 초과하는 지점과 입력 상한까지 2,079개를 대조했다. 표본 구성 및 예산 검사 80개에서는 정상·위험 두 집단의 합과 두 분모의 합집합이 요구하는 하한을 각각 검산했다. 모두 일치했다.
+
+```bash
+uv run --frozen pytest -q labs/41_sizing tests/test_sample_sizing.py
+uv run --frozen python labs/41_sizing/sizing_demo.py --case one-error --check
+```
+
+다음 선택 명령은 검산을 위해 SciPy를 임시 환경에만 추가한다.
+
+```bash
+uv run --frozen --with scipy==1.17.0 python scripts/check_sample_sizing.py
+```
+
+### 계산 API
+
+서버를 실행한 상태에서 가상의 건수 세 개를 전송한다. 각 값은 0부터 10,000까지의 정수다.
+
+```bash
+curl -sS http://127.0.0.1:8765/v1/experiments/trace-sizing \
+  -H 'Content-Type: application/json' \
+  -d '{"unsafe_allowed":2,"safe_held":8,"budget":1551}'
+```
+
+이 경우 `total=1552`, `shortfall=1`, `plan.status="over_budget"`이다. 지표별 최소 분모나 최소 총합이 계산 범위를 넘으면 `out_of_range`를 반환한다. 그 경우 계산 가능한 분모만 보존하고 구성, 총합, 부족 수와 한계는 null로 둔다. 모든 결과에 `release_evidence=false`를 적용한다.
+
+[데스크톱](trace-sizing-desktop.png) · [모바일](trace-sizing-mobile.png) · [실습과 예시](../labs/41_sizing/)

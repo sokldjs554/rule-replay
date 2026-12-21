@@ -28,6 +28,7 @@ from rule_replay.experiments import (
     recovery,
     repeats,
     rollout,
+    sizing_report,
     trace_results,
     transition,
 )
@@ -96,6 +97,11 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return JSONResponse(
                 status_code=422,
                 content={"detail": "구매일, 신청일과 기존 주문 적용 조건을 확인하세요."},
+            )
+        if _request.url.path == "/v1/experiments/trace-sizing":
+            return JSONResponse(
+                status_code=422,
+                content={"detail": "세 건수를 각각 0부터 10,000까지의 정수로 입력하세요."},
             )
         if _request.url.path.startswith("/v1/experiments/"):
             return JSONResponse(
@@ -224,6 +230,11 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def trace_bounds() -> closure_report.ClosureReport:
         """Compute simultaneous bounds for each public calibration group separately."""
         return closure_report.recorded()
+
+    @api.post("/v1/experiments/trace-sizing")
+    def trace_sizing(data: sizing_report.SizingRequest) -> sizing_report.SizingReport:
+        """Compute a hypothetical minimum composition, independent of calibration cases."""
+        return sizing_report.calculate(data)
 
     @api.get("/v1/experiments/trace-prompts")
     def trace_prompts() -> trace_results.PromptCalibration:

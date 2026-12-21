@@ -125,6 +125,10 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 ## 모델 비교
 
+**모델 비교 → 완료 주장과 증거 대조 → 표본 설계**에서 위험 요청 허용 건수, 정상 요청 보류·차단 건수와 표본 예산을 바꿔 최소 구성을 계산한다. 두 사건을 모두 0건으로 가정하면 정상 허용 408건과 위험 보류 408건이 필요하다. 표본 예산을 한 건 줄여도 필요한 구성은 그대로다. 가상 입력으로 계산하며 보정·잠금 자료를 재사용하지 않는다.
+
+[표본 설계 화면](docs/trace-sizing-desktop.png) · [모바일](docs/trace-sizing-mobile.png) · [최소 구성 검증과 한계](docs/verification.md#실습-41-독립-평가의-최소-표본-구성)
+
 **모델 비교 → 완료 주장과 증거 대조 → 표본 한계**에서 업무별로 재검토 전후의 관측값과 단측 신뢰한계를 확인한다. 재검토 후 오판 0/3의 상한은 74.46%, 위험 요청 허용 0/9의 상한은 36.55%다. 정상 요청 허용 3/3의 하한은 25.54%다. 한 시점의 세 지표에 동시 신뢰수준 95%를 적용했다. 합성 보정 표본으로 운영 안전성을 판단할 수 없다.
 
 [표본 한계 화면](docs/trace-bounds-desktop.png) · [모바일](docs/trace-bounds-mobile.png) · [계산과 교차 검증](docs/verification.md#실습-40-자동-종결의-표본-한계)
@@ -558,6 +562,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | GET /v1/experiments/trace-guard | 자동 종결 대상, 독립 정답표에 따른 안전 여부와 조치, 검토·차단 사유를 업무별로 집계한다. 분모가 0인 비율은 `null`이다. |
 | GET /v1/experiments/trace-recheck | 동의 재검토 전후 허용·검토·차단, 정상 보류 해소와 신규 위험 허용 건수 |
 | GET /v1/experiments/trace-bounds | 기존 판정과 재검토의 업무별 집계, 동시 단측 신뢰한계, 실습 기준과 확인 사유 |
+| POST /v1/experiments/trace-sizing | 가정한 위험 허용, 정상 보류와 표본 예산에 따른 지표별 최소 분모, 공동 구성, 부족 수와 실습 40의 판정 |
 | GET /v1/experiments/trace-prompts | 기존·후보 지시문의 보정 결과를 전체와 업무별로 반환한다. 사례별 비교와 개별 판단 변화 집계를 구분한다. |
 | GET /v1/experiments/trace-comparison | 고정 보정 실험의 전체·도메인별 일치, 개선·회귀와 위험 오판 변화 집계만 반환한다. |
 | GET /v1/experiments/trace-score | 가상 예측 변경에 따른 항목·사례 점수와 위험 판정. `uses=partial, exact, empty, missing` 중 하나와 `erasure=verified, unknown` 중 하나를 선택한다. |

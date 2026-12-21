@@ -1,0 +1,173 @@
+.sizing {
+  font-size: 0.9rem;
+  word-break: keep-all;
+}
+.sizing p,
+.sizing small {
+  line-height: 1.6;
+  color: var(--muted);
+}
+.sizing form,
+.sizing-summary,
+.sizing-body,
+.sizing-foot {
+  display: grid;
+  align-items: end;
+  gap: 12px;
+}
+.sizing form {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  margin: 14px 0 20px;
+}
+.sizing label {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 0.82rem;
+  min-width: 0;
+}
+.sizing input {
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  border: 1px solid #ccd3e2;
+  border-radius: 7px;
+  padding: 7px 10px;
+  font: inherit;
+  color: inherit;
+}
+.sizing form button {
+  height: 38px;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-size: 0.86rem;
+}
+.sizing form button:disabled {
+  opacity: 0.6;
+}
+.sizing-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 16px 20px;
+  background: #f4f6ff;
+  border: 1px solid #e2e6ff;
+  border-radius: 10px;
+}
+.sizing-summary span {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.sizing-summary strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 1.45rem;
+  letter-spacing: -0.04em;
+}
+.sizing-summary > div:first-child strong {
+  color: #3547bb;
+}
+.sizing-enough {
+  color: #08705b;
+}
+.sizing-short {
+  color: #925010;
+}
+.sizing .sizing-notice,
+.sizing [role="alert"] {
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: #89460a;
+  background: #fff5e4;
+  margin-top: 12px;
+}
+.sizing-body {
+  grid-template-columns: 0.85fr 1.2fr;
+  align-items: start;
+  gap: 25px;
+  margin: 20px 0;
+}
+.sizing-body dl,
+.sizing-body table {
+  margin: 10px 0;
+}
+.sizing-body dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--edge);
+  font-size: 0.87rem;
+}
+.sizing-body dd {
+  font-weight: 650;
+  margin: 0;
+}
+.sizing-body p,
+.sizing-foot small {
+  font-size: 0.82rem;
+}
+.sizing-body tfoot {
+  color: #3547bb;
+  background: #f4f6ff;
+  font-weight: 650;
+}
+.sizing-foot {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  border-top: 1px solid var(--edge);
+  padding-top: 14px;
+}
+.sizing-foot button {
+  font-size: 0.83rem;
+}
+@media (max-width: 850px) {
+  .sizing form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sizing-body,
+  .sizing-foot {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .sizing-foot button {
+    justify-self: start;
+  }
+  .sizing-summary {
+    padding: 12px;
+    gap: 8px;
+    align-items: start;
+  }
+  .sizing-summary strong {
+    font-size: 1rem;
+  }
+  .sizing-summary span,
+  .sizing label {
+    font-size: 0.78rem;
+  }
+  .sizing-body table :is(td, th) {
+    padding: 8px 4px;
+    font-size: 0.8rem;
+  }
+}
+@media (max-width: 520px) {
+  .guard-views {
+    gap: 8px;
+  }
+  .guard-views button {
+    font-size: 0.77rem;
+    padding-inline: 0;
+  }
+  .sizing-summary {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sizing-summary > div:last-child {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sizing-summary > div:last-child strong {
+    margin: 0;
+  }
+}

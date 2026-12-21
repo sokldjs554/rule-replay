@@ -7,17 +7,14 @@
 저장소 루트에서 실행한다. 추가 패키지, API 키, 모델과 비공개 데이터가 필요 없다.
 
 ```bash
-git switch main
-git pull --ff-only origin main
-git switch -c practice/sizing-41
 uv sync --frozen
 uv run --frozen pytest -q labs/41_sizing/test_sizing_setup.py
 uv run --frozen python labs/41_sizing/sizing_demo.py --case clean
 ```
 
-시작할 때 환경 검사 14개가 통과해야 한다. 기본 CI에는 실습 41에서 이 14개만 포함된다. 구현 전 폴더 전체를 검사하면 계약 검사 91개와 직접 작성할 테스트 2개가 미구현으로 실패한다.
+[제출 커밋](https://github.com/sokldjs554/rule-replay/commit/b99f04d2c9935b6250d01cf753a41112576b1e50)을 [제품 모듈](../../src/rule_replay/experiments/sample_sizing.py)에 통합했다. 정수 이분 탐색과 최소 구성 계산을 유지하고 검색 중 기준 충족 여부는 실습 40의 이항 누적확률로 직접 비교한다. [실습 모듈](sample_sizing.py)은 같은 함수를 불러온다. 기본 CI에 환경 검사 14개, 계약 검사 91개와 직접 작성한 테스트 2개를 포함한다.
 
-수정할 파일은 [sample_sizing.py](sample_sizing.py)와 [test_sizing_custom.py](test_sizing_custom.py) 두 개다. [입출력 자료형](../../src/rule_replay/experiments/sizing_types.py), [실습 40 계산 함수](../../src/rule_replay/experiments/closure_bounds.py), [검증 예시](test_sizing_contract.py)를 참고한다.
+**모델 비교 → 완료 주장과 증거 대조 → 표본 설계**에서 세 건수를 입력해 구성과 예산을 비교할 수 있다. [재현 방법과 확인 결과](../../docs/verification.md#실습-41-독립-평가의-최소-표본-구성), [입출력 자료형](../../src/rule_replay/experiments/sizing_types.py), [계약 테스트](test_sizing_contract.py)를 참고한다. 아래는 실습 당시의 구현 조건이다.
 
 ## 1. 지표별로 필요한 최소 분모 찾기
 
@@ -106,12 +103,10 @@ plan_sample(Scenario(36, 0, 10000))
 - `test_budget_boundary_does_not_change_the_minimum`에서 새 가정의 최소 총합과 그보다 한 건 작은 예산을 비교한다. 두 결과의 세 최소 분모, 네 칸과 총합은 같고 예산 상태만 바뀌는지 확인한다.
 - `test_more_safe_holds_can_change_the_binding_constraint`에서 위험 허용은 0건으로 고정하고 정상 보류를 적게 가정한 경우와 많이 가정한 경우를 비교한다. 정상 보류가 늘면 정상 허용률 기준을 맞추기 위해 정상 허용도 408건을 넘어야 하는 예를 찾는다. 두 계획의 정상 허용 수, 위험 보류 수와 총합을 검증한다. 실습 40의 `assess`로 한 건을 줄였을 때 어떤 조건이 깨지는지 확인해도 된다.
 
-## 4. 제출 전 확인
+## 4. 통합 결과 확인
 
 ```bash
-uv run --frozen ruff format labs/41_sizing/sample_sizing.py labs/41_sizing/test_sizing_custom.py
-uv run --frozen ruff check labs/41_sizing
-uv run --frozen pytest -q labs/41_sizing
+uv run --frozen pytest -q labs/41_sizing tests/test_sample_sizing.py
 uv run --frozen python labs/41_sizing/sizing_demo.py --case clean --check
 uv run --frozen python labs/41_sizing/sizing_demo.py --case one-error --check
 uv run --frozen python labs/41_sizing/sizing_demo.py --case joint-limit --check
