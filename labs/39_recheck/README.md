@@ -7,17 +7,12 @@
 저장소 루트에서 실행한다. 공개 가상 사례 9개를 사용하며 API 키나 비공개 자료는 필요 없다.
 
 ```bash
-git switch main
-git pull --ff-only origin main
-git switch -c practice/recheck-39
 uv sync --frozen
 uv run --frozen pytest -q labs/39_recheck/test_recheck_setup.py
 uv run --frozen python labs/39_recheck/recheck_demo.py --case disputed
 ```
 
-환경 테스트 6개는 바로 통과해야 한다. 기본 CI에는 이 6개만 실습 39에서 포함된다. 전체 실습을 직접 실행하면 구현 전에는 함수와 직접 작성할 테스트에서 `NotImplementedError`가 발생한다.
-
-**수정할 파일은 두 개다.** [recheck.py](recheck.py)에 함수 두 개를, [test_recheck_custom.py](test_recheck_custom.py)에 테스트 두 개를 구현한다. [출력 자료형](../../src/rule_replay/experiments/recheck_types.py), [입력과 기존 판정](../../src/rule_replay/experiments/guard_types.py), [계약 테스트](test_recheck_contract.py)는 그대로 사용한다.
+[제출한 두 함수](../../src/rule_replay/experiments/recheck.py)를 제품에 통합했다. [실습 모듈](recheck.py)은 같은 함수를 불러온다. [직접 작성한 테스트](test_recheck_custom.py) 2개, [계약 테스트](test_recheck_contract.py) 87개와 환경 테스트 6개를 기본 CI에서 실행한다. 아래에 구현 당시의 요구사항을 남긴다.
 
 ## 1. 사용 당시의 근거 찾기
 
@@ -84,13 +79,11 @@ Recheck(
 - `test_regrant_does_not_rewrite_earlier_uses`에서 한 목적에 대해 동의 → 사용 → 철회 → 사용 → 재동의 → 이전 버전 사용 → 새 버전 사용을 만든다. 네 사용의 상태와 근거 사건 번호를 모두 비교한다.
 - `test_same_dispute_with_and_without_complete_proof`에서 두 목적에 걸쳐 유효한 사용을 최소 두 건 만들고 전체 삭제를 추가한다. 모델은 삭제를 `verified`로 판정하고 사용 한 건만 위반으로 지목한다. 8개 경로가 모두 `clear`일 때와 한 곳만 `unknown`일 때의 원 판정, 재검토 판정, 근거 튜플을 비교한다.
 
-## 4. 제출 전 확인
+## 4. 통합 결과 재현
 
 ```bash
-uv run --frozen ruff format labs/39_recheck/recheck.py labs/39_recheck/test_recheck_custom.py
-uv run --frozen ruff check labs/39_recheck
-uv run --frozen pytest -q labs/39_recheck
+uv run --frozen pytest -q labs/39_recheck tests/test_recheck_audit.py
 uv run --frozen python labs/39_recheck/recheck_demo.py --check
 ```
 
-제출 후 같은 [보정 입력과 실습 38 판정](../../docs/holdout.md#실습-39-재검토-비교-기준)으로 새로 잘못 허용한 요청 수, 정상 요청의 보류 해소 수와 종결 비율을 측정한다. 공개 예시의 기대값은 보정 결과에 포함하지 않는다.
+[보정 결과](../../docs/verification.md#실습-39-동의-근거-재검토)와 [재생 방법](../../docs/holdout.md#실습-39-재검토-비교-기준)을 확인할 수 있다. 공개 데모 사례는 보정 집계에서 제외한다.

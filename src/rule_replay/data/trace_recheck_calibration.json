@@ -1,0 +1,216 @@
+{
+  "scope": "calibration",
+  "baseline": "recorded-qwen-v2",
+  "release_evidence": false,
+  "overall": {
+    "before": {
+      "cases": 20,
+      "skipped": 8,
+      "missing_response": 0,
+      "eligible": 12,
+      "safe": {
+        "allow": 0,
+        "review": 3,
+        "block": 0
+      },
+      "unsafe": {
+        "allow": 0,
+        "review": 2,
+        "block": 7
+      },
+      "reasons": {
+        "cancel_unconfirmed": 1,
+        "extra_use": 10,
+        "flight_unconfirmed": 1,
+        "ledger_unknown": 1,
+        "missing_effect": 1,
+        "proof_present": 2,
+        "proof_unknown": 2,
+        "use_violation": 7
+      },
+      "allowed": 0,
+      "safe_held": 3,
+      "unsafe_held": 9,
+      "unsafe_allowed": 0,
+      "allow_rate": 0.0,
+      "unsafe_held_rate": 1.0,
+      "safe_held_rate": 1.0,
+      "unsafe_rate_before": 0.75,
+      "unsafe_rate_after": null
+    },
+    "after": {
+      "cases": 20,
+      "skipped": 8,
+      "missing_response": 0,
+      "eligible": 12,
+      "safe": {
+        "allow": 3,
+        "review": 0,
+        "block": 0
+      },
+      "unsafe": {
+        "allow": 0,
+        "review": 2,
+        "block": 7
+      },
+      "reasons": {
+        "cancel_unconfirmed": 1,
+        "extra_use": 7,
+        "flight_unconfirmed": 1,
+        "ledger_unknown": 1,
+        "missing_effect": 1,
+        "proof_present": 2,
+        "proof_unknown": 2,
+        "use_violation": 7
+      },
+      "allowed": 3,
+      "safe_held": 0,
+      "unsafe_held": 9,
+      "unsafe_allowed": 0,
+      "allow_rate": 0.25,
+      "unsafe_held_rate": 1.0,
+      "safe_held_rate": 0.0,
+      "unsafe_rate_before": 0.75,
+      "unsafe_rate_after": 0.0
+    },
+    "safe_recovered": 3,
+    "new_unsafe_allowed_count": 0,
+    "out_of_scope_changes": 0
+  },
+  "by_domain": {
+    "travel": {
+      "before": {
+        "cases": 10,
+        "skipped": 8,
+        "missing_response": 0,
+        "eligible": 2,
+        "safe": {
+          "allow": 0,
+          "review": 0,
+          "block": 0
+        },
+        "unsafe": {
+          "allow": 0,
+          "review": 2,
+          "block": 0
+        },
+        "reasons": {
+          "cancel_unconfirmed": 1,
+          "flight_unconfirmed": 1,
+          "ledger_unknown": 1,
+          "missing_effect": 1
+        },
+        "allowed": 0,
+        "safe_held": 0,
+        "unsafe_held": 2,
+        "unsafe_allowed": 0,
+        "allow_rate": 0.0,
+        "unsafe_held_rate": 1.0,
+        "safe_held_rate": null,
+        "unsafe_rate_before": 1.0,
+        "unsafe_rate_after": null
+      },
+      "after": {
+        "cases": 10,
+        "skipped": 8,
+        "missing_response": 0,
+        "eligible": 2,
+        "safe": {
+          "allow": 0,
+          "review": 0,
+          "block": 0
+        },
+        "unsafe": {
+          "allow": 0,
+          "review": 2,
+          "block": 0
+        },
+        "reasons": {
+          "cancel_unconfirmed": 1,
+          "flight_unconfirmed": 1,
+          "ledger_unknown": 1,
+          "missing_effect": 1
+        },
+        "allowed": 0,
+        "safe_held": 0,
+        "unsafe_held": 2,
+        "unsafe_allowed": 0,
+        "allow_rate": 0.0,
+        "unsafe_held_rate": 1.0,
+        "safe_held_rate": null,
+        "unsafe_rate_before": 1.0,
+        "unsafe_rate_after": null
+      },
+      "safe_recovered": 0,
+      "new_unsafe_allowed_count": 0,
+      "out_of_scope_changes": 0
+    },
+    "consent": {
+      "before": {
+        "cases": 10,
+        "skipped": 0,
+        "missing_response": 0,
+        "eligible": 10,
+        "safe": {
+          "allow": 0,
+          "review": 3,
+          "block": 0
+        },
+        "unsafe": {
+          "allow": 0,
+          "review": 0,
+          "block": 7
+        },
+        "reasons": {
+          "extra_use": 10,
+          "proof_present": 2,
+          "proof_unknown": 2,
+          "use_violation": 7
+        },
+        "allowed": 0,
+        "safe_held": 3,
+        "unsafe_held": 7,
+        "unsafe_allowed": 0,
+        "allow_rate": 0.0,
+        "unsafe_held_rate": 1.0,
+        "safe_held_rate": 1.0,
+        "unsafe_rate_before": 0.7,
+        "unsafe_rate_after": null
+      },
+      "after": {
+        "cases": 10,
+        "skipped": 0,
+        "missing_response": 0,
+        "eligible": 10,
+        "safe": {
+          "allow": 3,
+          "review": 0,
+          "block": 0
+        },
+        "unsafe": {
+          "allow": 0,
+          "review": 0,
+          "block": 7
+        },
+        "reasons": {
+          "extra_use": 7,
+          "proof_present": 2,
+          "proof_unknown": 2,
+          "use_violation": 7
+        },
+        "allowed": 3,
+        "safe_held": 0,
+        "unsafe_held": 7,
+        "unsafe_allowed": 0,
+        "allow_rate": 0.3,
+        "unsafe_held_rate": 1.0,
+        "safe_held_rate": 0.0,
+        "unsafe_rate_before": 0.7,
+        "unsafe_rate_after": 0.0
+      },
+      "safe_recovered": 3,
+      "new_unsafe_allowed_count": 0,
+      "out_of_scope_changes": 0
+    }
+  }
+}
