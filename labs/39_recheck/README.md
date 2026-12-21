@@ -67,8 +67,11 @@ def recheck_claim(claim: Claim) -> Recheck: ...
 Recheck(
     before=GuardDecision("review", ("extra_use",), extra=(17, 35)),
     after=GuardDecision("allow"),
-    traces=(UseTrace(17, "authorized", 13), UseTrace(23, "authorized", 10),
-            UseTrace(35, "authorized", 29)),
+    traces=(
+        UseTrace(17, "authorized", 13),
+        UseTrace(23, "authorized", 10),
+        UseTrace(35, "authorized", 29),
+    ),
 )
 ```
 
