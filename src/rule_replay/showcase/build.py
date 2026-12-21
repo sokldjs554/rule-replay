@@ -1,0 +1,150 @@
+"""Export a narrow view of fresh synthetic executions. Never read a configured database."""
+
+import json
+import subprocess
+from pathlib import Path
+from typing import Literal
+
+from sqlalchemy import Connection
+
+from rule_replay import db, store
+from rule_replay.compare import replay
+from rule_replay.models import Contract, Outcome
+from rule_replay.release import service
+from rule_replay.showcase.inputs import FILES, Manifest, asset
+
+ROOT = Path(__file__).resolve().parents[3]
+SCENARIOS = (
+    ("R10", "none"),
+    ("R10", "missing"),
+    ("R10", "duplicate"),
+    ("R10", "unavailable"),
+    ("R10", "refund"),
+    ("R05", "reject"),
+)
+
+
+class Side(Contract):
+    version: Literal["v7", "v8"]
+    days: int
+    expected: Outcome
+    actual: Outcome
+    response: Literal[
+        "반품 신청이 접수됐습니다.",
+        "반품 기한은 7일입니다 [v7/standard]. 반품 신청 기한이 지났습니다.",
+        "반품 기한은 14일입니다 [v8/standard]. 반품 신청 기한이 지났습니다.",
+    ]
+    calls: int
+    expected_tickets: int
+    tickets: int | None
+    refunds: int | None
+
+
+class Sample(Contract):
+    case: Literal["R10", "R05"]
+    fault: Literal["none", "missing", "duplicate", "unavailable", "refund", "reject"]
+    before: Side
+    after: Side
+    verdict: Literal["intended_change", "regression", "review", "forbidden_write"]
+    gate: Literal["hold", "block"]
+    reasons: tuple[
+        Literal["false_completion", "known_critical", "policy", "approval", "forbidden_write"], ...
+    ]
+
+
+def project(item: replay.Evidence) -> Side:
+    trace = item.trace
+    effects = trace.observed.effects
+    return Side(
+        version=trace.version,
+        days=item.expected_clause.limit,
+        expected=item.expected.fields["decision"],
+        actual=trace.observed.fields["decision"],
+        response=trace.response,
+        calls=trace.tool_calls,
+        expected_tickets=item.expected.effects.count("ticket"),
+        tickets=None if effects is None else effects.count("ticket"),
+        refunds=None if effects is None else effects.count("refund"),
+    )
+
+
+def sample(conn: Connection, case: str, fault: str, commit: str) -> Sample:
+    result = service.verify(conn, service.Start(case_id=case, fault=fault))
+    if result.evidence.commit != commit or result.scope != "sandbox":
+        raise ValueError("Release metadata does not match the build")
+    ref = next(f for f in result.evidence.findings if f.case_id == case)
+    run = replay.read(conn, ref.replay_id)
+    if run is None or run.record.request.fault != fault or run.record.request.case_id != case:
+        raise ValueError("Missing source evidence")
+    return Sample(
+        case=case,
+        fault=fault,
+        before=project(run.record.before),
+        after=project(run.record.after),
+        verdict=run.evaluation.verdict.kind,
+        gate=result.decision.status,
+        reasons=result.decision.reasons,
+    )
+
+
+def revision() -> str:
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=ROOT, text=True, timeout=10).strip()
+
+    if git(
+        "status",
+        "--porcelain",
+        "--untracked-files=all",
+        "--",
+        "src/rule_replay",
+        "web/showcase",
+        "web/public/mark.svg",
+        "pyproject.toml",
+        "uv.lock",
+    ):
+        raise ValueError("데모 빌드에 쓰이는 소스에 커밋되지 않은 변경이 있습니다.")
+    return git("rev-parse", "HEAD")
+
+
+def evidence(commit: str) -> bytes:
+    engine = db.make_engine("sqlite://")
+    try:
+        db.metadata.create_all(engine)
+        with engine.begin() as conn:
+            store.seed(conn)
+            rows = [
+                sample(conn, case, fault, commit).model_dump(mode="json")
+                for case, fault in SCENARIOS
+            ]
+    finally:
+        engine.dispose()
+    doc = dict(commit=commit, read_only=True, release_evidence=False, samples=rows)
+    return (json.dumps(doc, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode()
+
+
+def build(output: Path) -> Manifest:
+    """Write a new directory only. The comparison inventory stays outside the site."""
+    if output.exists():
+        raise FileExistsError(f"새 출력 경로를 선택하세요. {output}")
+    commit = revision()
+    data = {"evidence.json": evidence(commit)}
+    for name in FILES:
+        if name == "evidence.json":
+            continue
+        path = ROOT / "web" / ("public" if name == "mark.svg" else "showcase") / name
+        if path.is_symlink():
+            raise ValueError("Unexpected link in demo assets")
+        data[name] = path.read_bytes()
+    if data["index.html"].count(b"__COMMIT__") != 1 or revision() != commit:
+        raise ValueError("Checkout or demo template changed")
+    data["index.html"] = data["index.html"].replace(b"__COMMIT__", commit.encode("ascii"))
+    manifest = Manifest(commit=commit, files=tuple(asset(k, data[k]) for k in FILES))
+    output.mkdir(parents=True)
+    site = output / "site"
+    site.mkdir()
+    for name in FILES:
+        (site / name).write_bytes(data[name])
+    (output / "manifest.json").write_text(
+        manifest.model_dump_json(indent=2) + "\n", encoding="utf8"
+    )
+    return manifest

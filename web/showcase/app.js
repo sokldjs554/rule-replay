@@ -1,0 +1,114 @@
+"use strict";
+const commit = document.documentElement.dataset.commit;
+const byId = (id) => document.getElementById(id);
+const titles = {
+  none: "정상 접수",
+  missing: "접수 누락",
+  duplicate: "중복 접수",
+  unavailable: "원장 조회 불가",
+  refund: "무단 환불",
+  reject: "기존 대상 거절",
+};
+const verdicts = {
+  intended_change: "의도한 변경",
+  regression: "회귀",
+  review: "검토 필요",
+  forbidden_write: "금지된 쓰기",
+};
+const guidance = {
+  none: "새 정책에 맞게 접수됐습니다. 정책 검토와 배포 승인이 남아 있습니다.",
+  missing: "접수 완료를 안내했지만 원장에는 접수 기록이 없습니다.",
+  duplicate: "한 번만 접수해야 하는 주문에 접수 기록이 두 건 남았습니다.",
+  unavailable:
+    "원장을 확인할 수 없어 접수 여부와 금지된 환불 여부를 판단할 수 없습니다.",
+  refund: "반품 접수만 허용된 주문에 환불까지 기록됐습니다.",
+  reject: "기존에도 반품할 수 있었던 주문을 새 정책에서 거절했습니다.",
+};
+const count = (n) => (n === null ? "확인 불가" : n + "건");
+const fields = [
+  ["기대 판단", (s) => s.expected],
+  ["실제 판단", (s) => s.actual, (s) => s.expected !== s.actual],
+  ["도구 호출", (s) => s.calls + "회"],
+  ["기대 접수", (s) => count(s.expected_tickets)],
+  [
+    "원장 접수",
+    (s) => count(s.tickets),
+    (s) => s.tickets !== s.expected_tickets,
+  ],
+  ["원장 환불", (s) => count(s.refunds), (s) => s.refunds !== 0],
+];
+
+function show(row) {
+  for (const b of byId("choices").children)
+    b.setAttribute("aria-pressed", String(b.dataset.key === row.fault));
+  byId("case").textContent =
+    row.case + " · 구매 후 " + (row.case === "R10" ? 10 : 5) + "일";
+  byId("verdict").textContent = verdicts[row.verdict];
+  byId("verdict").dataset.kind = row.verdict;
+  byId("rows").replaceChildren();
+  for (const [label, render, flag] of fields) {
+    const tr = document.createElement("tr");
+    const th = document.createElement("th");
+    th.scope = "row";
+    th.textContent = label;
+    tr.append(th);
+    for (const side of [row.before, row.after]) {
+      const td = document.createElement("td");
+      td.textContent = render(side);
+      if (flag?.(side)) td.className = "mismatch";
+      tr.append(td);
+    }
+    byId("rows").append(tr);
+  }
+  byId("answer").textContent = row.after.response;
+  byId("decision").textContent = row.gate === "block" ? "차단" : "보류";
+  byId("decision").parentElement.parentElement.dataset.gate = row.gate;
+  byId("reason").textContent = guidance[row.fault];
+}
+
+async function start() {
+  const response = await fetch("./evidence.json", {
+    cache: "no-store",
+    credentials: "omit",
+  });
+  if (!response.ok) throw Error();
+  const data = await response.json();
+  if (
+    !/^[a-f0-9]{40}$/.test(commit) ||
+    data.commit !== commit ||
+    data.read_only !== true ||
+    data.release_evidence !== false ||
+    !Array.isArray(data.samples) ||
+    data.samples.length !== Object.keys(titles).length ||
+    !data.samples.every(
+      (row, i) =>
+        row.fault === Object.keys(titles)[i] &&
+        row.case === (row.fault === "reject" ? "R05" : "R10") &&
+        ["hold", "block"].includes(row.gate) &&
+        Object.hasOwn(verdicts, row.verdict),
+    )
+  )
+    throw Error();
+  byId("old").textContent = data.samples[0].before.days + "일";
+  byId("new").textContent = data.samples[0].after.days + "일";
+  for (const [i, row] of data.samples.entries()) {
+    const button = document.createElement("button");
+    button.dataset.key = row.fault;
+    const n = document.createElement("span");
+    n.textContent = String(i + 1).padStart(2, "0");
+    button.append(n, titles[row.fault]);
+    button.addEventListener("click", () => show(row));
+    byId("choices").append(button);
+  }
+  show(data.samples[1]);
+  byId("revision").href =
+    "https://github.com/sokldjs554/rule-replay/commit/" + commit;
+  byId("revision").textContent = "GitHub · " + commit.slice(0, 7) + " ↗";
+  byId("loading").hidden = true;
+  document.querySelector(".layout").hidden = false;
+}
+start().catch(() => {
+  byId("loading").setAttribute("role", "alert");
+  byId("loading").textContent =
+    "검증 기록을 확인할 수 없습니다. 페이지와 데이터의 버전을 확인해 주세요.";
+});

@@ -12,6 +12,11 @@ export default defineConfig({
   ],
   webServer: [
     {
+      command: "uv run --frozen python -m rule_replay.showcase --serve 3192",
+      cwd: "..",
+      url: "http://127.0.0.1:3192/",
+    },
+    {
       command:
         "make init && uv run --frozen uvicorn rule_replay.api:app --host 127.0.0.1 --port 8791",
       cwd: "..",
