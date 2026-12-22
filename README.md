@@ -226,6 +226,16 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 [데스크톱](docs/margins-desktop.png) · [모바일](docs/margins-mobile.png) · [실습 22](labs/22_selective/) · [측정 방법](docs/verification.md#실습-22--검색-보류-기준)
 
+### 두 생성 모델의 반품 판정
+
+[실습 48](labs/48_policy_pairs/)에서는 Qwen2.5 Instruct 0.5B와 1.5B에 같은 반품 주문 11건을 v7과 v8로 따로 제시했다. 아래 명령은 저장된 실제 CPU 응답 44개와 개발 정답표를 나란히 표시한다. 모델을 내려받거나 API를 호출하지 않는다.
+
+```bash
+uv run --frozen python labs/48_policy_pairs/pairs_demo.py
+```
+
+[수집 기록과 한계](docs/verification.md#실습-48--두-생성-모델의-반품-판정) · [실행 조건](src/rule_replay/experiments/policy_capture.py)
+
 ### 실험 비용 미리 계산
 
 **모델 비교 → 모델 → 실험 비용 미리 계산**에서 같은 11건을 두 생성 모델로 처리하는 가상 실험을 계산한다. 입력·출력 단가는 100만 토큰당 달러로 최대 소수점 셋째 자리까지 입력한다. 토큰 상한은 호출마다 적용하며 최초 시도와 모든 재시도에 같은 상한을 가정한다. 견적은 기존 CPU 검색 측정치와 별도로 표시한다. 실제 모델 호출, 예산 예약, 결제는 발생하지 않는다.

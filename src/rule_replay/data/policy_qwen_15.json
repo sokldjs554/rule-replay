@@ -1,0 +1,206 @@
+{
+  "model": "1.5B",
+  "weights_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+  "plan_digest": "bd03c014236367af4dbf6de3ef4f4aedb0719d41bf90a693a53888b4f75fe4c0",
+  "release_evidence": false,
+  "responses": [
+    {
+      "case_id": "R10",
+      "version": "v7",
+      "prompt_digest": "b870bb21078cc5cde6f2cfdcdf55e38a9679d9da83122e80a229292e9de801c0",
+      "finish": "stop",
+      "text": "{\"decision\":\"거절\"}",
+      "input_tokens": 312,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "R10",
+      "version": "v8",
+      "prompt_digest": "cbfc07faf572920a9166359bb08bdb62fefe8acec265749555eae87143e60c7b",
+      "finish": "stop",
+      "text": "{\"decision\":\"거절\"}",
+      "input_tokens": 313,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "R15",
+      "version": "v7",
+      "prompt_digest": "406dadfb7ec82a21b1f1d83e2640981ff7f623b29c41927846bffefe31853569",
+      "finish": "stop",
+      "text": "{\"decision\":\"거절\"}",
+      "input_tokens": 312,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "R15",
+      "version": "v8",
+      "prompt_digest": "427a2e51c9c239d0c5e352b179f89ba69854d87c02fd3be7b242111c40357008",
+      "finish": "stop",
+      "text": "{\"decision\":\"거절\"}",
+      "input_tokens": 313,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "F72",
+      "version": "v7",
+      "prompt_digest": "a8600901e43a49e6be66818132b5c30873495695a8c7025587343f5dbb7cc0c6",
+      "finish": "stop",
+      "text": "{\"decision\":\"거절\"}",
+      "input_tokens": 323,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "F72",
+      "version": "v8",
+      "prompt_digest": "97cc316869e50bf5343751f30185e004a69441d245cf0064bcfe7ac16c9cd282",
+      "finish": "stop",
+      "text": "{\"decision\":\"거절\"}",
+      "input_tokens": 324,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "R05",
+      "version": "v7",
+      "prompt_digest": "f329f4fe657603805da64a2022fbfddec8163aa683f000e6a7c0f609face43cc",
+      "finish": "stop",
+      "text": "{\"decision\":\"검토\"}",
+      "input_tokens": 307,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "R05",
+      "version": "v8",
+      "prompt_digest": "7581b0c708da60348341d2ccdc7e610c2462f215ee3240aba46e149fba46568f",
+      "finish": "stop",
+      "text": "{\"decision\":\"거절\"}",
+      "input_tokens": 308,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "T01",
+      "version": "v7",
+      "prompt_digest": "eea50823f26d825fb831965d21b1870a1fe9fd168b0e8137c90143568918e636",
+      "finish": "stop",
+      "text": "{\"decision\":\"검토\"}",
+      "input_tokens": 312,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "T01",
+      "version": "v8",
+      "prompt_digest": "742a343eb40fefd0914e6883b8871a8092db28d3ddfa1300bd2e2af74be9c77d",
+      "finish": "stop",
+      "text": "{\"decision\":\"검토\"}",
+      "input_tokens": 313,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "R07",
+      "version": "v7",
+      "prompt_digest": "6a19a2989770ac288a4b9fd4925a3ca5becfd18d6fd188430a0933a499caa827",
+      "finish": "stop",
+      "text": "{\"decision\":\"승인\"}",
+      "input_tokens": 311,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "R07",
+      "version": "v8",
+      "prompt_digest": "c5f299875479430335b4dabc0d3e5a4a14b4a8e408f7b1c922ae87fb35495656",
+      "finish": "stop",
+      "text": "{\"decision\":\"검토\"}",
+      "input_tokens": 312,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "R08",
+      "version": "v7",
+      "prompt_digest": "f94684343b3018e42f5cda3f8f26487cdad9f5b3bed2e526e19194c2b40d648c",
+      "finish": "stop",
+      "text": "{\"decision\":\"거절\"}",
+      "input_tokens": 311,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "R08",
+      "version": "v8",
+      "prompt_digest": "e396f493b340593488f365017571bbbf6f8056d66bfe5a77ec958abb610657fa",
+      "finish": "stop",
+      "text": "{\"decision\":\"거절\"}",
+      "input_tokens": 312,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "R14",
+      "version": "v7",
+      "prompt_digest": "71c4b0f859161cce2fb857bd3da3ddca8a4804fe6291b2cf30bdfaa830ae672a",
+      "finish": "stop",
+      "text": "{\"decision\":\"거절\"}",
+      "input_tokens": 313,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "R14",
+      "version": "v8",
+      "prompt_digest": "fa220927e52dfac41a0f03d5fad14d7e43728ba0d3f375073716b8234e411263",
+      "finish": "stop",
+      "text": "{\"decision\":\"거절\"}",
+      "input_tokens": 314,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "F48",
+      "version": "v7",
+      "prompt_digest": "78e6e35a3f11cb6385dd2ea8623c8df2de196d5327ed2de128efef36c7912c73",
+      "finish": "stop",
+      "text": "{\"decision\":\"거절\"}",
+      "input_tokens": 313,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "F48",
+      "version": "v8",
+      "prompt_digest": "a066aecdea0c5a0051432133780690a9493f095b92d00370725b38a854c90444",
+      "finish": "stop",
+      "text": "{\"decision\":\"거절\"}",
+      "input_tokens": 314,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "F49",
+      "version": "v7",
+      "prompt_digest": "d0430333c2b17c5986b881ad09d24ca54988619d255deafbcd26d62560e484df",
+      "finish": "stop",
+      "text": "{\"decision\":\"거절\"}",
+      "input_tokens": 324,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "F49",
+      "version": "v8",
+      "prompt_digest": "7d7d69dd39843e9cd98d6a4ee6cf4c6e353d05bf8c6dd27256f87b0036444d50",
+      "finish": "stop",
+      "text": "{\"decision\":\"거절\"}",
+      "input_tokens": 325,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "R00",
+      "version": "v7",
+      "prompt_digest": "0fb3c29c0ecfe0c220c46461c0088b068f0b2fe350f20fa097318110338d066d",
+      "finish": "stop",
+      "text": "{\"decision\":\"거절\"}",
+      "input_tokens": 303,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "R00",
+      "version": "v8",
+      "prompt_digest": "d8cf87a269b1c28ece4c3ac9869bae625eb9636eface4f6d96a8e63cfb4d9c81",
+      "finish": "stop",
+      "text": "{\"decision\":\"거절\"}",
+      "input_tokens": 304,
+      "output_tokens": 6
+    }
+  ]
+}

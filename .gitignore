@@ -68,3 +68,6 @@ Rule-Replay-34-AB.zip
 trace-comparison-*.json
 trace-comparison-run-v1/
 trace-comparison-run-v2/
+
+# Local captures of the optional CPU experiment
+.cache/policy-pairs/
