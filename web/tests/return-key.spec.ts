@@ -30,9 +30,18 @@ test("반품 검토표는 보류와 미작성을 구분하고 같은 회차만 �
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("request", (req) => {
-    if (req.url().startsWith("http")) errors.push(req.url());
+    if (!req.isNavigationRequest() && req.url().startsWith("http"))
+      errors.push(req.url());
   });
-  await page.goto(pathToFileURL(file).href);
+  if (process.env.RR_MOCK_OFFLINE_ORIGIN) {
+    const url = "http://offline.test/return-key.html";
+    await page.route(url, (route) =>
+      route.fulfill({ path: file, contentType: "text/html" }),
+    );
+    await page.goto(url);
+  } else {
+    await page.goto(pathToFileURL(file).href);
+  }
   const button = (v: string, label: string) =>
     page.locator("#" + v).getByRole("button", { name: label });
   const download = async (id: string) => {
@@ -60,13 +69,11 @@ test("반품 검토표는 보류와 미작성을 구분하고 같은 회차만 �
   expect(state.answers[1]).toEqual({ key: "1" });
   await page.reload();
   const upload = (content: string) =>
-    page
-      .locator("#file")
-      .setInputFiles({
-        name: "file.json",
-        mimeType: "application/json",
-        buffer: Buffer.from(content),
-      });
+    page.locator("#file").setInputFiles({
+      name: "file.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(content),
+    });
   await upload(JSON.stringify({ ...state, seat: "b" }));
   await expect(page.locator("#msg")).toContainText("기존 기록은 유지");
   await upload(save.text);
