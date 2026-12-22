@@ -24,7 +24,7 @@ uv run --frozen python -m rule_replay.showcase --output build/showcase
 uv run --frozen python -m rule_replay.showcase --verify build/showcase/site
 ```
 
-[데스크톱](docs/showcase-desktop.png) · [모바일](docs/showcase-mobile.png) · [실습 46](labs/46_parity/) · [빌드 검증 범위](docs/verification.md#실습-46--공개-데모-빌드)
+[데스크톱](docs/showcase-desktop.png) · [모바일](docs/showcase-mobile.png) · [실습 46](labs/46_parity/) · [실습 47 · HTTP 응답 검증](labs/47_delivery/) · [빌드 검증 범위](docs/verification.md#실습-46--공개-데모-빌드)
 
 ## 기간 비교와 검증 대상 선정
 
