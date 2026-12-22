@@ -118,7 +118,7 @@ async function start() {
     repairs.hidden = !repair;
     panel.hidden = !models;
     intro.textContent = repair
-      ? "같은 모델에서 입력을 바꿨을 때 돌아온 승인과 새로 생긴 오류를 비교합니다."
+      ? "입력을 바꾸면 놓친 승인을 되찾고 기존의 올바른 판단도 지킬 수 있을까요?"
       : models
         ? "같은 주문에 두 정책을 적용하고 두 모델의 판단을 정답표와 비교합니다."
         : replayText;

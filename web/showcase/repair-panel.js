@@ -75,23 +75,38 @@ export function mountRepairs(root, data) {
       const expected = before["expected_" + key];
       const answer = (v) =>
         el("b", v === expected ? "pp-pass" : "pp-miss", v ?? "미응답");
-      return box(
+      const header = el("th", "", version);
+      header.scope = "row";
+      return el(
+        "tr",
         "rp-row",
-        bold(version),
-        bold(expected),
-        answer(before[key]),
-        answer(after[key]),
+        header,
+        el("td", "", bold(expected)),
+        el("td", "", answer(before[key])),
+        el("td", "", answer(after[key])),
       );
     };
+    const headings = ["정책", "기대 판단", "기존 입력", "변경 입력"].map(
+      (label) => {
+        const header = el("th", "", label);
+        header.scope = "col";
+        return header;
+      },
+    );
+    const table = el(
+      "table",
+      "rp-table",
+      el("thead", "", el("tr", "", ...headings)),
+      el("tbody", "", line("v7", "old"), line("v8", "new")),
+    );
+    table.setAttribute("aria-label", before.case_id + " 판본별 판단");
     detail.replaceChildren(
       box(
         "rp-question",
         bold(before.case_id),
         el("strong", "", order.question),
       ),
-      box("rp-row rp-labels", "정책", "기대 판단", "기존 입력", "변경 입력"),
-      line("v7", "old"),
-      line("v8", "new"),
+      table,
       box("rp-basis", bold(issues.join(" · ")), el("p", "", order.basis)),
     );
   }
@@ -167,6 +182,17 @@ export function mountRepairs(root, data) {
         bold("오승인 " + s.unsafe_after.length + "건"),
         bold("회귀 " + s.regressed.length + "건"),
       ),
+    );
+    b.setAttribute(
+      "aria-description",
+      [
+        badge.textContent,
+        "승인 회복 " + s.recovered.length + " / " + s.recoverable,
+        ...Array.from(
+          b.querySelector(".rp-counts").childNodes,
+          (n) => n.textContent,
+        ),
+      ].join(", "),
     );
     cards.append(b);
   }

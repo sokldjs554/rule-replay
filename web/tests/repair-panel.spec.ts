@@ -12,6 +12,21 @@ async function compare(page: Page) {
   ]);
   await expect(root.locator(".rp-rate b")).toHaveText(["7 / 7", "5 / 7"]);
   await expect(detail).toContainText("승인 회복 · v7 회귀");
+  await expect(detail.getByRole("columnheader")).toHaveText([
+    "정책",
+    "기대 판단",
+    "기존 입력",
+    "변경 입력",
+  ]);
+  const labels = await detail
+    .getByRole("columnheader")
+    .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().left));
+  const cells = await detail
+    .locator(".rp-row")
+    .first()
+    .locator("th,td")
+    .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().left));
+  expect(labels).toEqual(cells);
   await expect(root.locator(".rp-row").last()).toHaveText("v8승인검토승인");
   await button("오승인 2").click();
   await expect(root.locator(".rp-cases button")).toHaveText(["R15", "F72"]);
