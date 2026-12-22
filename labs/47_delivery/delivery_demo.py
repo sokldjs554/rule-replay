@@ -3,20 +3,17 @@
 import argparse
 import json
 import sys
-import time
 from contextlib import contextmanager
-from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from subprocess import SubprocessError
 from tempfile import TemporaryDirectory
 from threading import Thread
 
-from delivery import classify_round, summarize
-
-from rule_replay.showcase.build import build, revision
+from rule_replay.showcase.build import build
 from rule_replay.showcase.delivery import MAX_ROUNDS, MEDIA, Target, collect
 from rule_replay.showcase.inputs import FILES
+from rule_replay.showcase.verification import observations, report
 
 SCENARIOS = {
     "clean": ("ok", "ok"),
@@ -75,46 +72,20 @@ def simulate(site: Path, fault: str):
             thread.join()
 
 
+def simulated_probes(expected, site, scenario):
+    for fault in SCENARIOS[scenario]:
+        with simulate(site, fault) as target:
+            probe = collect(expected, target)
+        yield probe
+
+
 def run(args, root):
     remote = Target.public(args.url) if args.url is not None else None
     expected = build(root)
-    history = []
-    rounds = []
-    decision = None
-    faults = SCENARIOS[args.scenario] if remote is None else (None,) * MAX_ROUNDS
-    for fault in faults:
-        if remote is None:
-            with simulate(root / "site", fault) as target:
-                probe = collect(expected, target)
-        else:
-            if history:
-                time.sleep(2)
-            probe = collect(expected, remote)
-        history.append(probe)
-        row = asdict(probe)
-        rounds.append(row)
-        if args.check:
-            row["result"] = asdict(classify_round(probe))
-            decision = summarize(tuple(history))
-            if decision.state != "pending":
-                break
-        elif remote is not None:
-            break
-    if revision() != expected.commit:
-        raise ValueError("관측 중 Git 커밋이 변경됐습니다.")
-    print(
-        json.dumps(
-            {
-                "source": "https" if remote else "loopback",
-                "rounds": rounds,
-                "decision": asdict(decision) if decision else None,
-            },
-            indent=2,
-        )
-    )
-    if decision is None or decision.state == "verified":
-        return 0
-    return 1 if decision.state == "blocked" else 2
+    if remote is not None:
+        return report(expected, observations(expected, remote), source="https", check=args.check)
+    probes = simulated_probes(expected, root / "site", args.scenario)
+    return report(expected, probes, source="loopback", check=args.check)
 
 
 def main():
@@ -127,7 +98,7 @@ def main():
     try:
         with TemporaryDirectory() as tmp:
             return run(args, Path(tmp) / "reference")
-    except (OSError, ValueError, SubprocessError, NotImplementedError) as error:
+    except (OSError, ValueError, SubprocessError) as error:
         print(f"관측 또는 판정을 완료할 수 없습니다. {error}", file=sys.stderr)
         return 2
 

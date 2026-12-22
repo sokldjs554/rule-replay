@@ -21,7 +21,7 @@ jobs:
       - run: uv run --frozen python -m rule_replay.pr_check
   backend:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:17-alpine
@@ -82,6 +82,8 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           uv run --frozen python -m rule_replay.showcase --output build/showcase
           uv run --frozen python -m rule_replay.showcase --verify build/showcase/site
+      - name: Verify two rounds of served demo responses on loopback
+        run: uv run --frozen python -m rule_replay.showcase --verify-loopback
       - name: Test desktop and mobile interactions
         working-directory: web
         run: |
