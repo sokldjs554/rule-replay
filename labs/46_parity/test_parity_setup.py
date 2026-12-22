@@ -65,9 +65,11 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
         "release_evidence",
         "policy_pairs",
         "policy_repairs",
+        "policy_safeguards",
     }
     assert data["policy_pairs"]["release_evidence"] is False
     assert data["policy_repairs"]["release_evidence"] is False
+    assert data["policy_safeguards"]["release_evidence"] is False
     assert (
         data["commit"] == manifest.commit
         and data["read_only"] is True

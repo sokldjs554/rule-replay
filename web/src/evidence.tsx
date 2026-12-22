@@ -49,6 +49,7 @@ export function Experiment<T>({
     | "consent"
     | "policy-pairs"
     | "policy-repairs"
+    | "policy-safeguards"
     | "trace-comparison"
     | "trace-prompts"
     | "trace-guard"
