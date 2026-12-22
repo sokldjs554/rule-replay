@@ -1348,4 +1348,17 @@ npm test --prefix web -- tests/safeguard-panel.spec.ts tests/repair-panel.spec.t
 - 분리 검사와 검토를 마친 뒤 두 사람이 모델 출력 없이 판본별 정답을 독립 작성하고 불일치를 조정한다. 정답표를 고정한 후에만 0.5B의 동일한 정책별 출력에 실습 50의 `check_prediction`을 적용해 전후를 비교한다. 1.5B는 보류한다. 결과를 본 뒤 주문을 골라내지 않는다.
 - 주 지표는 v8의 주문별 정답 일치율 변화다. 두 판본 각각 개선, 회귀, 신규 승인, 잘못된 승인, 미해결과 누락을 구간별로 보고한다. 미해결·누락은 분모에 남기고 신규 승인이나 미해결·누락이 있으면 통과를 보류한다. 비율은 Wilson 95% 구간, 짝지은 정오 변화는 불일치 쌍의 정확 McNemar 검정으로 기술한다. 합성 표본 밖의 운영 성능을 추정하거나 배포 승인에 쓰지 않는다.
 
-현재는 입력 고정과 실습 준비까지 마쳤다. 후보의 중복 여부, 독립 정답과 새 모델 측정치는 아직 없다.
+### 첫 회차 실행 결과
+
+제출 커밋 `78294b5`의 [비교와 분리 함수](../src/rule_replay/holdout/return_split.py)를 그대로 사용했다. 공개 예시에서 직접 중복 3건, 검토 2건, 통과 1건을 구별했다. 고정한 비공개 회차는 기존 자료와 후보 사이 16,560쌍, 후보끼리 1,128쌍을 비교했다. 직접 중복과 Dice 85% 이상인 연결은 각각 0건이었다. 후보 48건 전부가 이 검사를 통과했고 역순 입력에서도 같은 결과가 나왔다. 독립 정답 검토와 모델 평가는 아직 진행하지 않았다.
+
+[집계 기록](../src/rule_replay/data/return-screening-v1.json)은 입력 계획과 전체 분리 결과의 지문을 담는다. 원본 보유자는 두 파일이 있는 경로를 지정해 집계와 지문을 다시 확인할 수 있다. 공개 CI는 공개 예시와 대체 입력으로 검증하며 비공개 원본을 재실행하지 않는다.
+
+```bash
+uv run --frozen pytest -q labs/51_return_split tests/test_return_screening.py
+uv run --frozen python labs/51_return_split/split_demo.py --check
+# 비공개 원본 보유자 전용
+uv run --frozen python -m rule_replay.holdout.return_screening "$ROUND_DIR"
+```
+
+비공개 명령의 종료 코드 0은 분리 검사 통과, 1은 중복 또는 검토 대상 존재, 2는 입력 또는 고정 결과 검증 실패를 뜻한다.
