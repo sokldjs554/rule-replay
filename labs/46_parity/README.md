@@ -6,18 +6,22 @@
 
 ## 시작하기
 
-저장소 루트에서 실행한다. 새 브랜치를 이미 만들었다면 `git switch practice/parity-46`으로 돌아온다.
+[제출한 두 함수](https://github.com/sokldjs554/rule-replay/commit/3f87a2e68019455407f9e4cc8038b89f220480af)를 [패키지](../../src/rule_replay/showcase/parity.py)에 그대로 옮겼다. 실습, 정적 데모 빌드와 독립 검증 명령이 같은 구현을 사용한다. Git 저장소 루트에서 실행한다.
 
 ```bash
-git switch main
-git pull --ff-only origin main
-git switch -c practice/parity-46
 uv sync --frozen
-uv run --frozen pytest -q labs/46_parity/test_parity_setup.py
-uv run --frozen python labs/46_parity/parity_demo.py --scenario combined
+uv run --frozen pytest -q labs/46_parity tests/test_showcase_verification.py
+uv run --frozen python labs/46_parity/parity_demo.py --scenario clean --check
 ```
 
-준비 검사 **32개**가 통과하면 된다. 데모는 임시 폴더에서 기준 빌드를 만들고 그 복사본에만 실습용 변경을 적용한다. `--check` 없이 실행하면 작성 전에도 입력을 볼 수 있다. 별도 DB, API 키, Node.js와 유료 서비스는 필요 없다.
+실제 후보를 만들 때는 새 경로를 지정한다. 아래 두 번째 명령은 현재 커밋에서 기준을 다시 만들고, 첫 번째 명령이 기록한 공개 후보 파일들을 읽어 대조한다. 후보에 딸린 목록은 기준으로 사용하지 않는다.
+
+```bash
+uv run --frozen python -m rule_replay.showcase --output build/demo-46
+uv run --frozen python -m rule_replay.showcase --verify build/demo-46/site
+```
+
+`--verify`는 일치하면 0, 불일치하면 1, 폴더 접근이나 기준 생성에 실패하면 2로 종료한다. 출력에는 차이가 난 파일명이 포함될 수 있다. 공개용 출력 폴더에만 사용한다.
 
 화면을 보려면 아래 명령을 실행하고 브라우저에서 [로컬 데모](http://127.0.0.1:3192/)를 연다. 종료는 Ctrl+C다.
 
@@ -25,7 +29,9 @@ uv run --frozen python labs/46_parity/parity_demo.py --scenario combined
 uv run --frozen python -m rule_replay.showcase --serve 3192
 ```
 
-수정할 파일은 [parity.py](parity.py)와 [test_parity_custom.py](test_parity_custom.py)다. 빌드에 쓰이는 패키지 소스, 데모 화면, 의존성 파일은 커밋 상태로 유지한다. 실습 폴더는 이 검사에서 제외된다.
+[실습 모듈](parity.py) · [직접 작성한 검사](test_parity_custom.py)
+
+빌드에 쓰이는 패키지 소스, 데모 화면, 의존성 파일은 커밋 상태로 유지한다. 실습 폴더는 이 검사에서 제외된다.
 
 ## 무엇을 대조하나
 
@@ -117,19 +123,19 @@ uv run --frozen python labs/46_parity/parity_demo.py --scenario combined --check
 
 일치하면 종료 코드 0, 차이를 발견하면 1이다. 따라서 두 번째 명령의 종료 코드 1은 예상한 결과다. 직접 만든 로컬 복사본은 `--site 경로 --check`로 확인할 수 있다. `--site`는 비교할 데모 폴더만 지정한다. 명령은 폴더를 수정하지 않으며 출력에 파일명이 포함된다.
 
-## 3. 직접 작성할 테스트
+## 3. 직접 작성한 테스트
 
 `from parity import compare_assets, check_build`로 함수를 불러온다. 새 기준 파일은 `FILES` 순서로 `asset`을 사용해 만들고 필요한 자료형은 `rule_replay.showcase.inputs`에서 불러온다.
 
 1. `test_duplicate_and_equal_length_change`에서 `app.js`의 내용을 바이트 수가 같은 다른 값으로 변경한다. `demo.css`는 원본과 다른 복사본을 함께 넣는다. 두 파일의 결과와 정렬 순서를 확인하고 관측 순서를 뒤집어도 같은지 검사한다.
 2. `test_mixed_commit_and_missing_flags`에서 파일은 일치하게 둔다. 페이지와 데이터는 서로 같은 옛 커밋이며 기준과 마지막 한 자리만 다르게 만든다. 두 설정은 모두 `None`이다. 전체 `Check` 값을 검사하고 두 커밋만 고친 뒤에도 설정 문제로 일치하지 않는지 확인한다.
 
-## 4. 제출 전 확인
+## 4. 통합 검증
 
 ```bash
-uv run --frozen ruff format labs/46_parity/parity.py labs/46_parity/test_parity_custom.py
+uv run --frozen ruff format --check labs/46_parity src/rule_replay/showcase
 uv run --frozen ruff check labs/46_parity
 uv run --frozen pytest -q labs/46_parity
 ```
 
-준비 32개, 계약 76개, 직접 작성한 검사 2개를 합쳐 **110개 통과**가 목표다. 구현 전에는 78개가 미구현으로 실패한다. 기본 CI에는 준비 검사와 데스크톱·모바일 검사를 등록했다.
+기본 CI에는 준비 검사 32개, 계약 검사 76개, 직접 작성한 검사 2개를 합친 **110개**가 포함된다. [통합 검사](../../tests/test_showcase_verification.py)는 불일치 시 공개 폴더 생성과 서버 시작을 차단하는지 확인한다. 데스크톱과 모바일에서는 로컬 서버가 제공하는 파일 5개를 다시 받아 대조한다.
