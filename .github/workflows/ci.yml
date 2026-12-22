@@ -77,6 +77,11 @@ jobs:
       - run: make install
       - run: npm run check --prefix web
       - run: npm run build --prefix web
+      - name: Verify read-only demo against the checked-out commit
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          uv run --frozen python -m rule_replay.showcase --output build/showcase
+          uv run --frozen python -m rule_replay.showcase --verify build/showcase/site
       - name: Test desktop and mobile interactions
         working-directory: web
         run: |
