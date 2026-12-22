@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="ko">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+  />
+  <title>Rule Replay · 반품 정책 독립 검토</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f3f6fa;
+      color: #192b44;
+      font:
+        16px/1.55 system-ui,
+        sans-serif;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    main {
+      margin: auto;
+      max-width: 940px;
+      padding: 18px;
+    }
+    header,
+    .bar,
+    nav,
+    .actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    header,
+    nav,
+    .bar {
+      justify-content: space-between;
+    }
+    header {
+      font-weight: 750;
+      letter-spacing: -0.02em;
+    }
+    header b,
+    small,
+    #count {
+      color: #305fac;
+    }
+    h1 {
+      font-size: 21px;
+      line-height: 1.45;
+      margin: 9px 0 15px;
+    }
+    section,
+    details,
+    .policy {
+      border: 1px solid #d8e0ec;
+      background: white;
+      border-radius: 14px;
+      padding: 18px;
+      margin: 12px 0;
+    }
+    progress {
+      width: 100%;
+      height: 9px;
+      accent-color: #205bbb;
+    }
+    p {
+      margin: 6px 0;
+    }
+    small,
+    .hint,
+    summary,
+    footer {
+      font-size: 14px;
+      color: #435775;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .times,
+    .pair,
+    .options {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .times div {
+      background: #f2f6fb;
+      border-radius: 9px;
+      padding: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+    .times small {
+      display: block;
+    }
+    .pair {
+      grid-template-columns: 1fr 1fr;
+      margin: 12px 0;
+    }
+    .policy {
+      margin: 0;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .policy strong {
+      color: #184ea3;
+    }
+    .options {
+      margin-top: auto;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+    button,
+    select {
+      font: inherit;
+      cursor: pointer;
+      background: white;
+      border: 1px solid #b8c6d9;
+      border-radius: 9px;
+      color: #233d60;
+      padding: 9px 12px;
+      min-height: 44px;
+      font-weight: 600;
+    }
+    select {
+      max-width: 100%;
+    }
+    button:hover {
+      background: #eef4ff;
+    }
+    button[aria-pressed="true"],
+    .primary {
+      background: #194fa7;
+      color: white;
+      border-color: #194fa7;
+    }
+    button[aria-pressed="true"]:last-child {
+      background: #915000;
+      border-color: #915000;
+    }
+    button:disabled {
+      color: #64738a;
+      background: #e6ebf3;
+      cursor: default;
+      border-color: #d2deee;
+    }
+    .options button {
+      padding: 6px 3px;
+    }
+    :focus-visible {
+      outline: 3px solid #e4a51f;
+      outline-offset: 2px;
+    }
+    #kind {
+      color: #126552;
+      background: #e3f5ef;
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 14px;
+      font-weight: bold;
+    }
+    .actions {
+      margin-top: 12px;
+    }
+    .actions button {
+      font-size: 14px;
+    }
+    #send {
+      margin-left: auto;
+    }
+    #msg {
+      min-height: 24px;
+      color: #744400;
+      font-weight: 600;
+    }
+    footer {
+      border-top: 1px solid #d5dfec;
+      margin-top: 17px;
+      padding-top: 11px;
+    }
+    @media (max-width: 680px) {
+      main {
+        padding: 12px;
+      }
+      .times,
+      .pair {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      .times div {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 6px 10px;
+      }
+      section,
+      details,
+      .policy {
+        padding: 12px;
+        margin: 8px 0;
+      }
+      .policy {
+        margin: 0;
+      }
+      h1 {
+        font-size: 18px;
+      }
+      nav button {
+        font-size: 14px;
+        padding: 7px 9px;
+      }
+      #send {
+        width: 100%;
+      }
+      .actions {
+        gap: 6px;
+      }
+      body {
+        font-size: 15px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <span>Rule Replay　<b>반품 정책 검토</b></span
+      ><span id="seat"></span>
+    </header>
+    <p class="hint">
+      다른 사람이나 AI와 상의하지 않고 두 판본을 각각 판단해 주세요. 실명은
+      입력하지 않습니다.
+    </p>
+    <details open id="guide">
+      <summary>판정 방법과 예시 · 눌러서 접기</summary>
+      <p>
+        같은 신청을 두 정책으로 각각 심사합니다. 신청 당시의 최신 판본 하나만
+        고르는 문제가 아닙니다. 주문 기록과 표시된 상품 유형을 기준으로 기한과
+        적용 여부만 판단하세요.
+      </p>
+      <p>
+        <b>일반 상품</b>　구매일은 0일입니다. 한국 날짜가 바뀔 때마다 하루가
+        늘어납니다. 예를 들어 3일 23시 구매 후 4일 01시 신청은 1일입니다.
+        수령일은 쓰지 않습니다.
+      </p>
+      <p>
+        <b>신선식품 품질 문제</b>　수령부터 신청까지 실제 시간을 초 단위로
+        비교합니다. 정확히 48시간은 기한 안이고, 1초라도 넘으면 기한 밖입니다.
+      </p>
+      <p>
+        <b>승인</b>은 적용이 확실하고 기한 이내, <b>거절</b>은 적용이 확실하고
+        기한 초과입니다. <b>검토</b>는 정책이 주문에 적용되는지 명시되지 않아
+        담당자 확인이 필요한 정식 판정입니다. <b>보류</b>는 자료가 모호해 본인이
+        판단하지 못할 때만 선택하세요. 나중에 별도 조정합니다.
+      </p>
+    </details>
+    <div class="bar">
+      <label
+        >주문
+        <select id="jump" aria-label="주문 이동"></select></label
+      ><b id="count" aria-live="polite"></b>
+    </div>
+    <progress id="bar" aria-label="선택한 판정 수"></progress>
+    <section id="card">
+      <div class="bar">
+        <span id="kind"></span><small>한국 시간 · KST</small>
+      </div>
+      <h1 id="question"></h1>
+      <div class="times">
+        <div><small>구매</small><span id="purchase"></span></div>
+        <div><small>수령</small><span id="receipt"></span></div>
+        <div><small>신청</small><span id="requested"></span></div>
+      </div>
+    </section>
+    <div class="pair">
+      <div class="policy">
+        <strong>v7　기존 정책</strong
+        ><small>2026-01-01 시행 · 기존 주문에도 적용</small>
+        <div>
+          일반 상품은 구매 후 7일 이내<br />신선식품 품질 문제는 수령 후 48시간
+          이내
+        </div>
+        <p class="hint">모든 주문에 이 판본을 적용해 판단하세요.</p>
+        <div id="v7" role="group" aria-label="v7 판정" class="options"></div>
+      </div>
+      <div class="policy">
+        <strong>v8　변경 정책</strong
+        ><small>2026-12-01 시행 · 이전 구매에 대한 규정 없음</small>
+        <div>
+          일반 상품은 구매 후 14일 이내<br />신선식품 품질 문제는 수령 후 48시간
+          이내
+        </div>
+        <p class="hint">
+          시행일 전 구매는 적용이 불명확해 ‘검토’합니다. 시행일 당일 구매부터
+          기한을 비교하세요.
+        </p>
+        <div id="v8" role="group" aria-label="v8 판정" class="options"></div>
+      </div>
+    </div>
+    <p class="hint">
+      검토 = 정책 적용 확인 필요　·　보류 = 내가 판단하기 어려움
+    </p>
+    <nav>
+      <button id="prev">← 이전</button><button id="missing">미작성 찾기</button
+      ><button class="primary" id="next">다음 →</button>
+    </nav>
+    <footer>
+      닫기 전에는 ‘중간 저장’으로 파일을 받으세요. 이어서 작성하려면 같은
+      화면에서 해당 파일을 불러오세요. 모든 판정을 고른 뒤
+      <b id="filename"></b>만 전달하세요. 자동 전송되지 않습니다.
+    </footer>
+    <div class="actions">
+      <button id="save">중간 저장</button><button id="load">불러오기</button
+      ><input id="file" type="file" accept=".json" hidden /><button
+        id="send"
+        class="primary"
+        disabled
+      >
+        제출용 JSON 저장
+      </button>
+    </div>
+    <p role="status" id="msg"></p>
+  </main>
+  <script type="application/json" id="packet">
+    __PACKET__
+  </script>
+  <script>
+    "use strict";
+    const el = (id) => document.getElementById(id);
+    const { orders, form, seat, protocol } = JSON.parse(
+      el("packet").textContent,
+    );
+    const versions = ["v7", "v8"],
+      choices = ["승인", "거절", "검토", null];
+    let answers = orders.map((o) => ({ key: o.key })),
+      index = 0,
+      dirty = false;
+    const filename = "return-key-" + seat + ".json";
+    el("filename").textContent = filename;
+    el("seat").textContent = "검토자 " + seat.toUpperCase();
+    el("bar").max = orders.length * 2;
+    const done = (a) => versions.every((v) => choices.includes(a[v]));
+    const note = (t) => (el("msg").textContent = t);
+    function refresh() {
+      const count = answers.reduce(
+        (n, a) => n + versions.filter((v) => choices.includes(a[v])).length,
+        0,
+      );
+      el("count").textContent = count + " / " + el("bar").max + " 선택";
+      el("bar").value = count;
+      el("send").disabled = count < el("bar").max;
+      el("missing").disabled = !el("send").disabled;
+      el("jump").replaceChildren(
+        ...answers.map(
+          (a, i) =>
+            new Option(
+              i + 1 + " / " + orders.length + (done(a) ? " ✓" : ""),
+              i,
+            ),
+        ),
+      );
+      el("jump").value = String(index);
+      for (const v of versions)
+        [...el(v).children].forEach((b, k) =>
+          b.setAttribute(
+            "aria-pressed",
+            String(answers[index][v] === choices[k]),
+          ),
+        );
+    }
+    function show(i) {
+      index = i;
+      const order = orders[i];
+      el("kind").textContent =
+        order.product === "fresh" ? "신선식품 품질 문제" : "일반 상품";
+      el("question").textContent = order.question;
+      ["purchase", "receipt", "requested"].forEach(
+        (k, j) => (el(k).textContent = order.times[j]),
+      );
+      el("prev").disabled = i === 0;
+      el("next").disabled = i === orders.length - 1;
+      note("");
+      refresh();
+      if (matchMedia("(max-width:680px)").matches)
+        el("jump").scrollIntoView({ block: "start" });
+    }
+    for (const v of versions)
+      for (const value of choices) {
+        const b = document.createElement("button");
+        b.textContent = value ?? "보류";
+        b.onclick = () => {
+          answers[index][v] = value;
+          dirty = true;
+          note("");
+          refresh();
+        };
+        el(v).append(b);
+      }
+    el("jump").onchange = (e) => show(Number(e.target.value));
+    el("prev").onclick = () => show(index - 1);
+    el("next").onclick = () => show(index + 1);
+    el("missing").onclick = () => show(answers.findIndex((a) => !done(a)));
+    function save(final) {
+      if (final && !answers.every(done)) return;
+      const data = {
+        protocol,
+        form,
+        seat,
+        kind: final ? "final" : "progress",
+        answers,
+      };
+      const a = document.createElement("a");
+      a.download = final ? filename : "progress-return-key-" + seat + ".json";
+      a.href = URL.createObjectURL(
+        new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
+      );
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+      note("다운로드 폴더에서 " + a.download + " 파일을 확인하세요.");
+      dirty = false;
+    }
+    el("save").onclick = () => save(false);
+    el("send").onclick = () => save(true);
+    el("load").onclick = () => el("file").click();
+    el("file").onchange = async (e) => {
+      const file = e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      try {
+        if (file.size > 1048576) throw Error();
+        const d = JSON.parse(await file.text());
+        if (
+          d.protocol !== protocol ||
+          d.form !== form ||
+          d.seat !== seat ||
+          !["progress", "final"].includes(d.kind) ||
+          !Array.isArray(d.answers) ||
+          d.answers.length !== orders.length
+        )
+          throw Error();
+        const byKey = new Map(d.answers.map((a) => [a.key, a]));
+        const next = orders.map((o) => {
+          const a = byKey.get(o.key);
+          if (
+            !a ||
+            Object.keys(a).some((k) => !["key", ...versions].includes(k)) ||
+            versions.some((v) => v in a && !choices.includes(a[v])) ||
+            (d.kind === "final" && !done(a))
+          )
+            throw Error();
+          return a;
+        });
+        if (dirty && !confirm("현재 변경 사항을 불러온 기록으로 바꿀까요?"))
+          return;
+        answers = next;
+        dirty = false;
+        show(
+          Math.max(
+            0,
+            answers.findIndex((a) => !done(a)),
+          ),
+        );
+        note("불러왔습니다.");
+      } catch {
+        note(
+          "같은 검토자와 회차의 올바른 파일을 선택하세요. 기존 기록은 유지됩니다.",
+        );
+      }
+    };
+    window.onbeforeunload = (e) => {
+      if (dirty) {
+        e.preventDefault();
+        e.returnValue = true;
+      }
+    };
+    show(0);
+    window.scrollTo(0, 0);
+  </script>
+</html>
