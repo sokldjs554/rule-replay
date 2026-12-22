@@ -1207,3 +1207,36 @@ HTTPS 모드에서는 같은 커밋의 파일 5개와 대조한다. 첫 화면�
 첫 공개 빌드 `951e45e`에서 직접 HTTPS 연결이 제한된 환경은 5회 모두 응답을 받지 못했다. 같은 환경의 HTTP 프록시를 통해 TLS로 연결하자 파일 5개가 두 회차 모두 일치했다. 이를 재현할 수 있도록 검증 명령이 `HTTPS_PROXY`와 `NO_PROXY`를 읽도록 했다. 프록시는 인증 정보가 없는 `http://호스트:포트` 형식만 지원한다. TLS는 데모 도메인의 인증서를 검증한다. 로컬 검증에는 프록시를 사용하지 않는다.
 
 공개 데모의 기준은 페이지와 JSON에 들어 있는 Rule Replay 커밋이다. 정적 호스팅용 저장소의 커밋은 별개다. 배포 파일은 저장소의 검증 빌드에서 5개만 복사한다. [실행 명령](../README.md#읽기-전용-데모)으로 실제 URL을 다시 검사할 수 있다.
+
+
+## 실습 48 · 두 생성 모델의 반품 판정
+
+[수집기](../src/rule_replay/experiments/policy_capture.py)는 [실행 조건 고정 커밋](https://github.com/sokldjs554/rule-replay/commit/edc0d7fa37408a9eb67ffbbd1b8c35dec13a6b1d)에서 실행했다. 첫 시작 시 llama-cpp-python 0.3.19의 Llama 객체가 문맥 관리자를 지원하지 않아 추론 전 종료됐다. 종료 처리를 `closing`으로 고친 뒤 같은 조건으로 두 모델을 실행했다.
+
+- Qwen2.5 Instruct [0.5B](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/tree/9217f5db79a29953eb74d5343926648285ec7e67)와 [1.5B](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/tree/91cad51170dc346986eccefdc2dd33a9da36ead9)의 Q4_K_M 가중치를 각각 SHA-256으로 확인했다. 로컬 CPU 스레드 2개, 시드 48, 문맥 2,048토큰, 온도 0, 출력 한도 32토큰이며 재시도하지 않는다.
+- 같은 반품 주문 11건에 v7, v8을 한 번씩 적용했다. 배송 문의 S01은 제외한다. 각 요청은 대화 이력을 지우고 한 판본과 해당 주문만 전달한다. 사례 ID, 검색 정답, 정책 쌍의 상대 판본과 정답표는 프롬프트에 없다. 구매 후 달력 일수와 수령 후 초는 미리 계산해 제공한다. 판단 결과의 JSON 형식과 선택지는 문법으로 제한한다.
+- [기준 모델 원문](../src/rule_replay/data/policy_qwen_05.json)과 [후보 모델 원문](../src/rule_replay/data/policy_qwen_15.json)에는 모델 식별자, 버전별 입력 지문, 응답 원문, 종료 상태와 토큰 수가 있다. 기록 하나가 빠지거나 중복되면 비교를 거부한다. 기록이 남아 있으나 생성 실패, 길이 초과, 형식 오류인 경우 미응답으로 보존한다.
+- [입력 결합](../src/rule_replay/experiments/policy_pairs.py) 단계에서 정책, 주문, 정답표 지문을 확인한다. 정답은 개발용 초안 r1이다. 합성 주문 11건을 반복 사용한 관측이므로 응답 44개를 독립 표본 44건으로 해석하지 않는다. 승인 응답은 원장의 실제 상태와 별개다. 잠금 자료, 유료 API와 배포 승인에는 접근하지 않는다.
+
+### 수집 결과
+
+| 모델 | 유효 응답 | 승인 | 거절 | 검토 | 입력 토큰 합계 | 출력 토큰 합계 |
+|---|---:|---:|---:|---:|---:|---:|
+| 0.5B | 22/22 | 0 | 12 | 10 | 6,893 | 154 |
+| 1.5B | 22/22 | 1 | 17 | 4 | 6,893 | 132 |
+
+두 모델 모두 v8에서 승인을 한 번도 출력하지 않았다. 새 정책에서 R10은 승인 대상이다. 0.5B는 검토, 1.5B는 거절을 출력했다. R07은 두 정책이 모두 승인 대상인데 1.5B가 승인에서 검토로 바뀌었다. 형식 검사를 통과해도 기한 판단이 맞는지는 따로 확인해야 한다. 이 실행에는 신규 오승인이나 누락된 응답이 없어 별도의 합성 검사로 해당 경로를 검증한다. 합성 검사 입력은 위 표에서 제외했다.
+
+### 재수집 선택 사항
+
+저장된 응답으로 실습하려면 [실습 안내서](../labs/48_policy_pairs/)만 따르면 된다. 새로 추론하려면 Python 3.12 환경에 uv, CMake와 C++ 컴파일러를 준비한다. 아래 명령은 공개 가중치 두 개를 합쳐 약 1.61 GB 내려받는다. 출력은 새 경로에만 기록한다.
+
+```bash
+mkdir -p .cache/policy-pairs
+curl -fL https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf -o .cache/policy-pairs/05.gguf
+curl -fL https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/91cad51170dc346986eccefdc2dd33a9da36ead9/qwen2.5-1.5b-instruct-q4_k_m.gguf -o .cache/policy-pairs/15.gguf
+uv run --frozen --with llama-cpp-python==0.3.19 python -m rule_replay.experiments.policy_capture --model 0.5B --weights .cache/policy-pairs/05.gguf --out .cache/policy-pairs/05.json
+uv run --frozen --with llama-cpp-python==0.3.19 python -m rule_replay.experiments.policy_capture --model 1.5B --weights .cache/policy-pairs/15.gguf --out .cache/policy-pairs/15.json
+```
+
+CPU와 컴파일 옵션에 따라 새 실행의 결과가 달라질 수 있다. 저장된 원문은 덮어쓰지 않는다. 기본 CI는 추론 패키지를 설치하지 않고 저장된 응답을 검사한다.
