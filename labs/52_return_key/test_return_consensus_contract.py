@@ -4,8 +4,8 @@ from dataclasses import replace
 from fractions import Fraction
 
 import pytest
-from key_demo import ROWS, RULINGS
 from return_consensus import audit_votes, finalize_key
+from return_key_demo import ROWS, RULINGS
 
 from rule_replay.holdout.return_key import Agreement, Answer, Audit, Issue, Ruling, Vote
 

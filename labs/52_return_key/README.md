@@ -2,7 +2,7 @@
 
 정책 버전이 바뀌면 한 주문의 올바른 판정도 달라질 수 있다. 두 검토자의 **같은 주문, 같은 판본**에 대한 판단을 비교하고, 합의한 판정을 유지하면서 조정이 필요한 항목만 확정한다. 두 사람이 모두 같은 답을 골라도 그 자체로 정답임이 증명되지는 않는다. 조정 전 일치도와 최종 정답표를 구분한다.
 
-[작성할 함수](return_consensus.py) · [작성할 검사](test_return_consensus_custom.py) · [공개 검사](test_return_consensus_contract.py) · [자료형](../../src/rule_replay/holdout/return_key.py)
+[제출한 함수](../../src/rule_replay/holdout/return_consensus.py) · [직접 작성한 검사](test_return_consensus_custom.py) · [공개 검사](test_return_consensus_contract.py) · [자료형](../../src/rule_replay/holdout/return_key.py)
 
 ## 시작하기
 
@@ -11,10 +11,10 @@
 ```bash
 uv sync --frozen
 uv run --frozen pytest -q labs/52_return_key/test_return_key_setup.py
-uv run --frozen python labs/52_return_key/key_demo.py
+uv run --frozen python labs/52_return_key/return_key_demo.py
 ```
 
-준비 검사 25개가 통과하면 된다. 공개 예시는 가상 주문 3건이다. 실습 파일에서 필요한 자료형은 `rule_replay.holdout.return_key`에서 추가로 가져온다.
+준비 검사 25개가 통과하면 된다. 공개 예시는 가상 주문 3건이다. 실습 모듈은 실제 패키지의 구현을 가져와 같은 함수로 검증한다.
 
 ## 1. audit_votes(rows) → Audit
 
@@ -51,7 +51,7 @@ rows는 1번과 같은 규칙으로 검사한다. `audit_votes`를 재사용한�
 
 ### 실행 예시
 
-`key_demo.py`의 ROWS와 RULINGS를 사용한다. 가상 주문이므로 실제 검토 결과와 무관하다.
+`return_key_demo.py`의 ROWS와 RULINGS를 사용한다. 가상 주문이므로 실제 검토 결과와 무관하다.
 
 | 주문 | v7 A / B | v8 A / B | 조정 |
 |---|---|---|---|
@@ -83,7 +83,7 @@ uv run --frozen pytest -q labs/52_return_key/test_return_consensus_contract.py -
 uv run --frozen ruff format labs/52_return_key/return_consensus.py labs/52_return_key/test_return_consensus_custom.py
 uv run --frozen ruff check labs/52_return_key
 uv run --frozen pytest -q labs/52_return_key
-uv run --frozen python labs/52_return_key/key_demo.py --check
+uv run --frozen python labs/52_return_key/return_key_demo.py --check
 ```
 
-총 119개는 준비 25개, 공개 계약 검사 92개, 직접 작성할 검사 2개다. 잘못된 입력 검사는 두 함수를 함께 확인한다. 최초 전체 실행에서는 미작성으로 94개가 실패한다. 제출 전 기본 Python CI에는 준비 25개만 등록한다. 실제 검토자 응답은 [비공개 절차](../../docs/verification.md#실습-52--반품-판정의-독립-검토)에 따라 별도로 처리한다.
+총 119개는 준비 25개, 공개 계약 검사 92개, 직접 작성할 검사 2개다. 잘못된 입력 검사는 두 함수를 함께 확인한다. 기본 Python CI에서 실습 119개와 [통합 검사 19개](../../tests/test_return_resolution.py)를 실행한다. 실제 검토자 응답은 [비공개 절차](../../docs/verification.md#실습-52--반품-판정의-독립-검토)에 따라 별도로 처리한다.
