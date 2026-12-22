@@ -33,6 +33,7 @@ from rule_replay.experiments import (
     repair_report,
     repeats,
     rollout,
+    safeguard_report,
     sizing_report,
     trace_results,
     transition,
@@ -293,6 +294,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return repair_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "입력 변경 실험 기록을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/policy-safeguards")
+    def policy_safeguards() -> safeguard_report.Report:
+        """Replay public decisions only. No order changes or release permissions."""
+        try:
+            return safeguard_report.report()
+        except (ValueError, OSError) as error:
+            raise HTTPException(503, "정책 대조 기록을 검증할 수 없습니다.") from error
 
     @api.get("/v1/experiments/returns")
     def benchmark() -> Report:

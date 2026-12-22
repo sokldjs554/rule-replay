@@ -47,6 +47,7 @@ class Audit:
 class Batch:
     rows: tuple[Replay, ...]
     checks: dict[tuple[str, str], Check]
+    facts: dict[tuple[str, str], WindowFacts]
 
 
 @dataclass(frozen=True)
@@ -97,7 +98,8 @@ def replay(
 ) -> dict[str, Batch]:
     """Freeze all checks before opening the answer key. The callback gets only two values."""
     decisions = {}
-    for model, observations in prepare().items():
+    prepared = prepare()
+    for model, observations in prepared.items():
         for row in observations:
             result = check(row.facts, row.prediction)
             if (
@@ -121,5 +123,6 @@ def replay(
             checks[focused.case_id, "v8"] = new[1]
             guarded = replace(focused, old=old[1].outcome, new=new[1].outcome)
             rows.append(Replay(trial.before, focused, guarded))
-        results[model] = Batch(tuple(rows), checks)
+        evidence = {(row.case_id, row.version): row.facts for row in prepared[model]}
+        results[model] = Batch(tuple(rows), checks, evidence)
     return results
