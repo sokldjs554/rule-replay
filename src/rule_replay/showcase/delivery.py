@@ -8,6 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Literal
 from urllib.parse import urlsplit
+from urllib.request import getproxies_environment, proxy_bypass_environment
 
 from rule_replay.showcase.inputs import MAX_BYTES, Check, Manifest, asset, observe
 from rule_replay.showcase.parity import check_build
@@ -74,7 +75,32 @@ class Target:
     def connect(self) -> http.client.HTTPConnection:
         if self.loopback_port is not None:
             return http.client.HTTPConnection("127.0.0.1", self.loopback_port, timeout=4)
-        return http.client.HTTPSConnection(self.host, timeout=4)
+        proxies = getproxies_environment()
+        proxy = proxies.get("https")
+        if not proxy or proxy_bypass_environment(self.host, proxies):
+            return http.client.HTTPSConnection(self.host, timeout=4)
+
+        # Tunnel the TLS session to the demo host. Never forward credentials to a proxy.
+        try:
+            endpoint = urlsplit(proxy)
+            if (
+                endpoint.scheme != "http"
+                or not endpoint.hostname
+                or endpoint.username is not None
+                or endpoint.path not in ("", "/")
+                or endpoint.query
+                or endpoint.fragment
+                or endpoint.port == 0
+            ):
+                raise ValueError
+            port = endpoint.port or 80
+        except ValueError:
+            raise ValueError(
+                "HTTPS_PROXY에는 인증 정보가 없는 HTTP 프록시 주소를 지정하세요."
+            ) from None
+        connection = http.client.HTTPSConnection(endpoint.hostname, port, timeout=4)
+        connection.set_tunnel(self.host, 443)
+        return connection
 
 
 def _read(target: Target, name: str) -> tuple[Reply, bytes | None]:
