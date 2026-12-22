@@ -1335,3 +1335,5 @@ uv run --frozen pytest -q labs/50_safeguard tests/test_safeguard_report.py
 uv run --frozen python labs/50_safeguard/safeguard_demo.py --check
 npm test --prefix web -- tests/safeguard-panel.spec.ts tests/repair-panel.spec.ts tests/policy-pairs.spec.ts tests/showcase.spec.ts
 ```
+
+앱 통합 직후 Vite가 압축 전 초기 JavaScript 묶음 500.04 kB에 크기 경고를 냈다. 모델 비교 화면에서 정책 패널을 필요할 때 불러오도록 바꿨다. 같은 환경에서 다시 빌드한 초기 묶음은 488.23 kB, 분리한 패널은 13.26 kB였다. 관련 브라우저 검사 28개가 통과했다. 이 수치는 파일 크기이며 로딩 시간은 측정하지 않았다. 공개 정적 데모는 기존처럼 파일 5개로 제공한다.

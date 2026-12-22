@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   Check,
   X,
@@ -21,8 +21,9 @@ import { QuotePreview } from "./quote";
 import { ExperimentRuns } from "./experiment-runs";
 import { TraceResults } from "./trace-results";
 import { GuardPanel } from "./guard-panel";
-import { PolicyPanel } from "./policy-panel";
 import "./experiments.css";
+
+const PolicyPanel = lazy(() => import("./policy-panel"));
 
 const titles = {
   A: "이전 정책",
@@ -75,7 +76,11 @@ export function Experiments() {
     );
   return report ? (
     <>
-      <PolicyPanel />
+      <Suspense
+        fallback={<p role="status">정책 비교 화면을 불러오고 있습니다…</p>}
+      >
+        <PolicyPanel />
+      </Suspense>
       <TraceResults />
       <GuardPanel />
       <ExperimentTable report={report} />

@@ -40,7 +40,7 @@ function Results({ data, view }: { data: unknown; view: View }) {
   return <section className={view.cls} aria-label={view.label} ref={root} />;
 }
 
-export function PolicyPanel() {
+export default function PolicyPanel() {
   const [view, setView] = useState<View>(views[0]);
   return (
     <>
