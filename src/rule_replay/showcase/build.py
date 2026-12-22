@@ -3,6 +3,7 @@
 import json
 import subprocess
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Literal
 
 from sqlalchemy import Connection
@@ -11,7 +12,8 @@ from rule_replay import db, store
 from rule_replay.compare import replay
 from rule_replay.models import Contract, Outcome
 from rule_replay.release import service
-from rule_replay.showcase.inputs import FILES, Manifest, asset
+from rule_replay.showcase.inputs import FILES, Check, Manifest, asset, observe
+from rule_replay.showcase.parity import check_build
 
 ROOT = Path(__file__).resolve().parents[3]
 SCENARIOS = (
@@ -122,10 +124,8 @@ def evidence(commit: str) -> bytes:
     return (json.dumps(doc, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode()
 
 
-def build(output: Path) -> Manifest:
-    """Write a new directory only. The comparison inventory stays outside the site."""
-    if output.exists():
-        raise FileExistsError(f"새 출력 경로를 선택하세요. {output}")
+def _render() -> tuple[Manifest, dict[str, bytes]]:
+    """Use the current checkout as the reference, never the candidate's own manifest."""
     commit = revision()
     data = {"evidence.json": evidence(commit)}
     for name in FILES:
@@ -139,12 +139,38 @@ def build(output: Path) -> Manifest:
         raise ValueError("Checkout or demo template changed")
     data["index.html"] = data["index.html"].replace(b"__COMMIT__", commit.encode("ascii"))
     manifest = Manifest(commit=commit, files=tuple(asset(k, data[k]) for k in FILES))
+    return manifest, data
+
+
+def _check(reference: Manifest, site: Path) -> Check:
+    result = check_build(reference, observe(site))
+    if revision() != reference.commit:
+        raise ValueError("검증 중 Git 커밋이 변경됐습니다.")
+    return result
+
+
+def verify_site(site: Path) -> tuple[Manifest, Check]:
+    """Rebuild the trusted reference without modifying the candidate."""
+    reference, _ = _render()
+    return reference, _check(reference, site)
+
+
+def build(output: Path) -> Manifest:
+    """Expose only a verified directory. Keep the inventory outside the served tree."""
+    if output.exists():
+        raise FileExistsError(f"새 출력 경로를 선택하세요. {output}")
+    manifest, data = _render()
     output.mkdir(parents=True)
-    site = output / "site"
-    site.mkdir()
-    for name in FILES:
-        (site / name).write_bytes(data[name])
-    (output / "manifest.json").write_text(
-        manifest.model_dump_json(indent=2) + "\n", encoding="utf8"
-    )
+    with TemporaryDirectory(dir=output) as tmp:
+        site = Path(tmp) / "site"
+        site.mkdir()
+        for name in FILES:
+            (site / name).write_bytes(data[name])
+        result = _check(manifest, site)
+        if not result.matches:
+            raise ValueError("데모 빌드 불일치 · " + ", ".join(result.reasons))
+        (output / "manifest.json").write_bytes(
+            (manifest.model_dump_json(indent=2) + "\n").encode("utf8")
+        )
+        site.rename(output / "site")
     return manifest

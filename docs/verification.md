@@ -1160,6 +1160,27 @@ uv run --frozen pytest -q labs/46_parity/test_parity_setup.py
 
 출력은 새 디렉터리에만 생성한다. `site/`에 HTML, CSS, JavaScript, 합성 데이터 JSON과 아이콘을 저장한다. 파일명, 길이, SHA-256과 전체 Git 커밋을 담은 `manifest.json`은 공개 폴더 밖에 둔다. [준비 검사](../labs/46_parity/test_parity_setup.py)는 같은 커밋의 두 빌드가 바이트 단위로 일치하는지 확인한다. 저장소 외부의 검토표와 잠금 평가 자료는 읽지 않는다. 실행 환경에 설정된 DB와 비밀값도 내보내지 않는다.
 
-[브라우저 검사](../web/tests/showcase.spec.ts)는 데스크톱과 모바일에서 6개 조건을 전환하고 HTTP 요청이 로컬 정적 서버의 GET에만 한정되는지 확인한다. HTML과 데이터 커밋이 다르거나 읽기 전용·배포 근거 설정이 잘못되면 결과를 숨긴다. 공개 후보 폴더와 기준의 대조는 [실습 46](../labs/46_parity/)에서 구현한다. 원격 서비스에 실제로 배포된 버전과의 일치는 아직 검증하지 않았다.
+[브라우저 검사](../web/tests/showcase.spec.ts)는 데스크톱과 모바일에서 6개 조건을 전환하고 HTTP 요청이 로컬 정적 서버의 GET에만 한정되는지 확인한다. HTML과 데이터 커밋이 다르거나 읽기 전용·배포 근거 설정이 잘못되면 결과를 숨긴다. 공개 후보 폴더와 기준은 [실습 46](../labs/46_parity/)의 두 함수로 대조한다. 원격 서비스에 실제로 배포된 버전과의 일치는 아직 검증하지 않았다.
 
 [데스크톱](showcase-desktop.png) · [모바일](showcase-mobile.png) · [화면 캡처에 사용한 커밋](https://github.com/sokldjs554/rule-replay/commit/62de71cfa2a4e0bb669d01836f11892ba6894ea7)
+
+### 실습 46 통합 검증
+
+[제출 코드](https://github.com/sokldjs554/rule-replay/commit/3f87a2e68019455407f9e4cc8038b89f220480af)를 [패키지](../src/rule_replay/showcase/parity.py)에서 그대로 사용한다. 출력 폴더의 임시 경로에 파일을 쓴 뒤 다시 읽어 판정하고, 일치할 때만 `site/`로 옮긴다. 불일치 시 로컬 서버도 시작하지 않는다. `--verify`는 현재 Git 커밋에서 독립적으로 기준을 다시 생성한다. 비교 중에 커밋이 바뀌면 오류로 중단한다.
+
+| 실험용 후보 | 종료 코드 | 검출 결과 |
+| --- | ---: | --- |
+| 동일한 복사본 | 0 | 일치 |
+| 같은 크기의 CSS 내용 변경 | 1 | demo.css 변경 |
+| 추가 파일 | 1 | debug.txt 추가 |
+| 아이콘 누락 | 1 | mark.svg 누락 |
+| 데이터 커밋 교체 | 1 | evidence.json 변경 및 데이터 커밋 불일치 |
+| 읽기 전용 설정 해제 | 1 | evidence.json 변경 및 설정 오류 |
+| 복합 오류 | 1 | 파일 3개 차이, 데이터 커밋 불일치, 설정 오류 |
+
+[추가 검사](../tests/test_showcase_verification.py)는 후보와 목록을 함께 바꾼 경우, 읽을 수 없는 파일, 이력 변경, 출력과 서버 시작 차단을 다룬다. [브라우저 검사](../web/tests/showcase.spec.ts)는 로컬 HTTP 루트와 index.html의 바이트를 비교하고 파일 5개를 임시 폴더에 받아 같은 명령으로 검사한다. 원격 호스트의 추가 파일 유무나 운영 배포 승인을 증명하는 검사는 아니다.
+
+```bash
+uv run --frozen pytest -q labs/46_parity tests/test_showcase_verification.py
+uv run --frozen python labs/46_parity/parity_demo.py --scenario clean --check
+```

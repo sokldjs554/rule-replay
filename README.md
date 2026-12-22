@@ -17,6 +17,13 @@ uv run --frozen python -m rule_replay.showcase --serve 3192
 
 [로컬 데모](http://127.0.0.1:3192/)에서 **정상 접수**와 **접수 누락**을 번갈아 선택한다. 두 실행 모두 반품 신청이 접수됐다고 답했지만 원장에 기록된 접수는 1건과 0건이다. 기존 대상 거절, 중복 접수, 원장 조회 불가, 무단 환불도 확인할 수 있다. 새 메모리 DB에서 합성 실행을 수집한 뒤 정적 파일 5개만 제공한다. 공개 배포 전의 로컬 빌드다.
 
+배포 후보를 만들려면 아직 없는 출력 경로를 지정한다. 빌드는 디스크에 쓴 파일을 검사한 뒤에만 `site/`를 완성한다. `--verify`는 현재 커밋에서 기준을 다시 만들어 파일 5개, 페이지와 데이터의 커밋, 읽기 전용 설정을 대조한다. 일치는 종료 코드 0, 불일치는 1, 검사 실행 오류는 2다.
+
+```bash
+uv run --frozen python -m rule_replay.showcase --output build/showcase
+uv run --frozen python -m rule_replay.showcase --verify build/showcase/site
+```
+
 [데스크톱](docs/showcase-desktop.png) · [모바일](docs/showcase-mobile.png) · [실습 46](labs/46_parity/) · [빌드 검증 범위](docs/verification.md#실습-46--공개-데모-빌드)
 
 ## 기간 비교와 검증 대상 선정

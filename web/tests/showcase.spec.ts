@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { execFileSync } from "node:child_process";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 
 const origin = "http://127.0.0.1:3192";
 test("showcase replays the visible policy, ledger and gate without a backend", async ({
@@ -90,4 +92,50 @@ test("showcase refuses mixed versions and invalid safety flags", async ({
     await expect(page.locator("#decision")).toBeHidden();
     await page.unroute("**/evidence.json");
   }
+});
+
+test("showcase serves the five assets from the checked-out build", async ({
+  request,
+}, info) => {
+  const site = info.outputPath("served");
+  await mkdir(site, { recursive: true });
+  const root = await request.get(origin + "/");
+  expect(root.status()).toBe(200);
+  for (const name of [
+    "index.html",
+    "app.js",
+    "demo.css",
+    "mark.svg",
+    "evidence.json",
+  ]) {
+    const response = await request.get(origin + "/" + name, {
+      maxRedirects: 0,
+    });
+    expect(response.status()).toBe(200);
+    const bytes = await response.body();
+    if (name === "index.html")
+      expect(bytes.equals(await root.body())).toBe(true);
+    await writeFile(join(site, name), bytes);
+  }
+  const result = execFileSync(
+    "uv",
+    [
+      "run",
+      "--frozen",
+      "python",
+      "-m",
+      "rule_replay.showcase",
+      "--verify",
+      site,
+    ],
+    { cwd: "..", encoding: "utf8", timeout: 25000 },
+  );
+  expect(JSON.parse(result)).toEqual({
+    commit: execFileSync("git", ["rev-parse", "HEAD"], {
+      encoding: "utf8",
+    }).trim(),
+    matches: true,
+    reasons: [],
+    differences: [],
+  });
 });
