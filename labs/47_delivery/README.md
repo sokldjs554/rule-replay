@@ -14,9 +14,13 @@ uv run --frozen pytest -q labs/47_delivery/test_delivery_setup.py
 uv run --frozen python labs/47_delivery/delivery_demo.py --scenario combined
 ```
 
-준비 검사 33개가 통과해야 한다. 두 번째 실행에서 `app.js`는 503이고 `evidence.json`은 200이지만 본문이 달라졌다. 수집기는 실제 로컬 HTTP 응답을 읽는다. `--check`를 생략하면 직접 작성할 함수를 호출하지 않아 `decision`이 null이다.
+준비 검사 33개가 통과해야 한다. 두 번째 실행에서 `app.js`는 503이고 `evidence.json`은 200이지만 본문이 달라졌다. 수집기는 실제 로컬 HTTP 응답을 읽는다. `--check`를 생략하면 판정 함수를 호출하지 않아 `decision`이 null이다.
 
-**수정할 파일은 [delivery.py](delivery.py)와 [test_delivery_custom.py](test_delivery_custom.py) 두 개다.** 패키지의 같은 이름 파일은 제공 코드다. 두 함수는 입력값만 사용한다. 파일, 네트워크, 시계에 접근하지 않는다.
+[제출한 두 함수](https://github.com/sokldjs554/rule-replay/commit/8088a315fc5e23f8c41fa1066c97b7c4265bdbee)를 [실제 패키지](../../src/rule_replay/showcase/delivery_check.py)에 그대로 옮겼다. [실습 모듈](delivery.py)도 같은 구현을 불러온다. 실제 임시 서버의 응답을 검증하려면 아래 명령을 사용한다.
+
+```bash
+uv run --frozen python -m rule_replay.showcase --verify-loopback
+```
 
 ## 1. 한 회차 판정
 
@@ -79,26 +83,26 @@ summarize((busy, ok, ok))  # Decision("verified", 2, None)
 summarize((ok, busy, ok))  # Decision("pending", 1, None)
 ```
 
-## 3. 직접 작성할 테스트
+## 3. [직접 작성한 테스트](test_delivery_custom.py)
 
 공개 검사의 상수에 의존하지 않고 위 자료형으로 새 입력을 만든다. 두 테스트 각각 결과 객체 전체를 비교한다.
 
 1. `test_changed_file_during_outage`에서 CSS는 503, JSON은 200이고 형식은 정상이지만 본문이 바뀌었다. 나머지는 정상이며 parity는 None이다. 두 파일명 목록과 회차 상태를 확인한다. 순서를 뒤집어도 같아야 한다. 이 회차 뒤 정상 두 번을 붙여 최초 차단과 연속 성공이 함께 남는지도 확인한다.
 2. `test_interrupted_streak_at_limit`에서 일시 오류는 아이콘 429로 만든다. 일시 오류 → 정상 → 일시 오류 → 정상 → 정상 순서로 구성한다. 처음 네 회차의 결과와 전체 결과를 비교한다. 마지막만 일시 오류로 바꾸면 어떻게 되는지도 확인한다.
 
-## 4. 제출 전 실행
+## 4. 재현하기
 
 ```bash
 uv run --frozen pytest -q labs/47_delivery/test_delivery_contract.py -k test_round
 uv run --frozen pytest -q labs/47_delivery/test_delivery_contract.py -k test_history
-uv run --frozen ruff format labs/47_delivery/delivery.py labs/47_delivery/test_delivery_custom.py
+uv run --frozen ruff format --check labs/47_delivery src/rule_replay/showcase
 uv run --frozen ruff check labs/47_delivery
 uv run --frozen pytest -q labs/47_delivery
 uv run --frozen python labs/47_delivery/delivery_demo.py --scenario recover --check
 uv run --frozen python labs/47_delivery/delivery_demo.py --scenario combined --check
 ```
 
-준비 33개, 공개 검사 99개, 직접 작성 2개로 **134개 통과**가 목표다. 구현 전에는 마지막 두 종류의 검사 101개가 미완성이다. 기본 CI는 이번 실습에서 준비 검사만 실행한다.
+기본 CI에서 준비 33개, 공개 검사 99개, 직접 작성 2개를 합쳐 **134개**를 실행한다. [명령 및 이력 통합 검사](../../tests/test_showcase_delivery.py)는 별도로 실행한다.
 
 | 로컬 시나리오 | 관측 | 최종 결과 | 종료 코드 |
 |---|---|---|---|
@@ -111,10 +115,10 @@ uv run --frozen python labs/47_delivery/delivery_demo.py --scenario combined --c
 | redirect | 첫 화면 302 | blocked | 1 |
 | wrong_type | CSS가 text/plain으로 제공됨 | blocked | 1 |
 
-표는 구현 후 `--check`를 붙였을 때의 기대 결과다. 실행 자체의 오류도 종료 코드 2이며 이때는 판정 대신 오류 메시지를 출력한다.
+표는 `--check`를 붙였을 때의 기대 결과다. 실행 자체의 오류도 종료 코드 2이며 이때는 판정 대신 오류 메시지를 출력한다.
 
 ## 실제 HTTPS 관측 범위
 
-추후 같은 커밋을 배포한 뒤 `--scenario` 대신 `--url https://example.org/demo/` 형식으로 본인이 관리하는 데모 주소를 지정한다. 예시 주소는 실행 대상이 아니다. 끝의 /가 필요하며 포트, 쿼리, 인증 정보를 받지 않는다. `--check` 없이 실행하면 1회만 수집한다. 판정 시 회차 사이 2초를 기다리고 최대 25회 GET을 보낸다. 리디렉션을 따르지 않으며 인증서 검증 실패 시 중단한다.
+같은 커밋을 배포한 뒤 `--scenario` 대신 `--url https://example.org/demo/` 형식으로 본인이 관리하는 데모 주소를 지정한다. 예시 주소는 실행 대상이 아니다. 끝의 /가 필요하며 포트, 쿼리, 인증 정보를 받지 않는다. `--check` 없이 실행하면 1회만 수집한다. 판정 시 회차 사이 2초를 기다리고 최대 25회 GET을 보낸다. 리디렉션을 따르지 않으며 인증서 검증 실패 시 중단한다.
 
 기준은 현재 로컬 Git 커밋에서 새로 만든다. 배포 후 다른 커밋으로 이동했다면 기준도 달라진다. 실습 폴더만 수정한 상태로 실행할 수 있다. 출력에는 응답 본문을 포함하지 않는다. 다섯 경로 밖의 파일이나 모든 CDN 지역을 검증하지 않는다. 일반 사용자의 URL을 입력받는 서버 API에 수집기를 연결하지 않는다.

@@ -24,6 +24,14 @@ uv run --frozen python -m rule_replay.showcase --output build/showcase
 uv run --frozen python -m rule_replay.showcase --verify build/showcase/site
 ```
 
+실제 HTTP 응답은 아래 명령으로 확인한다. 임시 서버가 종료되기 전에 파일 5개씩 두 번을 비교한다. 출력의 `source`가 `loopback`이면 로컬 결과다.
+
+```bash
+uv run --frozen python -m rule_replay.showcase --verify-loopback
+```
+
+같은 커밋으로 배포한 데모는 `DEMO_URL`에 끝이 `/`인 HTTPS 주소를 지정한 뒤 `uv run --frozen python -m rule_replay.showcase --verify-url "$DEMO_URL"`로 확인한다. [HTTP 판정과 한계](docs/verification.md#실습-47--데모-http-응답)에서 재시도와 종료 조건을 확인할 수 있다.
+
 [데스크톱](docs/showcase-desktop.png) · [모바일](docs/showcase-mobile.png) · [실습 46](labs/46_parity/) · [실습 47 · HTTP 응답 검증](labs/47_delivery/) · [빌드 검증 범위](docs/verification.md#실습-46--공개-데모-빌드)
 
 ## 기간 비교와 검증 대상 선정
