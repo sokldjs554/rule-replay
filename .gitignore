@@ -71,3 +71,9 @@ trace-comparison-run-v2/
 
 # Local captures of the optional CPU experiment
 .cache/policy-pairs/
+
+# Offline return review forms, progress and private decisions
+Rule-Replay-52-*.zip
+Rule-Replay-52-*.html
+return-key-*.json
+return-rulings-*.json
