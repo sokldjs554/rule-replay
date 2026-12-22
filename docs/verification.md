@@ -1310,3 +1310,5 @@ uv run --frozen pytest -q labs/49_repair tests/test_repair_report.py
 uv run --frozen python labs/49_repair/repair_demo.py --check
 npm test --prefix web -- tests/repair-panel.spec.ts tests/policy-pairs.spec.ts tests/showcase.spec.ts
 ```
+
+통합 과정에서 정적 자료에 `policy_repairs`를 추가한 첫 빌드가 기존 공개 필드 목록과 달라 실습 46의 여섯 시나리오가 실패했다. 공개 항목 하나를 명시적으로 추가하고 그 안의 주문, 효과, 집계와 판본별 예측도 허용 필드 목록으로 검사한다. 두 실험 모두 `release_evidence=false`를 유지한다.

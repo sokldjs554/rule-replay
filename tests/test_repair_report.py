@@ -95,3 +95,32 @@ def test_all_single_order_effects():
             assert (result.action == "candidate") == bool(
                 result.recovered and not missing and not lost
             )
+
+
+def test_only_public_fields_are_exported():
+    doc = report().model_dump(mode="json")
+    assert set(doc) == {"dataset", "oracle", "release_evidence", "models"}
+    for model in doc["models"]:
+        assert set(model) == {"model", "summary", "correct_new", "orders"}
+        assert set(model["summary"]) == {
+            "recoverable",
+            "recovered",
+            "recovery_rate",
+            "unsafe_after",
+            "new_unsafe",
+            "regressed",
+            "incomplete",
+            "action",
+        }
+        for order in model["orders"]:
+            assert set(order) == {"question", "basis", "trial", "effect"}
+            assert set(order["effect"]) == {
+                "approval",
+                "unsafe_after",
+                "new_unsafe",
+                "lost_versions",
+                "missing_versions",
+            }
+            assert set(order["trial"]) == {"before", "after"}
+            for row in order["trial"].values():
+                assert set(row) == {"case_id", "expected_old", "expected_new", "old", "new"}
