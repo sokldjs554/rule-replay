@@ -1376,3 +1376,29 @@ uv run --frozen python -m rule_replay.holdout.return_key "$ROUND_DIR" "$NEW_PRIV
 검토자 한 명당 96개 선택이 필요하다. 검토는 유효 범주이며 보류는 명시적인 null이다. 빈칸이 있는 파일, 중간 저장, 다른 양식, 중복·누락 키를 거부한다. 양식 지문과 키는 자료를 연결하기 위한 값이다. 실제 작성자와 독립성은 수집자가 두 사람을 분리해 관리해야 한다. 이름과 연락처는 수집하지 않는다.
 
 판본별 전체 수, 유효 쌍 수, 일치 수와 유효 쌍 기준 Cohen의 카파를 조정 전에 기록한다. 보류와 불일치는 근거를 갖춰 별도로 조정하고 합의를 덮어쓰지 않는다. 96개 셀이 모두 확정될 때까지 평가를 보류한다. 양식과 제출 자료는 공개 저장소 및 데모에 싣지 않는다. 공개 CI는 가상 자료로 검증한다.
+
+### 제출 코드 적용과 비공개 결과 재검증
+
+[제출한 두 함수](../src/rule_replay/holdout/return_consensus.py)는 실습과 [비공개 명령](../src/rule_replay/holdout/return_resolution.py)에서 동일하게 사용한다. 공개 연습에서는 가상 주문만 처리한다.
+
+```bash
+uv run --frozen python labs/52_return_key/return_key_demo.py --check
+uv run --frozen pytest -q labs/52_return_key tests/test_return_resolution.py
+```
+
+자료 관리자는 원본 두 파일이 있는 ROUND_DIR, 검토자별 제출 경로 A와 B, 저장소 밖의 새 비공개 폴더 OUT을 지정한다. 아래 명령은 모델을 호출하지 않는다.
+
+```bash
+uv run --frozen python -m rule_replay.holdout.return_resolution audit "$ROUND_DIR" "$A" "$B" "$OUT"
+```
+
+화면에는 집계만 출력한다. 카파는 분수 문자열이며 계산할 수 없을 때는 null이다. 종료 코드 2는 입력 또는 검증 오류다. 종료 코드 1은 조정 대상이 남았다는 뜻이다. 이때만 OUT에 생성한 `return-rulings-template.json`을 별도로 복사해 사용한다. 조정표에는 검토자의 선택을 넣지 않는다. times_kst는 구매·수령·신청 순서이며, product는 general(일반 상품) 또는 fresh(신선식품 품질 문제)다. 조정자는 지정한 판본의 정책과 주문 기록을 검토해 각 항목의 value에 승인, 거절, 검토 중 하나를, reason에 판단 근거를 적는다. 나머지 필드는 유지한다.
+
+두 사람이 전부 합의해 종료 코드가 0이면 다음 두 명령을 그대로 쓴다. 조정이 필요했다면 두 명령 끝에 모두 `--rulings "$OUT/return-rulings-complete.json"`을 붙인다. 조정을 누락한 채 확정할 수 없다.
+
+```bash
+uv run --frozen python -m rule_replay.holdout.return_resolution freeze "$ROUND_DIR" "$A" "$B" "$OUT"
+uv run --frozen python -m rule_replay.holdout.return_resolution verify "$ROUND_DIR" "$A" "$B" "$OUT"
+```
+
+`return-key-final.json`은 원래 응답과 양식의 지문, 조정 전 집계, 근거가 있는 조정 내역, 두 판본의 주문별 정답을 묶는다. 재검증은 같은 입력으로 전체 기록을 다시 구성해 바이트 단위로 비교하며 다른 기존 결과를 덮어쓰지 않는다. 조정 후에도 최초 일치도는 그대로 둔다. 이 기록만으로 배포 승인을 내리지 않는다.
