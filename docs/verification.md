@@ -1414,3 +1414,20 @@ uv run --frozen python -m rule_replay.holdout.return_resolution verify "$ROUND_D
 실습 51의 평가 계획을 따른다. [입력 및 생성 코드](../src/rule_replay/experiments/return_trial.py)에 회차 지문과 실습 52의 확정 정답표 지문을 기록했다. 생성기는 개인별 응답이나 정답표를 열지 않는다. 0.5B에 기존 단일 조항 입력과 고정 생성 조건을 적용한다. 각 주문을 v7, v8 순서로 한 번씩 실행하며 정답을 보기 전에 동일 출력에 기존 정책 대조 함수를 적용한다. 1.5B는 보류한다. 실패한 생성도 기록하며 다시 뽑거나 분모에서 제외하지 않는다.
 
 판본별 전체와 여섯 구간을 집계한다. v8 전체의 정답 일치율 차이가 주 지표다. 두 시점 각각의 비율에 Wilson 95% 구간을 표시하고, 양측 정확 McNemar 검정은 같은 주문의 정오가 바뀐 쌍에 적용한다. 결측은 해당 시점의 오답이다. 구간별 결과와 v7은 탐색용이다. 회귀, 정책 대조 후 오승인, 신규 승인이 하나라도 있으면 차단한다. 그 외 미해결 또는 누락이 남으면 보류한다. 모든 점검을 통과해도 실제 배포 승인은 별도다.
+
+### 실습 53 생성 기록
+
+실행 전 코드 `4906525`에서 기존 Qwen2.5-0.5B-Instruct Q4_K_M 가중치와 llama-cpp-python 0.3.19를 검증했다. 고정된 로컬 CPU 설정으로 48건에서 96개 응답을 생성했다. 종료 사유 stop 96개, 유효 JSON 판정 96개, 입력 20,076토큰, 출력 576토큰이다. 이 수치는 생성 기록의 완전성을 나타낸다. 정답 일치율은 실습 구현을 통합한 후 집계한다.
+
+[평가 입력](../src/rule_replay/experiments/return_inputs.py)은 고정한 응답 지문과 모델, 입력 순서, 프롬프트를 대조한다. 같은 응답에 정책 대조를 모두 마친 다음에만 원래의 검토 파일과 승인된 조정표로 정답표를 재검증한다. 여섯 구간마다 각 판본 8개씩 연결된 것을 확인했다. 두 판본을 합쳐 독립 표본 96개로 취급하지 않는다. 공개 CI에서는 가상 자료를 사용한다.
+
+```bash
+uv run --frozen pytest -q labs/53_return_eval/test_return_eval_setup.py
+uv run --frozen python labs/53_return_eval/eval_demo.py
+```
+
+원본 보유자가 별도 재현을 시도할 때만 아래 명령을 사용한다. 먼저 실습 52의 verify를 완료한다. ROUND_DIR은 실습 51 입력 폴더, WEIGHTS는 고정한 가중치 파일, NEW_CAPTURE는 저장소 밖에 있는 새 파일 경로다. 추가 실행은 원래 회차 결과를 교체하지 않는다. 라이브러리와 가중치가 같아도 실행 환경에 따라 재현 결과는 달라질 수 있다.
+
+```bash
+uv run --frozen --with llama-cpp-python==0.3.19 python -m rule_replay.experiments.return_trial "$ROUND_DIR" "$WEIGHTS" "$NEW_CAPTURE"
+```
