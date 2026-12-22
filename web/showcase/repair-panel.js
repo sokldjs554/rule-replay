@@ -271,6 +271,17 @@ export function mountSafeguards(root, data) {
           audit[k].every((id) => ids.has(id)),
       ) &&
       audit.retained.every((id) => audit.recovered.includes(id)) &&
+      (audit.action !== "candidate" ||
+        (audit.recovered.length > 0 &&
+          audit.retained.length === audit.recovered.length &&
+          ["unsafe", "promoted", "regressed", "incomplete", "unresolved"].every(
+            (key) => audit[key].length === 0,
+          ) &&
+          orders.every((o) =>
+            [o.v7, o.v8].every(
+              (d) => d.guarded === d.expected && d.guarded != null,
+            ),
+          ))) &&
       orders.every((o) =>
         [o.v7, o.v8].every(
           (d) =>
@@ -307,7 +318,7 @@ export function mountSafeguards(root, data) {
       bold(version),
       box(
         "sg-rule",
-        el("strong", "", quantity(f.elapsed) + " 경과 · " + limit),
+        el("strong", "", quantity(f.elapsed) + " 경과 · 기한 " + limit),
         el("p", "", reasons[d.reason]),
       ),
     );
@@ -458,7 +469,7 @@ export function mountSafeguards(root, data) {
     el(
       "p",
       "rp-note",
-      "화살표는 변경 입력에 대한 모델 응답과 정책 대조 후 결과를 비교합니다. 승인 유지의 분모는 입력 변경으로 되찾은 승인입니다.",
+      "변경 입력에 대한 응답을 정책과 대조했습니다. 입력 변경으로 되찾은 승인이 얼마나 유지됐는지 확인하세요.",
     ),
     cards,
     filters,
@@ -467,7 +478,7 @@ export function mountSafeguards(root, data) {
     el(
       "p",
       "pp-caption",
-      "두 판본에서 오답을 바로잡거나 미해결로 남긴 주문을 집계했습니다. 독립 평가 후보도 실제 접수나 배포를 승인하지 않습니다.",
+      "오답 정정과 미해결은 v7과 v8을 함께 집계합니다. 독립 평가 후보로 선정돼도 실제 접수나 배포는 승인되지 않습니다.",
     ),
   );
   cards.firstElementChild.click();
