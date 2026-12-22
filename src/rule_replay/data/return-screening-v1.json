@@ -1,0 +1,18 @@
+{
+  "protocol": "5d5f0d586ca0ff17559175776d02605f617c7c8b0cac7453acb8cc34fc4e3999",
+  "screening": {
+    "history": 345,
+    "candidates": 48,
+    "history_candidate_pairs": 16560,
+    "candidate_pairs": 1128,
+    "threshold_percent": 85,
+    "blocked": 0,
+    "review": 0,
+    "clear": 48,
+    "groups": 0,
+    "links": 0,
+    "status": "eligible",
+    "screening_digest": "fa00a387fa400a2a5d59dce1ede7e0a67f03d4618937b18bd6a80a4adc0f3bec"
+  },
+  "release_evidence": false
+}

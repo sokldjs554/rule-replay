@@ -265,7 +265,7 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 [데스크톱](docs/safeguard-desktop.png) · [모바일](docs/safeguard-mobile.png) · [실험 결과와 한계](docs/verification.md#실습-50--정책-대조와-승인-유지)
 
-[실습 51](labs/51_return_split/)에서는 새 반품 평가 후보를 과거 질문 및 다른 후보와 대조한다. `uv run --frozen python labs/51_return_split/split_demo.py`로 공개 질문 65건과 연습 예시 6건을 사용하는 환경을 확인할 수 있다. 비공개 후보의 적격 여부와 모델 성능은 아직 판정하지 않았다.
+[실습 51](labs/51_return_split/)에서는 새 반품 평가 후보를 과거 질문 및 다른 후보와 대조한다. `uv run --frozen python labs/51_return_split/split_demo.py`로 공개 질문 65건과 연습 예시 6건을 사용하는 환경을 확인할 수 있다. 고정한 별도 합성 주문 48건과 기존 자료 345건에서 총 17,688쌍을 비교했다. 직접 중복과 유사도 85% 이상인 쌍은 없었다. [분리 검사 기록](docs/verification.md#실습-51--반품-평가-후보-분리)은 정답 검토와 신규 성능 평가에 앞선 점검이다.
 
 ### 실험 비용 미리 계산
 

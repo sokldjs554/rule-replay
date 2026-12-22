@@ -2,7 +2,7 @@
 
 실습 50에서 0.5B와 정책 대조를 결합한 결과는 공개 개발 주문의 v8에서 11/11이었다. 같은 주문을 문장만 바꿔 다시 평가하면 새 주문에서의 성능을 알기 어렵다. 이번에는 모델 실행 전에 **과거 주문과 겹치는 후보, 서로 겹치는 후보, 사람이 확인해야 하는 유사 질문**을 분리한다.
 
-[입력과 자료형](../../src/rule_replay/holdout/return_pool.py) · [작성할 함수](return_split.py) · [공개 검사](test_return_split_contract.py) · [작성할 테스트](test_return_split_custom.py)
+[입력과 자료형](../../src/rule_replay/holdout/return_pool.py) · [제출한 함수](../../src/rule_replay/holdout/return_split.py) · [공개 검사](test_return_split_contract.py) · [직접 작성한 테스트](test_return_split_custom.py)
 
 ## 시작하기
 
@@ -16,7 +16,7 @@ uv run --frozen python labs/51_return_split/split_demo.py
 
 첫 명령으로 환경을 맞춘 후 준비 검사 26개가 통과하면 된다. 공개 연습은 기존 65건과 별도 예시 6건을 사용한다. 실행 화면에서 시간 지문은 앞 10자리만 보여 준다. 실제 비교에는 전체 문자열을 사용한다. 두 함수는 전달받은 인자만 사용한다.
 
-## 1. [return_split.py](return_split.py)에서 두 주문 비교하기
+## 1. 두 주문 비교하기
 
 `compare_orders(left: Sample, right: Sample) -> Link`
 
@@ -112,8 +112,8 @@ uv run --frozen pytest -q labs/51_return_split
 uv run --frozen python labs/51_return_split/split_demo.py --check
 ```
 
-준비 26개, 함수별 공개 검사 47개와 45개, 직접 작성할 검사 2개로 **120 passed**가 목표다. 최초 실행 시 미구현 부분에서 94개가 실패한다. 제출 전 기본 CI는 이번 실습의 준비 검사만 실행한다.
+준비 26개, 함수별 공개 검사 47개와 45개, 직접 작성한 검사 2개로 **120 passed**다. 제출한 구현을 패키지에 옮겨 실습과 제품에서 공유한다. 기본 CI에 120개 전부와 [통합 검사 8개](../../tests/test_return_screening.py)를 포함한다.
 
 ## 비공개 평가와의 연결
 
-제출 코드 검토와 추가 경계 검증 후 [고정한 비공개 회차](../../docs/verification.md#실습-51--반품-평가-후보-분리)에 적용한다. 이 실습을 위해 비공개 후보를 다운로드하거나 검토자를 모집할 필요가 없다. 후보 심사와 정답표 확정 전에는 모델을 실행하지 않는다.
+공개 예시는 직접 중복 3건, 유사 질문 2건, 통과 1건을 의도적으로 포함한다. [별도 비공개 회차](../../docs/verification.md#실습-51--반품-평가-후보-분리)에서는 48건 모두 이 검사를 통과했다. 이 결과만으로 통계적 독립성을 보장하지 않는다. 독립 정답표 확정 전에는 모델을 실행하지 않는다.
