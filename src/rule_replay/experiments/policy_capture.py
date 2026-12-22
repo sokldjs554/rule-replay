@@ -120,6 +120,13 @@ def read_answer(row: Response) -> Outcome | None:
 
 
 def run(model: str, path: Path, *, focused: bool = False) -> Capture:
+    return generate(model, path, requests(focused=focused), focused=focused)
+
+
+def generate(
+    model: str, path: Path, prompts: dict[tuple[str, str], str], *, focused: bool
+) -> Capture:
+    """Run the same pinned engine on an explicit, label-free set of requests."""
     with path.open("rb") as stream:
         sha = hashlib.file_digest(stream, "sha256").hexdigest()
     if sha != MODELS[model]["sha256"]:
@@ -131,7 +138,7 @@ def run(model: str, path: Path, *, focused: bool = False) -> Capture:
     schema = json.dumps(Answer.model_json_schema(), ensure_ascii=False)
     rows = []
     with closing(llama_cpp.Llama(model_path=str(path), verbose=False, **ENGINE)) as engine:
-        for (case_id, version), text in requests(focused=focused).items():
+        for (case_id, version), text in prompts.items():
             grammar = llama_cpp.LlamaGrammar.from_json_schema(schema, verbose=False)
             engine.reset()
             try:

@@ -77,3 +77,8 @@ Rule-Replay-52-*.zip
 Rule-Replay-52-*.html
 return-key-*.json
 return-rulings-*.json
+
+# Private evaluation captures and working copies
+return-capture-*.json
+return-eval-*.json
+.cache/return-eval/

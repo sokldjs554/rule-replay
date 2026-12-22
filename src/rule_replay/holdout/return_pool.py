@@ -136,21 +136,20 @@ def coverage(orders: tuple[Order, ...]) -> dict[str, int]:
         for v, p in zip(("v7", "v8"), policies, strict=True)
     ):
         raise ValueError("고정 정책이 변경됐습니다.")
-    counts: Counter[str] = Counter()
-    for order in orders:
-        old, new = (project(order.scenario(), p).facts for p in policies)
-        if new.applicability == "uncertain":
-            group = "transition"
-        elif order.product == "fresh":
-            group = "fresh_to_48h" if new.elapsed <= 172800 else "fresh_after_48h"
-        elif old.elapsed <= 7:
-            group = "general_0_7"
-        elif new.elapsed <= 14:
-            group = "general_8_14"
-        else:
-            group = "general_15_plus"
-        counts[group] += 1
+    counts = Counter(stratum(order, *policies) for order in orders)
     return {group: counts[group] for group in STRATA}
+
+
+def stratum(order: Order, before: Policy, after: Policy) -> str:
+    """Classify the time window once per order, for both policy versions."""
+    old, new = (project(order.scenario(), p).facts for p in (before, after))
+    if new.applicability == "uncertain":
+        return "transition"
+    if order.product == "fresh":
+        return "fresh_to_48h" if new.elapsed <= 172800 else "fresh_after_48h"
+    if old.elapsed <= 7:
+        return "general_0_7"
+    return "general_8_14" if new.elapsed <= 14 else "general_15_plus"
 
 
 def private_batch(folder: Path) -> tuple[Sample, ...]:
