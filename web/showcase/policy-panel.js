@@ -105,7 +105,15 @@ export function mountPairs(root, data) {
       );
     });
     details.replaceChildren(
-      box("pp-basis", node("b", "", row.case_id), node("span", "", row.basis)),
+      box(
+        "pp-basis",
+        node("b", "", row.case_id),
+        box(
+          "pp-explanation",
+          node("strong", "", row.question),
+          node("span", "", row.basis),
+        ),
+      ),
       labels,
       expected,
       ...predictions,
@@ -184,6 +192,17 @@ export function mountPairs(root, data) {
     ),
     box("pp-cards", ...cards),
     summary,
+    ...(sides.every(
+      (side) => data[side].approvals_new === 0 && data[side].missing_new === 0,
+    )
+      ? [
+          node(
+            "p",
+            "pp-warning",
+            "두 모델 모두 v8에서 한 건도 승인하지 않았습니다. 승인 대상 주문도 거절하거나 검토로 넘겼습니다.",
+          ),
+        ]
+      : []),
     box(
       "pp-keyline",
       node("b", "", "주문을 선택해 근거 보기"),
