@@ -12,7 +12,7 @@ uv run --frozen pytest -q labs/49_repair/test_repair_setup.py
 uv run --frozen python labs/49_repair/repair_demo.py
 ```
 
-한 모델만 보려면 마지막 명령에 `--model 0.5B` 또는 `--model 1.5B`를 붙인다. 아래 두 파일만 수정한다. 실습 데이터의 ID, 개수, 모델명을 코드에 고정하지 않는다.
+한 모델만 보려면 마지막 명령에 `--model 0.5B` 또는 `--model 1.5B`를 붙인다. [제출한 구현](https://github.com/sokldjs554/rule-replay/commit/19b48ad1c9d714f2e237283b63c6e63b425fc825)을 [제품 모듈](../../src/rule_replay/experiments/repair.py)에 그대로 옮겼다. 실습과 [조회 API](../../src/rule_replay/experiments/repair_report.py), [공개 데모](https://rule-replay-showcase.ykh13571.chatgpt.site/#repairs)가 같은 함수를 사용한다.
 
 ## 1. [repair.py](repair.py)에서 한 주문 판정
 
@@ -107,4 +107,4 @@ uv run --frozen pytest -q labs/49_repair
 uv run --frozen python labs/49_repair/repair_demo.py --check
 ```
 
-두 번째 명령에는 두 함수의 공통 입력 오류 검사가 포함된다. 준비 검사 23개, 공개 검사 54개, 직접 작성할 검사 2개로 전체 목표는 **79 passed**다. 시작 시 56개가 NotImplementedError로 실패한다. 제출 전 기본 CI에는 준비 검사만 포함한다.
+준비 검사 23개, 공개 검사 54개, 직접 작성한 검사 2개를 합한 **79개**를 기본 CI에서 실행한다. [제품 통합 검사](../../tests/test_repair_report.py)는 추가로 합성 조합 2,304개와 원본 응답 변경 차단, API와 정적 데모의 결과 일치를 확인한다.

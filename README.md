@@ -247,7 +247,13 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 [수집 기록과 한계](docs/verification.md#실습-48--두-생성-모델의-반품-판정) · [실행 조건](src/rule_replay/experiments/policy_capture.py)
 
-[실습 49](labs/49_repair/)에서는 같은 모델과 주문에 관련 조항과 단위를 정리한 입력을 적용했다. 두 모델 모두 v8에서 8/11을 맞혔지만 0.5B는 오승인이 2건, 1.5B는 승인 누락이 2건이었다. 두 모델 모두 검토 대상 T01을 거절했다. `uv run --frozen python labs/49_repair/repair_demo.py`로 기존·변경 입력의 응답을 비교할 수 있다.
+[실습 49](labs/49_repair/)에서는 같은 모델과 주문에 관련 조항과 단위를 정리한 입력을 적용했다. 두 모델 모두 v8에서 8/11을 맞혔지만 0.5B는 오승인이 2건, 1.5B는 승인 누락이 2건이었다. 두 모델 모두 검토 대상 T01을 거절했다.
+
+[입력 변경 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#repairs)에서 0.5B의 **회귀 → R10**을 선택하면 v8 승인을 회복하면서 v7 정답을 잃은 사례가 보인다. 1.5B의 **회귀 → T01**에서는 오승인 없이 검토 판단을 잃은 이유를 확인할 수 있다. 두 입력 변경안 모두 독립 평가 진행이 차단됐다.
+
+[입력 변경 데스크톱](docs/repair-desktop.png) · [모바일](docs/repair-mobile.png)
+
+앱의 **모델 비교 → 입력 변경**, `GET /v1/experiments/policy-repairs`, `uv run --frozen python labs/49_repair/repair_demo.py --check`에서 같은 기록을 확인할 수 있다.
 
 ### 실험 비용 미리 계산
 

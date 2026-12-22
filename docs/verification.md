@@ -1291,3 +1291,24 @@ uv run --frozen python labs/49_repair/repair_demo.py
 uv run --frozen --with llama-cpp-python==0.3.19 python -m rule_replay.experiments.policy_capture --focused --model 0.5B --weights .cache/policy-pairs/05.gguf --out .cache/policy-pairs/focus-05.json
 uv run --frozen --with llama-cpp-python==0.3.19 python -m rule_replay.experiments.policy_capture --focused --model 1.5B --weights .cache/policy-pairs/15.gguf --out .cache/policy-pairs/focus-15.json
 ```
+
+### 입력 변경을 독립 평가에 넘길 수 있는가?
+
+[제출한 판정 함수](../src/rule_replay/experiments/repair.py)로 두 모델을 따로 검사했다. 회복률은 기존에 놓쳤고 변경 후 응답이 있는 v8 승인 대상이 분모다. 회귀는 이전에 맞힌 판본에서 새 오답이 나온 주문을 한 번씩 센다. 미응답을 오답으로 취급하지 않는다.
+
+| 모델 | v8 승인 회복 | 신규 오승인 | 회귀 주문 | 미응답 | 독립 평가 진행 |
+|---|---:|---|---|---:|---|
+| 0.5B | 7/7 | F72, R15 | F72, R10, R15, T01 | 0 | 차단 |
+| 1.5B | 5/7 | 없음 | T01 | 0 | 차단 |
+
+회복과 회귀 목록은 겹칠 수 있다. R10에서 0.5B는 v8 검토를 승인으로 바꿨고 v7 거절도 승인으로 바꿨다. T01에서 1.5B는 v7 검토를 올바른 거절로 바꿨지만 v8의 정답인 검토까지 거절로 바꿨다. 따라서 동일한 v8 정답 수 8건만으로 변경안을 고를 수 없다. 두 모델 모두 변경안을 다음 평가로 넘기지 않는다. 읽기 전용 데모의 게시 여부는 별개다.
+
+[통합 검사](../tests/test_repair_report.py)에서 정답 9쌍과 기존·변경 예측 각 16쌍을 조합한다. 이 2,304개 합성 비교는 모델 실행 건수에 포함하지 않는다. 응답 기록 4개 중 어느 하나라도 수정하면 조회 API가 503을 반환하고 정적 데모의 빌드가 중단된다. 브라우저는 저장된 비교 결과만 읽는다.
+
+```bash
+uv run --frozen pytest -q labs/49_repair tests/test_repair_report.py
+uv run --frozen python labs/49_repair/repair_demo.py --check
+npm test --prefix web -- tests/repair-panel.spec.ts tests/policy-pairs.spec.ts tests/showcase.spec.ts
+```
+
+통합 과정에서 정적 자료에 `policy_repairs`를 추가한 첫 빌드가 기존 공개 필드 목록과 달라 실습 46의 여섯 시나리오가 실패했다. 공개 항목 하나를 명시적으로 추가하고 그 안의 주문, 효과, 집계와 판본별 예측도 허용 필드 목록으로 검사한다. 두 실험 모두 `release_evidence=false`를 유지한다.
