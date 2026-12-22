@@ -265,6 +265,8 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 [데스크톱](docs/safeguard-desktop.png) · [모바일](docs/safeguard-mobile.png) · [실험 결과와 한계](docs/verification.md#실습-50--정책-대조와-승인-유지)
 
+[실습 51](labs/51_return_split/)에서는 새 반품 평가 후보를 과거 질문 및 다른 후보와 대조한다. `uv run --frozen python labs/51_return_split/split_demo.py`로 공개 질문 65건과 연습 예시 6건을 사용하는 환경을 확인할 수 있다. 비공개 후보의 적격 여부와 모델 성능은 아직 판정하지 않았다.
+
 ### 실험 비용 미리 계산
 
 **모델 비교 → 모델 → 실험 비용 미리 계산**에서 같은 11건을 두 생성 모델로 처리하는 가상 실험을 계산한다. 입력·출력 단가는 100만 토큰당 달러로 최대 소수점 셋째 자리까지 입력한다. 토큰 상한은 호출마다 적용하며 최초 시도와 모든 재시도에 같은 상한을 가정한다. 견적은 기존 CPU 검색 측정치와 별도로 표시한다. 실제 모델 호출, 예산 예약, 결제는 발생하지 않는다.
