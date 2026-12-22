@@ -382,3 +382,14 @@ a {
   border-color: var(--accent);
   color: var(--accent);
 }
+@media (max-width: 440px) {
+  #views {
+    justify-content: space-between;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  #views a {
+    font-size: 14px;
+    padding-inline: 1px;
+  }
+}

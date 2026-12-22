@@ -108,26 +108,43 @@ async function start() {
   mountPairs(panel, data.policy_pairs);
   const repairs = byId("repair-panel");
   mountRepairs(repairs, data.policy_repairs);
-  const layout = document.querySelector(".layout");
+  const safeguards = byId("safeguard-panel");
+  mountSafeguards(safeguards, data.policy_safeguards);
   const intro = document.querySelector(".intro p");
-  const replayText = intro.textContent;
+  const views = new Map([
+    ["#replay", [document.querySelector(".layout"), intro.textContent]],
+    [
+      "#models",
+      [
+        panel,
+        "같은 주문에 두 정책을 적용하고 두 모델의 판단을 정답표와 비교합니다.",
+      ],
+    ],
+    [
+      "#repairs",
+      [
+        repairs,
+        "입력을 바꾸면 놓친 승인을 되찾고 기존의 올바른 판단도 지킬 수 있을까요?",
+      ],
+    ],
+    [
+      "#safeguards",
+      [
+        safeguards,
+        "모델의 응답을 반품 기한과 대조한 뒤 어떤 판단이 바뀌었는지 확인합니다.",
+      ],
+    ],
+  ]);
   const switchView = () => {
-    const models = location.hash === "#models";
-    const repair = location.hash === "#repairs";
-    layout.hidden = models || repair;
-    repairs.hidden = !repair;
-    panel.hidden = !models;
-    intro.textContent = repair
-      ? "입력을 바꾸면 놓친 승인을 되찾고 기존의 올바른 판단도 지킬 수 있을까요?"
-      : models
-        ? "같은 주문에 두 정책을 적용하고 두 모델의 판단을 정답표와 비교합니다."
-        : replayText;
+    const current = views.has(location.hash) ? location.hash : "#replay";
+    for (const [hash, [section, summary]] of views) {
+      section.hidden = hash !== current;
+      if (hash === current) intro.textContent = summary;
+    }
     for (const link of byId("views").children)
       link.setAttribute(
         "aria-current",
-        link.hash === (repair ? "#repairs" : models ? "#models" : "#replay")
-          ? "page"
-          : "false",
+        link.hash === current ? "page" : "false",
       );
   };
   switchView();

@@ -1,30 +1,47 @@
 import { useEffect, useRef, useState } from "react";
 import { mountPairs } from "../showcase/policy-panel.js";
 import "../showcase/policy-panel.css";
-import { mountRepairs } from "../showcase/repair-panel.js";
+import { mountRepairs, mountSafeguards } from "../showcase/repair-panel.js";
 import "../showcase/repair-panel.css";
 import { Experiment } from "./evidence";
 
-function Results({ data, repair }: { data: unknown; repair: boolean }) {
+const views = [
+  {
+    name: "policy-pairs",
+    title: "정책별 판정",
+    label: "정책별 생성 모델 비교",
+    cls: "pp-panel",
+    mount: mountPairs,
+  },
+  {
+    name: "policy-repairs",
+    title: "입력 변경",
+    label: "입력 변경 실험",
+    cls: "rp-panel",
+    mount: mountRepairs,
+  },
+  {
+    name: "policy-safeguards",
+    title: "정책 대조",
+    label: "정책 대조 결과",
+    cls: "sg-panel",
+    mount: mountSafeguards,
+  },
+] as const;
+type View = (typeof views)[number];
+
+function Results({ data, view }: { data: unknown; view: View }) {
   const root = useRef<HTMLElement>(null);
   useEffect(() => {
     const node = root.current!;
-    if (repair) mountRepairs(node, data);
-    else mountPairs(node, data);
+    view.mount(node, data);
     return () => node.replaceChildren();
-  }, [data, repair]);
-  return (
-    <section
-      className={repair ? "rp-panel" : "pp-panel"}
-      aria-label={repair ? "입력 변경 실험" : "정책별 생성 모델 비교"}
-      ref={root}
-    />
-  );
+  }, [data, view]);
+  return <section className={view.cls} aria-label={view.label} ref={root} />;
 }
 
 export function PolicyPanel() {
-  const [repair, setRepair] = useState(false);
-  const name = repair ? "policy-repairs" : "policy-pairs";
+  const [view, setView] = useState<View>(views[0]);
   return (
     <>
       <div
@@ -32,19 +49,18 @@ export function PolicyPanel() {
         role="group"
         aria-label="생성 모델 비교 방식"
       >
-        <button aria-pressed={!repair} onClick={() => setRepair(false)}>
-          정책별 판정
-        </button>
-        <button aria-pressed={repair} onClick={() => setRepair(true)}>
-          입력 변경
-        </button>
+        {views.map((item) => (
+          <button
+            key={item.name}
+            aria-pressed={view === item}
+            onClick={() => setView(item)}
+          >
+            {item.title}
+          </button>
+        ))}
       </div>
-      <Experiment<unknown>
-        key={name}
-        name={name}
-        label={repair ? "입력 변경 실험" : "생성 모델 비교"}
-      >
-        {(data) => <Results data={data} repair={repair} />}
+      <Experiment<unknown> key={view.name} name={view.name} label={view.label}>
+        {(data) => <Results data={data} view={view} />}
       </Experiment>
     </>
   );
