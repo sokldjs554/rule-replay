@@ -91,7 +91,7 @@ def wire(reference, monkeypatch):
 
     monkeypatch.setattr(http.client, "HTTPSConnection", Server)
     monkeypatch.setattr(cli, "build", lambda root: manifest)
-    monkeypatch.setattr(verification.time, "sleep", waits.append)
+    monkeypatch.setattr(verification, "sleep", waits.append)
     return faults, calls, waits
 
 

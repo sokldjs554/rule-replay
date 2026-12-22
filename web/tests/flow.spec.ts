@@ -685,12 +685,13 @@ test("save versions and evaluate a frozen synthetic trace", async ({
   if (await confirm.isVisible()) await confirm.click();
   const score = page.getByRole("button", { name: "선택 판본 채점" });
   await score.click();
-  await expect(rg.getByRole("status")).toContainText("의도한 변경");
+  const verdict = rg.getByRole("status").filter({ hasText: "최근 판정" });
+  await expect(verdict).toContainText("의도한 변경");
   await page
     .getByRole("combobox", { name: "접수 관측" })
     .selectOption("missing");
   await score.click();
-  await expect(rg.getByRole("status")).toContainText("회귀 발생");
+  await expect(verdict).toContainText("회귀 발생");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

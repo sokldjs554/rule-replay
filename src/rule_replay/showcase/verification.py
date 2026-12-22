@@ -1,9 +1,9 @@
 """Verify responses against one trusted commit, stopping at the first final decision."""
 
 import json
-import time
 from collections.abc import Iterable, Iterator
 from dataclasses import asdict
+from time import sleep
 from typing import Literal
 
 from rule_replay.showcase.build import revision
@@ -15,7 +15,7 @@ from rule_replay.showcase.inputs import Manifest
 def observations(expected: Manifest, target: Target) -> Iterator[Probe]:
     for index in range(MAX_ROUNDS):
         if index and target.loopback_port is None:
-            time.sleep(2)
+            sleep(2)
         yield collect(expected, target)
 
 
