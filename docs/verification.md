@@ -1240,3 +1240,30 @@ uv run --frozen --with llama-cpp-python==0.3.19 python -m rule_replay.experiment
 ```
 
 CPU와 컴파일 옵션에 따라 새 실행의 결과가 달라질 수 있다. 저장된 원문은 덮어쓰지 않는다. 기본 CI는 추론 패키지를 설치하지 않고 저장된 응답을 검사한다.
+
+
+### 정책 변경과 모델 교체를 구분한 결과
+
+[실습 48의 두 함수](../src/rule_replay/experiments/shifts.py)를 사용해 같은 주문의 v7과 v8을 먼저 비교하고, 다음으로 두 모델의 완전 일치와 오승인 변화를 비교한다. [모델 비교 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#models)은 모델별 각 칸을 왼쪽 v7, 오른쪽 v8로 표시한다.
+
+| 정책 전후 결과 | 0.5B | 1.5B |
+|---|---:|---:|
+| 두 판본 일치 | 3 | 3 |
+| 두 판본 오답 | 6 | 3 |
+| v8에서만 일치 | 1 | 1 |
+| 기존 판단 회귀 | 0 | 1 |
+| 변경 미반영 | 0 | 3 |
+| 변경 후 다른 오답 | 1 | 0 |
+| 미응답 포함 | 0 | 0 |
+
+두 모델 모두 R15, F72, F49에서만 전후 판단이 일치했다. 비교 가능한 주문 11건에서 모델 교체에 따른 완전 일치율 차이는 0.0%p다. 모두 거절이 정답인 세 주문이다. 완전 일치가 늘거나 줄어든 주문은 각각 0건이지만 개별 응답은 다르다. R10의 v8에서 0.5B는 검토로 바꿨고 1.5B는 거절을 유지했다. R07에서 1.5B가 기존 승인을 놓쳤다. 두 모델 모두 v8 승인 자체가 0건이므로 신규 오승인과 해소 건수가 0이어도 자동 처리에 적합하다는 결론을 내릴 수 없다.
+
+[통합 검사](../tests/test_policy_pairs_report.py)는 정답 9쌍과 모델별 예측 각 16쌍을 조합한 2,304개 합성 비교를 포함한다. 실제 추론 건수에는 포함하지 않는다. 공개 응답 원문을 바꾸면 두 모델 모두 조회 API가 503을 반환하고 정적 빌드가 중단되는지 확인한다. 빌드 검사는 현재 커밋을 입력으로 사용한다. 임의의 커밋은 기존 버전 검증 단계에서 먼저 거부된다.
+
+[API](../src/rule_replay/api.py)와 정적 사이트에는 개발 사례의 질문, 정답 근거, 판본별 예측과 집계만 전달한다. 잠금 평가와 실제 원장은 읽지 않는다. 정적 빌드에서 비교 모듈과 스타일은 기존 JS와 CSS에 포함하며 공개 파일 수는 5개로 유지한다.
+
+```bash
+uv run --frozen pytest -q labs/48_policy_pairs tests/test_policy_pairs_report.py
+uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
+npm test --prefix web -- tests/policy-pairs.spec.ts tests/showcase.spec.ts
+```

@@ -10,7 +10,7 @@
 
 ## 읽기 전용 데모
 
-[공개 데모 열기](https://rule-replay-showcase.ykh13571.chatgpt.site/) · [배포 버전 일치 검증](docs/verification.md#실습-47--데모-http-응답)
+[공개 데모 열기](https://rule-replay-showcase.ykh13571.chatgpt.site/) · [모델 비교 열기](https://rule-replay-showcase.ykh13571.chatgpt.site/#models) · [배포 버전 일치 검증](docs/verification.md#실습-47--데모-http-응답)
 
 같은 화면을 로컬에서 실행하려면 저장소 루트에서 아래 명령을 사용한다.
 
@@ -228,10 +228,21 @@ Make 사용자는 첫 터미널에서 `make install && make init && make api`, �
 
 ### 두 생성 모델의 반품 판정
 
+[공개 데모 → 모델 비교](https://rule-replay-showcase.ykh13571.chatgpt.site/#models)에서 **R07**을 누른다. 구매 7일째는 두 정책 모두 승인 대상이다. 1.5B는 v7에서 승인했지만 v8에서는 검토로 바꿨다. 이 주문은 정책 변경에 따른 기존 판단 회귀다. 0.5B도 전후를 모두 맞히지 못했기 때문에 모델을 교체하면서 완전 일치를 잃은 주문으로는 세지 않는다.
+
+| Qwen2.5 Instruct | v7 정답 | v8 정답 | 전후 모두 정답 | v8 승인 응답 |
+|---|---:|---:|---:|---:|
+| 0.5B | 4/11 | 4/11 | 3/11 | 0/11 |
+| 1.5B | 7/11 | 4/11 | 3/11 | 0/11 |
+
+두 모델 모두 v8에서 승인 대상 주문을 한 건도 승인하지 않았다. 모델별 신규 오승인 0건을 안전성의 근거로 사용할 수 없다. 앱의 **모델 비교 → 생성 모델의 반품 판정**과 `GET /v1/experiments/policy-pairs`에서 같은 결과를 확인할 수 있다.
+
+[데스크톱](docs/policy-pairs-desktop.png) · [모바일](docs/policy-pairs-mobile.png)
+
 [실습 48](labs/48_policy_pairs/)에서는 Qwen2.5 Instruct 0.5B와 1.5B에 같은 반품 주문 11건을 v7과 v8로 따로 제시했다. 아래 명령은 저장된 실제 CPU 응답 44개와 개발 정답표를 나란히 표시한다. 모델을 내려받거나 API를 호출하지 않는다.
 
 ```bash
-uv run --frozen python labs/48_policy_pairs/pairs_demo.py
+uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 ```
 
 [수집 기록과 한계](docs/verification.md#실습-48--두-생성-모델의-반품-판정) · [실행 조건](src/rule_replay/experiments/policy_capture.py)
