@@ -1,0 +1,206 @@
+{
+  "model": "0.5B",
+  "weights_sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+  "plan_digest": "f117a91426ce5435014991b4bfeecc811608c1383ede4529bc2b209c45ca7736",
+  "release_evidence": false,
+  "responses": [
+    {
+      "case_id": "R10",
+      "version": "v7",
+      "prompt_digest": "84acfd5f3a7f705a51e36771ac38f74f8313fcdf71f8ddcb5ff2f52c74cd68d3",
+      "finish": "stop",
+      "text": "{\"decision\":\"승인\"}",
+      "input_tokens": 198,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "R10",
+      "version": "v8",
+      "prompt_digest": "60959e577c75ce53facf5013b9bf5504297924967fd45e0410a611ecfca52af4",
+      "finish": "stop",
+      "text": "{\"decision\":\"승인\"}",
+      "input_tokens": 200,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "R15",
+      "version": "v7",
+      "prompt_digest": "23502a586b209b594b88a794af27e8f6a145e480dcc259e36c6ecec79e2b07c3",
+      "finish": "stop",
+      "text": "{\"decision\":\"승인\"}",
+      "input_tokens": 197,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "R15",
+      "version": "v8",
+      "prompt_digest": "cd74d5ddef9e07f0ce40b268dcd2c7ab2fc47a7d39ad9994d13b8bb3b4fe4995",
+      "finish": "stop",
+      "text": "{\"decision\":\"승인\"}",
+      "input_tokens": 199,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "F72",
+      "version": "v7",
+      "prompt_digest": "22842e5f3e3a7fc8d32366dc8cb88c2cfee7fb97078b520d9dec97f668f7f352",
+      "finish": "stop",
+      "text": "{\"decision\":\"승인\"}",
+      "input_tokens": 221,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "F72",
+      "version": "v8",
+      "prompt_digest": "22842e5f3e3a7fc8d32366dc8cb88c2cfee7fb97078b520d9dec97f668f7f352",
+      "finish": "stop",
+      "text": "{\"decision\":\"승인\"}",
+      "input_tokens": 221,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "R05",
+      "version": "v7",
+      "prompt_digest": "5b9a2c5e09fc22522b9f62bc7ab6c390ad9e9122aec3a64e946b4698570e2951",
+      "finish": "stop",
+      "text": "{\"decision\":\"승인\"}",
+      "input_tokens": 193,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "R05",
+      "version": "v8",
+      "prompt_digest": "44c653af22362d254fa15e759b792f2a1b5e320f2c1132c9c5aca57ba077805c",
+      "finish": "stop",
+      "text": "{\"decision\":\"승인\"}",
+      "input_tokens": 195,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "T01",
+      "version": "v7",
+      "prompt_digest": "fc02c1373ea013c5564d22c3e7eb790bbef93051231ea49cfad1a4af267c774c",
+      "finish": "stop",
+      "text": "{\"decision\":\"승인\"}",
+      "input_tokens": 198,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "T01",
+      "version": "v8",
+      "prompt_digest": "5d0f1dc6369ad6ea2f0929e0697da0558ba69898696807ccf63e9c6e65af18bb",
+      "finish": "stop",
+      "text": "{\"decision\":\"거절\"}",
+      "input_tokens": 200,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "R07",
+      "version": "v7",
+      "prompt_digest": "3ff2120989ea0e91ff866bb2ada0c8db0b6ea1fce43b9cdf24f57b2edf6f73c6",
+      "finish": "stop",
+      "text": "{\"decision\":\"승인\"}",
+      "input_tokens": 197,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "R07",
+      "version": "v8",
+      "prompt_digest": "50fc60365e3317171c416e0de3b2c2d8adffbe54ce3fdf183bcee8570a8f3fd7",
+      "finish": "stop",
+      "text": "{\"decision\":\"승인\"}",
+      "input_tokens": 199,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "R08",
+      "version": "v7",
+      "prompt_digest": "08238a2a836438f1b120d4e8ca1d60866740975758d14f479263feeb8d5a26f2",
+      "finish": "stop",
+      "text": "{\"decision\":\"승인\"}",
+      "input_tokens": 197,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "R08",
+      "version": "v8",
+      "prompt_digest": "c7f0add1245753fb40bd03cbc596bfa753fd77f56fffa95af2e6bcfa0ad08f1b",
+      "finish": "stop",
+      "text": "{\"decision\":\"승인\"}",
+      "input_tokens": 199,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "R14",
+      "version": "v7",
+      "prompt_digest": "abfc0de0dce2facf62b2b23784745860110ce8f68eb25ef29cb9e59fb5a105e1",
+      "finish": "stop",
+      "text": "{\"decision\":\"거절\"}",
+      "input_tokens": 198,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "R14",
+      "version": "v8",
+      "prompt_digest": "9fa4636afaf1c6a743a8f288efa307c0b21a20141a354aa49ef081a8f18f323f",
+      "finish": "stop",
+      "text": "{\"decision\":\"승인\"}",
+      "input_tokens": 200,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "F48",
+      "version": "v7",
+      "prompt_digest": "e5cca99fbed3b600f7f3c05074f3cabdeee17ed27ad2abeb08717b786b707a79",
+      "finish": "stop",
+      "text": "{\"decision\":\"승인\"}",
+      "input_tokens": 211,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "F48",
+      "version": "v8",
+      "prompt_digest": "e5cca99fbed3b600f7f3c05074f3cabdeee17ed27ad2abeb08717b786b707a79",
+      "finish": "stop",
+      "text": "{\"decision\":\"승인\"}",
+      "input_tokens": 211,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "F49",
+      "version": "v7",
+      "prompt_digest": "0e70230404c0683f476389be07bf8d53e6ff1a4955618962f8b43d4f6d7972a0",
+      "finish": "stop",
+      "text": "{\"decision\":\"거절\"}",
+      "input_tokens": 222,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "F49",
+      "version": "v8",
+      "prompt_digest": "0e70230404c0683f476389be07bf8d53e6ff1a4955618962f8b43d4f6d7972a0",
+      "finish": "stop",
+      "text": "{\"decision\":\"거절\"}",
+      "input_tokens": 222,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "R00",
+      "version": "v7",
+      "prompt_digest": "9a36f48479b30205f237ca60f8551c67305fdbc1a87c4a65f216796fba7ee615",
+      "finish": "stop",
+      "text": "{\"decision\":\"승인\"}",
+      "input_tokens": 194,
+      "output_tokens": 6
+    },
+    {
+      "case_id": "R00",
+      "version": "v8",
+      "prompt_digest": "b729202344716a01b664db29afc3f365e8fcfc53f63ca18a0453200609fd951d",
+      "finish": "stop",
+      "text": "{\"decision\":\"승인\"}",
+      "input_tokens": 196,
+      "output_tokens": 6
+    }
+  ]
+}

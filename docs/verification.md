@@ -1267,3 +1267,27 @@ uv run --frozen pytest -q labs/48_policy_pairs tests/test_policy_pairs_report.py
 uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 npm test --prefix web -- tests/policy-pairs.spec.ts tests/showcase.spec.ts
 ```
+
+## 실습 49 · 입력 변경 실험
+
+[실행 전 고정한 코드](https://github.com/sokldjs554/rule-replay/commit/0bbd280899dd56a818e47f8a6a9653362c9a9613)로 실습 48의 공개 주문 11건과 같은 가중치, 엔진, 디코딩 설정을 사용했다. 기존 44개 응답을 보존하고 로컬 CPU로 [0.5B](../src/rule_replay/data/policy_focus_05.json)와 [1.5B](../src/rule_replay/data/policy_focus_15.json)를 22회씩 새로 실행했다. 새 응답 44개 모두 정상 종료하고 형식 검사를 통과했다.
+
+[변경 입력](../src/rule_replay/experiments/policy_focus.py)은 한국어 질문과 상품별 한 조항을 함께 제시한다. 프로그램이 기산점과 단위, 시행일 적용 여부를 정리한다. 신선식품의 48시간은 172,800초다. 한계값과 경과값의 비교는 모델에 맡긴다. 영어 지시문과 가상의 5일 기한 예시도 동시에 변경했다. 실험 전에 입력 방식을 고정했으나 기존 오류를 보고 설계했고 프로그램 보조와 지시문이 함께 바뀌어 개별 변경의 효과를 분리할 수 없다.
+
+| Qwen2.5 Instruct | v7 일치 기존 → 변경 | v8 일치 기존 → 변경 | v8 승인 대상 중 승인 | v8 오승인 |
+|---|---:|---:|---:|---:|
+| 0.5B | 4 → 6 | 4 → 8 | 0 → 7 / 7 | 0 → 2 |
+| 1.5B | 7 → 11 | 4 → 8 | 0 → 5 / 7 | 0 → 0 |
+
+각 판본의 분모는 11건이다. 0.5B는 R15와 F72를 두 판본에서 모두 잘못 승인했다. R10은 v8을 맞히면서 v7 정답을 잃었다. 1.5B는 v8의 R08과 R10을 계속 거절했다. 시행일 전 구매한 T01은 두 모델 다 v8에서 검토를 거절로 바꿨다. 이 사례는 오승인만 세면 드러나지 않는다.
+
+[실습 49](../labs/49_repair/)의 두 함수로 다음 독립 평가 후보를 선별한다. 이후 평가에서는 다른 주문으로 정책 변경 대상, 기존 승인·거절 유지, 경계 직후, 시행일 불확실 사례를 구분해야 한다. 이번 결과는 반복 사용한 개발 주문과 r1 초안에 한정한다. 독립 평가와 배포 판정에는 사용할 수 없고 실제 반품 원장을 변경하지 않았다.
+
+저장된 응답은 아래 첫 두 명령으로 확인한다. 새 추론은 선택 사항이다. 실습 48에서 준비한 가중치와 빌드 도구가 있는 경우에만 마지막 두 명령을 실행한다. 출력 경로가 이미 있으면 새 경로를 지정한다.
+
+```bash
+uv run --frozen pytest -q labs/49_repair/test_repair_setup.py
+uv run --frozen python labs/49_repair/repair_demo.py
+uv run --frozen --with llama-cpp-python==0.3.19 python -m rule_replay.experiments.policy_capture --focused --model 0.5B --weights .cache/policy-pairs/05.gguf --out .cache/policy-pairs/focus-05.json
+uv run --frozen --with llama-cpp-python==0.3.19 python -m rule_replay.experiments.policy_capture --focused --model 1.5B --weights .cache/policy-pairs/15.gguf --out .cache/policy-pairs/focus-15.json
+```

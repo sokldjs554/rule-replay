@@ -62,16 +62,16 @@ def checked_labels():
     return oracle.labels
 
 
-def pairs(capture: Capture, model: str) -> tuple[PolicyPair, ...]:
+def pairs(capture: Capture, model: str, *, focused: bool = False) -> tuple[PolicyPair, ...]:
     if (
         model not in MODELS
         or capture.model != model
         or capture.weights_sha256 != MODELS[model]["sha256"]
-        or capture.plan_digest != plan_digest()
+        or capture.plan_digest != plan_digest(focused=focused)
         or capture.release_evidence is not False
     ):
         raise ValueError("모델 또는 실행 조건이 다릅니다.")
-    prompts = requests()
+    prompts = requests(focused=focused)
     answers = {}
     for row in capture.responses:
         key = (row.case_id, row.version)
