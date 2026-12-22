@@ -1160,7 +1160,7 @@ uv run --frozen pytest -q labs/46_parity/test_parity_setup.py
 
 출력은 새 디렉터리에만 생성한다. `site/`에 HTML, CSS, JavaScript, 합성 데이터 JSON과 아이콘을 저장한다. 파일명, 길이, SHA-256과 전체 Git 커밋을 담은 `manifest.json`은 공개 폴더 밖에 둔다. [준비 검사](../labs/46_parity/test_parity_setup.py)는 같은 커밋의 두 빌드가 바이트 단위로 일치하는지 확인한다. 저장소 외부의 검토표와 잠금 평가 자료는 읽지 않는다. 실행 환경에 설정된 DB와 비밀값도 내보내지 않는다.
 
-[브라우저 검사](../web/tests/showcase.spec.ts)는 데스크톱과 모바일에서 6개 조건을 전환하고 HTTP 요청이 로컬 정적 서버의 GET에만 한정되는지 확인한다. HTML과 데이터 커밋이 다르거나 읽기 전용·배포 근거 설정이 잘못되면 결과를 숨긴다. 공개 후보 폴더와 기준은 [실습 46](../labs/46_parity/)의 두 함수로 대조한다. 원격 서비스에 실제로 배포된 버전과의 일치는 아직 검증하지 않았다.
+[브라우저 검사](../web/tests/showcase.spec.ts)는 데스크톱과 모바일에서 6개 조건을 전환하고 HTTP 요청이 로컬 정적 서버의 GET에만 한정되는지 확인한다. HTML과 데이터 커밋이 다르거나 읽기 전용·배포 근거 설정이 잘못되면 결과를 숨긴다. 공개 후보 폴더와 기준은 [실습 46](../labs/46_parity/)의 두 함수로 대조한다. 원격 응답은 실습 47의 별도 명령으로 확인한다.
 
 [데스크톱](showcase-desktop.png) · [모바일](showcase-mobile.png) · [화면 캡처에 사용한 커밋](https://github.com/sokldjs554/rule-replay/commit/62de71cfa2a4e0bb669d01836f11892ba6894ea7)
 
@@ -1184,3 +1184,20 @@ uv run --frozen pytest -q labs/46_parity/test_parity_setup.py
 uv run --frozen pytest -q labs/46_parity tests/test_showcase_verification.py
 uv run --frozen python labs/46_parity/parity_demo.py --scenario clean --check
 ```
+
+
+## 실습 47 · 데모 HTTP 응답
+
+[판정 함수](../src/rule_replay/showcase/delivery_check.py)와 [관측 실행기](../src/rule_replay/showcase/verification.py)를 [실습](../labs/47_delivery/)과 제품 명령에서 함께 사용한다. CI는 로컬 임시 서버로만 요청한다. 원격 검사는 직접 관리하는 데모 주소를 지정한 경우에만 실행한다.
+
+```bash
+uv run --frozen pytest -q labs/47_delivery tests/test_showcase_delivery.py
+uv run --frozen python -m rule_replay.showcase --verify-loopback
+uv run --frozen python labs/47_delivery/delivery_demo.py --scenario combined --check
+```
+
+마지막 명령은 종료 코드 1을 예상한다. 스크립트가 503을 반환할 때도 데이터의 변경은 확인할 수 있다. 이때 전체 대조 결과는 null이고 변경된 JSON은 blocked, 스크립트는 retry에 남는다. 확인된 불일치가 우선하므로 다음 회차로 넘어가지 않는다.
+
+HTTPS 모드에서는 같은 커밋의 파일 5개와 대조한다. 첫 화면은 디렉터리 URL로 요청한다. 2회 연속 일치하면 verified로 종료한다. 처음 확인한 차단은 뒤의 정상 응답으로 지워지지 않는다. 최대 5회 내에 판정하지 못하면 inconclusive로 종료한다. 종료 코드는 일치 0, 차단 1, 미확정 또는 검사 실행 오류 2다. 인증서 검증 오류나 기준 변경 시 성공 결과를 출력하지 않는다.
+
+[통합 검사](../tests/test_showcase_delivery.py)는 실제 루프백 서버, 외부 통신 없는 HTTP 응답 모의 실험, 1~5회 판정 순서 363가지를 포함한다. 명령의 verified는 관측 시점에 검사한 경로에만 적용된다. 전체 CDN의 상태, 목록 밖 파일 노출 여부, 서비스 가용성 또는 배포 승인을 보증하지 않는다.
