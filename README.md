@@ -255,7 +255,15 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 앱의 **모델 비교 → 입력 변경**, `GET /v1/experiments/policy-repairs`, `uv run --frozen python labs/49_repair/repair_demo.py --check`에서 같은 기록을 확인할 수 있다.
 
-[실습 50](labs/50_safeguard/)은 공개 응답 44개를 정답표와 분리해 재생한다. `uv run --frozen python labs/50_safeguard/safeguard_demo.py`로 같은 주문의 정책 수치와 모델 응답을 확인할 수 있다. 정책 대조와 승인 유지율 감사는 직접 작성할 부분이다.
+### 정책 대조로 오승인과 미해결 구분하기
+
+[실습 50](labs/50_safeguard/)에서 변경 입력의 응답 44개를 정책 기한 및 소급 조건과 대조했다. 공개 개발 주문 11건의 v8 정답 수는 0.5B에서 8건에서 11건으로, 1.5B에서 8건에서 9건으로 늘었다. 0.5B의 오승인 두 건이 사라졌다. 1.5B가 거절했던 R08, R10은 검토로 넘어갔고 여전히 미해결이다.
+
+[정책 대조 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#safeguards)에서 **0.5B → 오답 정정 → T01**을 선택하면 적용 미정으로 검토를 복원한 이유가 보인다. **1.5B → 미해결 → R08**에서는 기한 안에 든 주문의 거절을 검토로 돌린 과정을 확인할 수 있다. 이 실험은 반복 사용한 합성 주문과 초안 정답표에 한정한다.
+
+앱의 **모델 비교 → 정책 대조**, `GET /v1/experiments/policy-safeguards`, `uv run --frozen python labs/50_safeguard/safeguard_demo.py --check`가 같은 기록을 사용한다.
+
+[데스크톱](docs/safeguard-desktop.png) · [모바일](docs/safeguard-mobile.png) · [실험 결과와 한계](docs/verification.md#실습-50--정책-대조와-승인-유지)
 
 ### 실험 비용 미리 계산
 

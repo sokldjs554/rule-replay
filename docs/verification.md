@@ -1312,3 +1312,26 @@ npm test --prefix web -- tests/repair-panel.spec.ts tests/policy-pairs.spec.ts t
 ```
 
 통합 과정에서 정적 자료에 `policy_repairs`를 추가한 첫 빌드가 기존 공개 필드 목록과 달라 실습 46의 여섯 시나리오가 실패했다. 공개 항목 하나를 명시적으로 추가하고 그 안의 주문, 효과, 집계와 판본별 예측도 허용 필드 목록으로 검사한다. 두 실험 모두 `release_evidence=false`를 유지한다.
+
+## 실습 50 · 정책 대조와 승인 유지
+
+[제출 함수](../src/rule_replay/experiments/safeguard.py)에 경과량, 기한, 단위, 경계 포함 여부, 적용 여부와 변경 입력의 예측만 전달했다. [실행기](../src/rule_replay/experiments/safeguard_inputs.py)는 44개의 판정을 모두 끝낸 뒤 정답표와 실습 48의 기존 입력 기록을 결합한다. 각 모델에 같은 주문 11건을 사용했다. 표의 화살표는 실습 49 변경 입력에서 정책 대조 후로의 변화다.
+
+| Qwen2.5 | v7 정답 | v8 정답 | v8 오승인 | v8 검토 | 회복 승인 유지 | 미해결 주문 | 독립 평가 |
+|---|---:|---:|---:|---:|---:|---:|---|
+| 0.5B | 6 → 11 | 8 → 11 | 2 → 0 | 0 → 1 | 7/7 | 0 | 후보 |
+| 1.5B | 11 → 11 | 8 → 9 | 0 → 0 | 0 → 3 | 5/5 | 2 | 보류 |
+
+두 모델 모두 대조 후 새 승인, 오승인, 회귀, 미응답은 없었다. 0.5B는 v7에서 5개, v8에서 3개 오답을 고쳤다. 주문 단위 중복을 제거하면 F72, R08, R10, R15, T01의 5건이다. F72는 수령 후 72시간으로 48시간 기한을 넘겼다. T01은 v8 소급 여부가 미정이라 검토를 복원했다.
+
+1.5B의 v8 검토 3건 중 T01은 정답이다. R08과 R10은 각각 8일과 10일이 지나 14일 기한 안에 있다. 모델의 거절을 검토로 보냈고 새 승인을 만들지 않았다. 정답은 승인이므로 두 건은 미해결이다. 승인 유지율은 실습 49에서 되찾은 승인만 분모로 사용하므로 5/5여도 이 두 건이 남는다.
+
+공개 합성 주문과 r1 초안을 반복 사용했다. 정책 수치와 적용 여부를 프로그램이 제공한 결합 결과다. 모델을 다시 학습하거나 새로 추론하지 않았다. 후보는 별도의 독립 평가 대상으로 검토할 수 있다는 뜻이며, 실주문 및 배포 권한은 없다.
+
+[추가 검사](../tests/test_safeguard_report.py)는 기한 단위 2개, 경계 포함 여부 2개, 적용 상태 2개, 경계 전후 3개, 예측 4개의 96가지 조건을 확인한다. 두 판본의 정답 9쌍과 세 단계별 예측 16쌍씩의 36,864가지 조합도 검사했다. 합성 검사는 모델 실행 건수에 포함하지 않는다. 원본 응답 4개, 정답표 또는 정책이 변경되면 실험 API는 503을 반환하고 공개 빌드는 중단된다.
+
+```bash
+uv run --frozen pytest -q labs/50_safeguard tests/test_safeguard_report.py
+uv run --frozen python labs/50_safeguard/safeguard_demo.py --check
+npm test --prefix web -- tests/safeguard-panel.spec.ts tests/repair-panel.spec.ts tests/policy-pairs.spec.ts tests/showcase.spec.ts
+```

@@ -14,7 +14,7 @@ uv run --frozen pytest -q labs/50_safeguard/test_safeguard_setup.py
 uv run --frozen python labs/50_safeguard/safeguard_demo.py
 ```
 
-준비 검사 24개가 통과하면 시작한다. 기본 명령은 주문 11건 × 정책 2개에 대한 두 모델의 변경 입력 응답을 나란히 보여 준다. 아래에서 수정할 파일은 [safeguard.py](safeguard.py)와 [test_safeguard_custom.py](test_safeguard_custom.py) 두 개다.
+준비 검사 24개가 통과하면 시작한다. 기본 명령은 주문 11건 × 정책 2개에 대한 두 모델의 변경 입력 응답을 나란히 보여 준다. [제출한 코드](https://github.com/sokldjs554/rule-replay/commit/9ff4cef1f70498fedd3f36b50e21df0d55d131ae)를 [제품 모듈](../../src/rule_replay/experiments/safeguard.py)에 그대로 옮겼다. [실습](safeguard.py)과 [조회 API](../../src/rule_replay/experiments/safeguard_report.py), [공개 데모](https://rule-replay-showcase.ykh13571.chatgpt.site/#safeguards)가 같은 판정을 사용한다.
 
 ## 1. 한 응답을 정책과 대조하기
 
@@ -106,14 +106,14 @@ audit_safeguards(())
 # Audit((), (), None, (), (), (), (), (), (), "hold")
 ```
 
-## 3. 직접 작성할 테스트 두 개
+## 3. 직접 작성한 테스트 두 개
 
 [test_safeguard_custom.py](test_safeguard_custom.py)에 공개 검사와 다른 예시를 직접 만들고 반환 객체 전체를 비교한다.
 
 1. `test_receipt_boundary_and_uncertain_application`에서 48시간을 초로 표현한다. 승인 예측에 대해 경계 포함, 경계 제외, 경계 포함에서 1초 초과를 각각 확인한다. 1초 초과 상태에서 적용 미정으로 바꿔 승인과 미응답의 우선순위를 검증한다.
 2. `test_recovered_approval_and_hidden_promotion`에서 첫 주문은 v8 승인 회복 후 유지, 둘째 주문은 v7에서 focused의 거절을 guarded가 정답인 승인으로 바꾼 경우를 만든다. 나머지 예측은 모두 정답으로 둔다. 두 행을 역순으로 넣어도 회복률이 유지되고 새 승인 때문에 차단되는지 확인한다. 둘째 주문을 뺀 집계도 검증한다.
 
-## 4. 실행과 제출 전 확인
+## 4. 실행과 검증
 
 ```bash
 uv run --frozen pytest -q labs/50_safeguard/test_safeguard_contract.py -k test_check
@@ -124,4 +124,4 @@ uv run --frozen pytest -q labs/50_safeguard
 uv run --frozen python labs/50_safeguard/safeguard_demo.py --check
 ```
 
-준비 24개, 공개 40개씩 두 묶음, 직접 작성하는 검사 2개로 목표는 **106 passed**다. 시작 시 82개는 NotImplementedError로 실패한다. 제출 전 기본 CI에는 이번 실습의 준비 검사만 포함된다. 마지막 명령은 두 모델의 판본별 대조 이유와 집계를 보여 준다. 특정 실험 결과가 나오도록 ID를 하드코딩하지 않는다.
+준비 24개, 공개 검사 80개, 직접 작성한 테스트 2개를 합한 **106개**를 기본 CI에 포함했다. [통합 검사](../../tests/test_safeguard_report.py)는 경계 조건 96개와 세 단계 예측 조합 36,864개를 추가로 대조한다. [실측 결과와 한계](../../docs/verification.md#실습-50--정책-대조와-승인-유지)
