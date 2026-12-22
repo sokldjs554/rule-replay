@@ -364,3 +364,21 @@ a {
     margin-top: 14px;
   }
 }
+#views {
+  display: flex;
+  gap: 22px;
+  border-bottom: 1px solid var(--edge);
+  margin-bottom: 18px;
+}
+#views a {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--muted);
+  padding: 6px 3px 11px;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+}
+#views a[aria-current="page"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}

@@ -95,4 +95,11 @@ def pairs(capture: Capture, model: str) -> tuple[PolicyPair, ...]:
 def recorded() -> tuple[tuple[PolicyPair, ...], tuple[PolicyPair, ...]]:
     baseline = Capture.model_validate_json(store.data_file("policy_qwen_05"))
     candidate = Capture.model_validate_json(store.data_file("policy_qwen_15"))
+    fingerprints = (
+        "e69789354f96be4cf5c0b367de988d74d5df3d135c7557f6a22a26b02c6c1fa8",
+        "c86a0977346f93b869bb38f499980993cb225c77951f93a5a0f3f2871158823a",
+    )
+    for capture, expected in zip((baseline, candidate), fingerprints, strict=True):
+        if digest(capture.model_dump(mode="json")) != expected:
+            raise ValueError("공개한 모델 응답 기록이 변경됐습니다.")
     return pairs(baseline, "0.5B"), pairs(candidate, "1.5B")

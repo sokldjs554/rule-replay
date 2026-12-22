@@ -14,7 +14,7 @@ uv run --frozen pytest -q labs/48_policy_pairs/test_shifts_setup.py
 uv run --frozen python labs/48_policy_pairs/pairs_demo.py
 ```
 
-준비 검사와 표 출력은 구현 전에도 실행된다. 수정할 파일은 [shifts.py](shifts.py)와 [test_shifts_custom.py](test_shifts_custom.py) 두 개다. 두 함수는 전달받은 값만 사용한다. 실제 기록의 ID, 크기, 모델명에 의존하지 않는다.
+[제출 코드](https://github.com/sokldjs554/rule-replay/commit/7334ab540b405019ed9c4b46d080bb5a98ed1938)를 [제품 모듈](../../src/rule_replay/experiments/shifts.py)에 그대로 옮겼다. [실습](shifts.py), [조회 API](../../src/rule_replay/experiments/policy_report.py), [공개 데모](https://rule-replay-showcase.ykh13571.chatgpt.site/#models)가 같은 판정을 사용한다. 두 함수는 전달받은 값만 사용한다. 실제 기록의 ID, 크기, 모델명에 의존하지 않는다.
 
 - 정책 축은 한 모델의 v7과 v8이다. 일반 상품 기한은 7일에서 14일로 늘었다. 신선식품은 수령 후 48시간을 유지한다. 시행일 전 주문의 소급 여부는 v8에서 미정이다.
 - 모델 축은 같은 주문을 처리한 Qwen2.5 Instruct 0.5B와 1.5B다. 모든 모델에서 전후 판정이 모두 맞아야 그 모델의 해당 주문이 완전 일치다.
@@ -86,22 +86,22 @@ compare_models((), ())
 # Comparison(0, (), (), (), None, (), (), ())
 ```
 
-## 3. 직접 작성할 검사
+## 3. [직접 작성한 검사](test_shifts_custom.py)
 
 `test_shifts_custom.py`에서 독립적인 예시를 만들고 반환 객체 전체를 비교한다. 공개 테스트의 상수는 가져오지 않는다.
 
 1. `test_incomplete_old_and_known_unsafe_new`에서 새 정답이 검토인 주문을 만든다. 기준 모델은 두 정답을 모두 맞혔다. 후보 모델은 v7이 미응답이고 v8은 승인이다. 후보의 Shift와 전체 Comparison을 검사한다. 후보의 v8도 None으로 바꿨을 때 위험 분류 변화를 확인한다.
 2. `test_net_zero_with_different_risks`에서 두 주문을 사용한다. 한 주문은 기존 오승인이 해소되며 완전 일치가 되고 다른 주문은 완전 일치에서 잘못된 승인으로 바뀐다. 후보 튜플을 역순으로 놓는다. delta가 0이어도 개선·회귀, 신규 위험·해소 위험의 ID를 구별하는지 확인한다.
 
-## 4. 제출 전 실행
+## 4. 재현하기
 
 ```bash
 uv run --frozen pytest -q labs/48_policy_pairs/test_shifts_contract.py -k test_shift_
 uv run --frozen pytest -q labs/48_policy_pairs/test_shifts_contract.py -k test_compare
-uv run --frozen ruff format labs/48_policy_pairs/shifts.py labs/48_policy_pairs/test_shifts_custom.py
+uv run --frozen ruff format --check labs/48_policy_pairs src/rule_replay/experiments/shifts.py
 uv run --frozen ruff check labs/48_policy_pairs
 uv run --frozen pytest -q labs/48_policy_pairs
 uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 ```
 
-준비 검사 28개, 공개 검사 74개, 직접 작성할 검사 2개로 총 **104개**가 목표다. 작성 전에는 미구현 76개가 실패한다. 기본 CI에는 준비 검사만 등록했다. [실험 조건과 재수집 방법](../../docs/verification.md#실습-48--두-생성-모델의-반품-판정)
+준비 검사 28개, 공개 검사 74개, 직접 작성한 검사 2개로 총 **104개**를 기본 CI에 포함한다. [통합 검사](../../tests/test_policy_pairs_report.py)에서는 API와 공개 자료의 일치, 기록 변경 차단, 모델별 두 판정의 조합을 확인한다. [실험 조건과 재수집 방법](../../docs/verification.md#실습-48--두-생성-모델의-반품-판정)

@@ -26,6 +26,7 @@ from rule_replay.experiments import (
     load_capture,
     load_profile,
     margins,
+    policy_report,
     quote,
     recheck_results,
     recovery,
@@ -275,6 +276,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def travel_report() -> travel.TravelReport:
         """Run isolated travel scenarios. No external calls or release evidence."""
         return travel.report()
+
+    @api.get("/v1/experiments/policy-pairs")
+    def policy_pairs() -> policy_report.PolicyReport:
+        """Compare archived synthetic predictions without running inference or writing orders."""
+        try:
+            return policy_report.report()
+        except (ValueError, OSError) as error:
+            raise HTTPException(503, "저장된 모델 응답을 검증할 수 없습니다.") from error
 
     @api.get("/v1/experiments/returns")
     def benchmark() -> Report:

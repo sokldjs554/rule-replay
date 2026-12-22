@@ -11,7 +11,7 @@
     <title>Rule Replay · 반품 정책 변경 검토</title>
     <link rel="icon" href="./mark.svg" />
     <link rel="stylesheet" href="./demo.css" />
-    <script defer src="./app.js"></script>
+    <script type="module" src="./app.js"></script>
   </head>
   <body>
     <header>
@@ -43,6 +43,16 @@
         </div>
       </div>
       <div id="loading" role="status">검증 기록을 불러오고 있습니다…</div>
+      <div id="views" hidden role="group" aria-label="데모 화면">
+        <a href="#replay">실행 기록</a>
+        <a href="#models">모델 비교</a>
+      </div>
+      <section
+        id="pair-panel"
+        class="pp-panel"
+        aria-label="정책별 생성 모델 비교"
+        hidden
+      ></section>
       <div class="layout" hidden>
         <nav aria-label="실행 조건">
           <h2>실행 조건 <span>06</span></h2>
