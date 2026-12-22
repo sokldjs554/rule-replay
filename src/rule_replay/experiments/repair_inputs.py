@@ -51,14 +51,19 @@ class RepairSummary:
     action: Action
 
 
-def recorded_trials(model: str) -> tuple[Trial, ...]:
-    """Check both prompt plans separately and match the same model by order ID."""
+def focused_capture(model: str) -> Capture:
     if model not in FOCUSED:
         raise ValueError("지원하지 않는 모델입니다.")
     name, fingerprint = FOCUSED[model]
     capture = Capture.model_validate_json(store.data_file(name))
     if digest(capture.model_dump(mode="json")) != fingerprint:
         raise ValueError("공개한 변경 입력 응답 기록이 변경됐습니다.")
+    return capture
+
+
+def recorded_trials(model: str) -> tuple[Trial, ...]:
+    """Check both prompt plans separately and match the same model by order ID."""
+    capture = focused_capture(model)
     focused = pairs(capture, model, focused=True)
     small, large = recorded()
     previous = small if model == "0.5B" else large

@@ -255,6 +255,8 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 앱의 **모델 비교 → 입력 변경**, `GET /v1/experiments/policy-repairs`, `uv run --frozen python labs/49_repair/repair_demo.py --check`에서 같은 기록을 확인할 수 있다.
 
+[실습 50](labs/50_safeguard/)은 공개 응답 44개를 정답표와 분리해 재생한다. `uv run --frozen python labs/50_safeguard/safeguard_demo.py`로 같은 주문의 정책 수치와 모델 응답을 확인할 수 있다. 정책 대조와 승인 유지율 감사는 직접 작성할 부분이다.
+
 ### 실험 비용 미리 계산
 
 **모델 비교 → 모델 → 실험 비용 미리 계산**에서 같은 11건을 두 생성 모델로 처리하는 가상 실험을 계산한다. 입력·출력 단가는 100만 토큰당 달러로 최대 소수점 셋째 자리까지 입력한다. 토큰 상한은 호출마다 적용하며 최초 시도와 모든 재시도에 같은 상한을 가정한다. 견적은 기존 CPU 검색 측정치와 별도로 표시한다. 실제 모델 호출, 예산 예약, 결제는 발생하지 않는다.

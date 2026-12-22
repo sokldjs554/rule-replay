@@ -62,7 +62,10 @@ def checked_labels():
     return oracle.labels
 
 
-def pairs(capture: Capture, model: str, *, focused: bool = False) -> tuple[PolicyPair, ...]:
+def validated_answers(
+    capture: Capture, model: str, *, focused: bool = False
+) -> dict[tuple[str, str], Outcome | None]:
+    """Verify prompt bindings without loading labels."""
     if (
         model not in MODELS
         or capture.model != model
@@ -80,6 +83,11 @@ def pairs(capture: Capture, model: str, *, focused: bool = False) -> tuple[Polic
         answers[key] = read_answer(row)
     if answers.keys() != prompts.keys():
         raise ValueError("필수 응답 기록이 없습니다.")
+    return answers
+
+
+def pairs(capture: Capture, model: str, *, focused: bool = False) -> tuple[PolicyPair, ...]:
+    answers = validated_answers(capture, model, focused=focused)
     return tuple(
         PolicyPair(
             label.case_id,
