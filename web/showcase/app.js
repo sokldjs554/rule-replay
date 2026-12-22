@@ -106,20 +106,28 @@ async function start() {
   byId("revision").textContent = "GitHub · " + commit.slice(0, 7) + " ↗";
   const panel = byId("pair-panel");
   mountPairs(panel, data.policy_pairs);
+  const repairs = byId("repair-panel");
+  mountRepairs(repairs, data.policy_repairs);
   const layout = document.querySelector(".layout");
   const intro = document.querySelector(".intro p");
   const replayText = intro.textContent;
   const switchView = () => {
     const models = location.hash === "#models";
-    layout.hidden = models;
+    const repair = location.hash === "#repairs";
+    layout.hidden = models || repair;
+    repairs.hidden = !repair;
     panel.hidden = !models;
-    intro.textContent = models
-      ? "같은 주문에 두 정책을 적용하고 두 모델의 판단을 정답표와 비교합니다."
-      : replayText;
+    intro.textContent = repair
+      ? "같은 모델에서 입력을 바꿨을 때 돌아온 승인과 새로 생긴 오류를 비교합니다."
+      : models
+        ? "같은 주문에 두 정책을 적용하고 두 모델의 판단을 정답표와 비교합니다."
+        : replayText;
     for (const link of byId("views").children)
       link.setAttribute(
         "aria-current",
-        link.hash === (models ? "#models" : "#replay") ? "page" : "false",
+        link.hash === (repair ? "#repairs" : models ? "#models" : "#replay")
+          ? "page"
+          : "false",
       );
   };
   switchView();

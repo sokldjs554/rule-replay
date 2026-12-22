@@ -30,6 +30,7 @@ from rule_replay.experiments import (
     quote,
     recheck_results,
     recovery,
+    repair_report,
     repeats,
     rollout,
     sizing_report,
@@ -284,6 +285,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return policy_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "저장된 모델 응답을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/policy-repairs")
+    def policy_repairs() -> repair_report.RepairReport:
+        """Inspect the recorded prompt experiment. No inference, release or order mutation."""
+        try:
+            return repair_report.report()
+        except (ValueError, OSError) as error:
+            raise HTTPException(503, "입력 변경 실험 기록을 검증할 수 없습니다.") from error
 
     @api.get("/v1/experiments/returns")
     def benchmark() -> Report:
