@@ -10,6 +10,7 @@ from sqlalchemy import Connection
 
 from rule_replay import db, store
 from rule_replay.compare import replay
+from rule_replay.experiments import policy_report
 from rule_replay.models import Contract, Outcome
 from rule_replay.release import service
 from rule_replay.showcase.inputs import FILES, Check, Manifest, asset, observe
@@ -120,7 +121,13 @@ def evidence(commit: str) -> bytes:
             ]
     finally:
         engine.dispose()
-    doc = dict(commit=commit, read_only=True, release_evidence=False, samples=rows)
+    doc = dict(
+        commit=commit,
+        read_only=True,
+        release_evidence=False,
+        samples=rows,
+        policy_pairs=policy_report.report().model_dump(mode="json"),
+    )
     return (json.dumps(doc, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode()
 
 
@@ -135,6 +142,12 @@ def _render() -> tuple[Manifest, dict[str, bytes]]:
         if path.is_symlink():
             raise ValueError("Unexpected link in demo assets")
         data[name] = path.read_bytes()
+    # The same ES module and scoped styles render the app and the five-file static site.
+    for name, source in (("app.js", "policy-panel.js"), ("demo.css", "policy-panel.css")):
+        path = ROOT / "web" / "showcase" / source
+        if path.is_symlink():
+            raise ValueError("Unexpected link in demo assets")
+        data[name] = path.read_bytes() + b"\n" + data[name]
     if data["index.html"].count(b"__COMMIT__") != 1 or revision() != commit:
         raise ValueError("Checkout or demo template changed")
     data["index.html"] = data["index.html"].replace(b"__COMMIT__", commit.encode("ascii"))

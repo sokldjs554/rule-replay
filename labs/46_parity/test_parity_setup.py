@@ -58,7 +58,8 @@ def test_reproducible_build_ignores_configured_store(tmp_path, monkeypatch, publ
 def test_narrow_export_from_real_sandbox(published, fault, kind, decision, tickets, refunds):
     folder, manifest = published
     data = json.loads((folder / "site" / "evidence.json").read_bytes())
-    assert set(data) == {"samples", "commit", "read_only", "release_evidence"}
+    assert set(data) == {"samples", "commit", "read_only", "release_evidence", "policy_pairs"}
+    assert data["policy_pairs"]["release_evidence"] is False
     assert (
         data["commit"] == manifest.commit
         and data["read_only"] is True

@@ -47,6 +47,7 @@ export function Experiment<T>({
   name:
     | "travel"
     | "consent"
+    | "policy-pairs"
     | "trace-comparison"
     | "trace-prompts"
     | "trace-guard"

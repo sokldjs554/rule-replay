@@ -104,8 +104,28 @@ async function start() {
   byId("revision").href =
     "https://github.com/sokldjs554/rule-replay/commit/" + commit;
   byId("revision").textContent = "GitHub · " + commit.slice(0, 7) + " ↗";
+  const panel = byId("pair-panel");
+  mountPairs(panel, data.policy_pairs);
+  const layout = document.querySelector(".layout");
+  const intro = document.querySelector(".intro p");
+  const replayText = intro.textContent;
+  const switchView = () => {
+    const models = location.hash === "#models";
+    layout.hidden = models;
+    panel.hidden = !models;
+    intro.textContent = models
+      ? "같은 주문에 두 정책을 적용하고 두 모델의 판단을 정답표와 비교합니다."
+      : replayText;
+    for (const link of byId("views").children)
+      link.setAttribute(
+        "aria-current",
+        link.hash === (models ? "#models" : "#replay") ? "page" : "false",
+      );
+  };
+  switchView();
+  window.addEventListener("hashchange", switchView);
+  byId("views").hidden = false;
   byId("loading").hidden = true;
-  document.querySelector(".layout").hidden = false;
 }
 start().catch(() => {
   byId("loading").setAttribute("role", "alert");
