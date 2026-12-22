@@ -10,6 +10,7 @@ from typing import Literal
 from pydantic import StrictInt
 
 from rule_replay import store
+from rule_replay.experiments import policy_focus
 from rule_replay.models import KST, Contract, Outcome, Policy, Scenario
 from rule_replay.policy.document import digest
 
@@ -60,7 +61,19 @@ class Capture(Contract):
     responses: tuple[Response, ...]
 
 
-def plan_digest() -> str:
+def plan_digest(*, focused: bool = False) -> str:
+    if focused:
+        return digest(
+            [
+                MODELS,
+                RUNTIME,
+                ENGINE,
+                DECODE,
+                policy_focus.SYSTEM,
+                Answer.model_json_schema(),
+                "focus-v1",
+            ]
+        )
     return digest([MODELS, RUNTIME, ENGINE, DECODE, SYSTEM, Answer.model_json_schema()])
 
 
@@ -85,11 +98,12 @@ def prompt(order: Scenario, policy: Policy) -> str:
     return f"<|im_start|>system\n{SYSTEM}<|im_end|>\n<|im_start|>user\n{payload}<|im_end|>\n<|im_start|>assistant\n"
 
 
-def requests() -> dict[tuple[str, str], str]:
+def requests(*, focused: bool = False) -> dict[tuple[str, str], str]:
+    render = policy_focus.prompt if focused else prompt
     cases = [Scenario.model_validate(c) for c in json.loads(store.data_file("cases"))]
     policies = [Policy.model_validate_json(store.data_file(v)) for v in VERSIONS]
     return {
-        (c.id, p.version): prompt(c, p) for c in cases if c.intent == "return" for p in policies
+        (c.id, p.version): render(c, p) for c in cases if c.intent == "return" for p in policies
     }
 
 
@@ -105,7 +119,7 @@ def read_answer(row: Response) -> Outcome | None:
         return None
 
 
-def run(model: str, path: Path) -> Capture:
+def run(model: str, path: Path, *, focused: bool = False) -> Capture:
     with path.open("rb") as stream:
         sha = hashlib.file_digest(stream, "sha256").hexdigest()
     if sha != MODELS[model]["sha256"]:
@@ -117,7 +131,7 @@ def run(model: str, path: Path) -> Capture:
     schema = json.dumps(Answer.model_json_schema(), ensure_ascii=False)
     rows = []
     with closing(llama_cpp.Llama(model_path=str(path), verbose=False, **ENGINE)) as engine:
-        for (case_id, version), text in requests().items():
+        for (case_id, version), text in requests(focused=focused).items():
             grammar = llama_cpp.LlamaGrammar.from_json_schema(schema, verbose=False)
             engine.reset()
             try:
@@ -138,7 +152,7 @@ def run(model: str, path: Path) -> Capture:
     return Capture(
         model=model,
         weights_sha256=sha,
-        plan_digest=plan_digest(),
+        plan_digest=plan_digest(focused=focused),
         release_evidence=False,
         responses=tuple(rows),
     )
@@ -149,10 +163,13 @@ def main():
     parser.add_argument("--model", choices=MODELS, required=True)
     parser.add_argument("--weights", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument(
+        "--focused", action="store_true", help="실습 49 단일 조항과 단위 정규화 입력"
+    )
     args = parser.parse_args()
     if args.out.exists():
         parser.error("새 출력 경로를 지정하세요.")
-    result = run(args.model, args.weights)
+    result = run(args.model, args.weights, focused=args.focused)
     with args.out.open("x", encoding="utf8") as stream:
         stream.write(result.model_dump_json(indent=2) + "\n")
 
