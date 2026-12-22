@@ -94,6 +94,7 @@ class Wire:
 
 
 def read(monkeypatch, payload, name="app.js"):
+    monkeypatch.setattr(delivery, "getproxies_environment", lambda: {})
     wire = Wire(payload)
 
     def connect(host, timeout):

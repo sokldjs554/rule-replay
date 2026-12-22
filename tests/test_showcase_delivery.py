@@ -10,7 +10,7 @@ from itertools import product
 import pytest
 
 from rule_replay.showcase import __main__ as cli
-from rule_replay.showcase import verification
+from rule_replay.showcase import delivery, verification
 from rule_replay.showcase.delivery import MEDIA, Decision, Probe, Reply
 from rule_replay.showcase.delivery_check import summarize
 from rule_replay.showcase.inputs import FILES, Check
@@ -49,6 +49,7 @@ def reference(tmp_path_factory):
 
 @pytest.fixture
 def wire(reference, monkeypatch):
+    monkeypatch.setattr(delivery, "getproxies_environment", lambda: {})
     manifest, data = reference
     calls = []
     waits = []
@@ -163,3 +164,38 @@ def test_all_history_shapes_against_suffix_and_first_occurrence():
             assert summarize(tuple(cases[c] for c in sequence)) == Decision(
                 state, streak, first
             ), pattern
+
+
+def test_https_proxy_and_bypass(monkeypatch):
+    target = delivery.Target.public(URL)
+    for name in ("HTTPS_PROXY", "https_proxy", "no_proxy", "NO_PROXY"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("HTTPS_PROXY", "http://proxy.example.org:8123")
+    connection = target.connect()
+    assert (connection.host, connection.port) == ("proxy.example.org", 8123)
+    assert (connection._tunnel_host, connection._tunnel_port) == (target.host, 443)
+    monkeypatch.setenv("NO_PROXY", ".example.org")
+    direct = target.connect()
+    assert (direct.host, direct.port, direct._tunnel_host) == (target.host, 443, None)
+    monkeypatch.setenv("https_proxy", "http://local-proxy.example.org")
+    monkeypatch.delenv("NO_PROXY")
+    assert target.connect().port == 80
+    local = delivery.Target("127.0.0.1", "/", 3192).connect()
+    assert (local.host, local.port) == ("127.0.0.1", 3192)
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "http://user:hidden@proxy.example.org/",
+        "https://proxy.example.org/",
+        "http://proxy.example.org:99999/",
+        "http://proxy.example.org/?token=hidden",
+        "http://proxy.example.org/unexpected",
+    ],
+)
+def test_unsupported_proxy_stops_without_exposing_secrets(monkeypatch, address):
+    monkeypatch.setattr(delivery, "getproxies_environment", lambda: {"https": address})
+    with pytest.raises(ValueError, match="HTTPS_PROXY") as error:
+        delivery.Target.public(URL).connect()
+    assert address not in str(error.value) and "hidden" not in str(error.value)
