@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+from contextlib import closing
 from pathlib import Path
 from typing import Literal
 
@@ -115,7 +116,7 @@ def run(model: str, path: Path) -> Capture:
         raise ValueError("llama-cpp-python 판본을 확인하세요.")
     schema = json.dumps(Answer.model_json_schema(), ensure_ascii=False)
     rows = []
-    with llama_cpp.Llama(model_path=str(path), verbose=False, **ENGINE) as engine:
+    with closing(llama_cpp.Llama(model_path=str(path), verbose=False, **ENGINE)) as engine:
         for (case_id, version), text in requests().items():
             grammar = llama_cpp.LlamaGrammar.from_json_schema(schema, verbose=False)
             engine.reset()
