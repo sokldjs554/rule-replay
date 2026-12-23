@@ -275,7 +275,7 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 [실습 55](labs/55_deadline/)에서 고객 질문에 기한 비교식을 덧붙이자 v8 모델 정답은 30건에서 38건으로 늘었다. 정책 대조 후에는 1건을 회복하고 기존 정답 2건을 잃어 47건에서 46건으로 줄었다. 비교식 적용을 중단하고 원래 입력을 유지한다. [기한 비교 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#deadline) · [검증 기록](docs/verification.md#실습-55--기한-비교식-추가)
 
-[실습 56](labs/56_retry/)은 정책 대조에서 기한 안의 거절이 발견될 때만 비교식을 넣어 다시 묻는다. 최종 정오와 함께 실제 호출 여부, 권한을 벗어난 판정 변경, 추가 토큰을 검증한다.
+[실습 56](labs/56_retry/)에서는 기한 안의 거절에만 비교식을 추가해 다시 물었다. 고정 응답 재생에서 96개 판정 중 3개를 다시 물어 미해결 주문 2건을 회복했다. v7과 v8 모두 정책 대조 후 48/48이지만 기존 표본을 재사용했으므로 **독립 재평가 후보**로만 남긴다. [재질의 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#retry) · [검증 기록](docs/verification.md#실습-56--선택적-재질의)
 
 ### 실험 비용 미리 계산
 
