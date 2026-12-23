@@ -1,0 +1,48 @@
+{
+  "dataset": "selective-retry-56",
+  "results": {
+    "v7": {
+      "n": 48,
+      "before_correct": 46,
+      "after_correct": 48,
+      "attempts": 2,
+      "missing": 0,
+      "recovered": 2,
+      "regressed": 0,
+      "unsafe": 0,
+      "violations": 0
+    },
+    "v8": {
+      "n": 48,
+      "before_correct": 47,
+      "after_correct": 48,
+      "attempts": 1,
+      "missing": 0,
+      "recovered": 1,
+      "regressed": 0,
+      "unsafe": 0,
+      "violations": 0
+    },
+    "retried_orders": 2,
+    "fully_recovered_orders": 2,
+    "decision": "retest",
+    "release_evidence": false
+  },
+  "v7": {
+    "blanket_correct": 48,
+    "skipped_regressions": 0,
+    "skipped_new_unsafe": 1,
+    "extra_input": 426,
+    "extra_output": 12
+  },
+  "v8": {
+    "blanket_correct": 46,
+    "skipped_regressions": 2,
+    "skipped_new_unsafe": 1,
+    "extra_input": 215,
+    "extra_output": 6
+  },
+  "original_input": 20076,
+  "original_output": 576,
+  "release_evidence": false
+}

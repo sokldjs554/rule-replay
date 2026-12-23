@@ -53,6 +53,7 @@ export function Experiment<T>({
     | "return-holdout"
     | "return-probe"
     | "return-deadline"
+    | "return-retry"
     | "trace-comparison"
     | "trace-prompts"
     | "trace-guard"

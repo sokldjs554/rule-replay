@@ -10,7 +10,7 @@ from shutil import copytree
 import parity_demo
 import pytest
 
-from rule_replay.experiments import deadline_report, probe_report, return_report
+from rule_replay.experiments import deadline_report, probe_report, retry_report, return_report
 from rule_replay.showcase.build import build
 from rule_replay.showcase.inputs import FILES, MAX_BYTES, Asset, Manifest, observe
 
@@ -69,11 +69,15 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
         "policy_safeguards",
         "return_holdout",
         "return_probe",
+        "return_retry",
         "return_deadline",
     }
     assert data["policy_pairs"]["release_evidence"] is False
     assert data["policy_repairs"]["release_evidence"] is False
     assert data["policy_safeguards"]["release_evidence"] is False
+    assert data["return_retry"] == retry_report.report().model_dump(mode="json")
+    assert data["return_retry"]["release_evidence"] is False
+    assert data["return_retry"]["results"]["release_evidence"] is False
     assert data["return_deadline"] == deadline_report.report().model_dump(mode="json")
     assert data["return_deadline"]["release_evidence"] is False
     assert data["return_deadline"]["results"]["release_evidence"] is False

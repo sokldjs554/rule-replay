@@ -15,6 +15,7 @@ from rule_replay.experiments import (
     policy_report,
     probe_report,
     repair_report,
+    retry_report,
     return_report,
     safeguard_report,
 )
@@ -135,6 +136,7 @@ def evidence(commit: str) -> bytes:
         samples=rows,
         policy_pairs=policy_report.report().model_dump(mode="json"),
         policy_repairs=repair_report.report().model_dump(mode="json"),
+        return_retry=retry_report.report().model_dump(mode="json"),
         return_deadline=deadline_report.report().model_dump(mode="json"),
         return_probe=probe_report.report().model_dump(mode="json"),
         return_holdout=return_report.report().model_dump(mode="json"),
@@ -158,6 +160,8 @@ def _render() -> tuple[Manifest, dict[str, bytes]]:
     for name, source in (
         ("app.js", "policy-panel.js"),
         ("demo.css", "policy-panel.css"),
+        ("app.js", "retry-panel.js"),
+        ("demo.css", "retry-panel.css"),
         ("app.js", "deadline-panel.js"),
         ("demo.css", "deadline-panel.css"),
         ("app.js", "probe-panel.js"),

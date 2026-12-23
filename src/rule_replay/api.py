@@ -34,6 +34,7 @@ from rule_replay.experiments import (
     recovery,
     repair_report,
     repeats,
+    retry_report,
     return_report,
     rollout,
     safeguard_report,
@@ -305,6 +306,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return safeguard_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "정책 대조 기록을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/return-retry")
+    def retry_summary() -> retry_report.Summary:
+        """Read only the offline aggregate. No live model calls or order updates."""
+        try:
+            return retry_report.report()
+        except (ValueError, OSError) as error:
+            raise HTTPException(503, "재질의 기록을 검증할 수 없습니다.") from error
 
     @api.get("/v1/experiments/return-deadline")
     def deadline_summary() -> deadline_report.Summary:
