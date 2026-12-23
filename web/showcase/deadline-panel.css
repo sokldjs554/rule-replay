@@ -1,0 +1,138 @@
+.dl-cards,
+.dl-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 20px 0;
+}
+.dl-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 13px 18px;
+  background: #f6f8fc;
+  border-radius: 12px;
+}
+.dl-card span {
+  grid-column: 1/-1;
+}
+.dl-card strong {
+  font-size: clamp(21px, 2.7cqw, 29px);
+  letter-spacing: -0.04em;
+}
+.dl-card b {
+  font-size: 14px;
+}
+.dl-gain,
+.dl-safe {
+  color: #087560;
+  font-weight: 700;
+}
+.dl-loss {
+  color: #af362b;
+  font-weight: 700;
+}
+.dl-grid {
+  grid-template-columns: 1.48fr 1fr;
+  gap: 26px;
+  margin: 24px 0;
+}
+.dl-panel .dl-table {
+  width: 100%;
+  min-width: 0;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 14px;
+}
+.dl-panel .dl-table :is(th, td) {
+  background: none;
+  border: 0;
+  border-bottom: 1px solid #e0e6f1;
+  white-space: nowrap;
+  padding: 13px 5px;
+  text-align: right;
+  font-size: inherit;
+}
+.dl-panel .dl-table th:first-child {
+  text-align: left;
+  color: #30405e;
+}
+.dl-panel .dl-table thead th {
+  font-size: 13px;
+  color: #52617e;
+  background: #f6f8fc;
+}
+.dl-table span {
+  display: inline-block;
+  min-width: 2.3em;
+}
+.dl-panel .ho-aside h3 {
+  font-size: 16px;
+  margin-top: 0;
+}
+.dl-panel .ho-aside p {
+  margin-top: 9px;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.dl-panel .ho-aside .dl-foot {
+  border-top: 1px solid #dae0ee;
+  padding-top: 10px;
+  font-size: 13px;
+}
+.dl-safe {
+  display: block;
+  margin-top: 12px;
+  font-size: 13px;
+}
+@container (max-width:800px) {
+  .dl-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .dl-card {
+    padding: 10px;
+  }
+}
+@container (max-width:565px) {
+  .dl-cards {
+    gap: 6px;
+  }
+  .dl-card {
+    display: flex;
+    align-items: start;
+    flex-direction: column;
+    padding: 9px 6px;
+  }
+  .dl-card strong {
+    font-size: clamp(14px, 5cqw, 20px);
+  }
+  .dl-card span {
+    font-size: 11px;
+  }
+  .dl-card b {
+    font-size: 12px;
+  }
+  .dl-panel .dl-table,
+  .dl-panel .dl-table thead th {
+    font-size: 12px;
+  }
+  .dl-panel .dl-table :is(th, td) {
+    padding: 11px 1px;
+  }
+  .dl-table span {
+    min-width: 1.95em;
+  }
+}
+@container (max-width:330px) {
+  .dl-panel .dl-table,
+  .dl-panel .dl-table thead th {
+    font-size: 11px;
+  }
+  .dl-card span {
+    font-size: 10px;
+  }
+  .dl-panel .dl-table th {
+    white-space: normal;
+  }
+}

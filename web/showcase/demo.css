@@ -382,7 +382,7 @@ a {
   border-color: var(--accent);
   color: var(--accent);
 }
-@media (max-width: 630px) {
+@media (max-width: 745px) {
   #views {
     justify-content: space-between;
     gap: 4px;
@@ -398,10 +398,10 @@ a {
     font-size: 13px;
   }
 }
-@media (max-width: 485px) {
+@media (max-width: 595px) {
   #views {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: 0 8px;
   }
   #views a {
