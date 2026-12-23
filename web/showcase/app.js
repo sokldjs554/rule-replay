@@ -110,8 +110,17 @@ async function start() {
   mountRepairs(repairs, data.policy_repairs);
   const safeguards = byId("safeguard-panel");
   mountSafeguards(safeguards, data.policy_safeguards);
+  const holdout = byId("holdout-panel");
+  mountHoldout(holdout, data.return_holdout);
   const intro = document.querySelector(".intro p");
   const views = new Map([
+    [
+      "#holdout",
+      [
+        holdout,
+        "새 합성 주문 48건에서 같은 모델 응답을 정책과 대조한 전후를 비교합니다.",
+      ],
+    ],
     ["#replay", [document.querySelector(".layout"), intro.textContent]],
     [
       "#models",
