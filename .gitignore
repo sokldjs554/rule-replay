@@ -96,3 +96,8 @@ retry-key-*.json
 Rule-Replay-57-*.zip
 Rule-Replay-57-*.html
 progress-retry-key-*.json
+
+# Offline audit of the independent retry run
+capture.jsonl
+freeze.json
+validation-01/
