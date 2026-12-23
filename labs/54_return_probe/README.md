@@ -2,11 +2,11 @@
 
 실습 53에서 기한 안의 일반 상품을 모델이 거절했고 정책 대조가 검토로 돌린 판정이 v7에 2건, v8에 1건 있었다. 겹치는 주문을 빼면 2건이다. 질문 문장만 뺀 입력에서 이 현상이 사라지는지 조사하고, 기존 정답이 손상된 주문도 찾는다.
 
-**작성할 파일은 [question_probe.py](question_probe.py)와 [test_question_probe_custom.py](test_question_probe_custom.py) 두 개다.** [입출력 자료형](../../src/rule_replay/experiments/probe_inputs.py)과 [공개 검사](test_question_probe_contract.py)는 제공한다. Python 3.12와 uv를 사용한다. 모델, 검토 파일, API 키가 필요 없다.
+[통합한 두 함수](../../src/rule_replay/experiments/question_probe.py)와 [직접 작성한 검사](test_question_probe_custom.py)를 확인할 수 있다. [입출력 자료형](../../src/rule_replay/experiments/probe_inputs.py)과 [공개 검사](test_question_probe_contract.py)는 제공한다. Python 3.12와 uv를 사용한다. 모델, 검토 파일, API 키가 필요 없다.
 
 ## 시작하기
 
-저장소 루트에서 실행한다. 처음에는 준비 검사 35개만 통과한다. 데모는 가상 주문 2건을 출력한다.
+저장소 루트에서 실행한다. 준비 검사 35개로 시작한다. 데모는 가상 주문 2건을 출력한다.
 
 ```bash
 uv sync --frozen
@@ -71,7 +71,7 @@ Audit(
 )
 ```
 
-## 3. 직접 작성할 검사와 실행 순서
+## 3. 직접 작성한 검사와 실행 순서
 
 1. 원시 응답은 다르지만 정책 대조 뒤 결과가 같은 사례를 만든다. 어떤 신호로 분류하는지와 두 결과값을 검증한다.
 2. 한 주문의 두 판본이 모두 회복되고 다른 주문에서 회귀가 발생한 네 행을 구성한다. 판본별 회복과 주문별 회복, 회귀, 최종 결정을 함께 확인한다.
@@ -81,9 +81,11 @@ uv run --frozen pytest -q labs/54_return_probe/test_question_probe_contract.py -
 uv run --frozen pytest -q labs/54_return_probe/test_question_probe_contract.py -k audit
 uv run --frozen pytest -q labs/54_return_probe/test_question_probe_custom.py
 uv run --frozen python labs/54_return_probe/probe_demo.py --check
-uv run --frozen ruff format labs/54_return_probe/question_probe.py labs/54_return_probe/test_question_probe_custom.py
+uv run --frozen ruff format --check src/rule_replay/experiments/question_probe.py labs/54_return_probe/test_question_probe_custom.py
 uv run --frozen ruff check labs/54_return_probe
 uv run --frozen pytest -q labs/54_return_probe
 ```
 
-제출 목표는 준비 35개, 단일 판정 48개, 집계 30개, 직접 작성 2개로 총 **115개** 통과다. 작성 전에는 80개가 미구현으로 실패한다. 기본 CI에는 준비 검사만 포함한다. 제출 후 코드를 검토하고 [고정한 실험](../../docs/verification.md#실습-54--질문-제거-실험)에 적용한다.
+준비 35개, 단일 판정 48개, 집계 30개, 직접 작성 2개로 총 **115개**를 기본 CI에 포함한다. 실습 폴더의 question_probe.py는 패키지에서 두 함수를 가져온다.
+
+[고정 자료 분석 결과](../../docs/verification.md#실습-54--질문-제거-실험)에서 미해결 주문 2건은 그대로 남고 v8에 회귀 3건이 발생했다. 질문 제거안을 중단하고 원래 처리를 유지했다.

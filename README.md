@@ -271,7 +271,7 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 [실습 53](labs/53_return_eval/)에서는 Qwen2.5-0.5B의 고정 응답 96개를 새 합성 주문 48건의 독립 정답표와 비교했다. v8은 정책 대조 전 30/48에서 대조 후 **47/48**로 개선됐다. 오승인은 11건에서 0건으로 줄었고 회귀는 없었다. 승인해야 할 1건이 검토로 남아 **평가 보류**다. [구간별 데모](https://rule-replay-showcase.ykh13571.chatgpt.site/#holdout) · [검증 방법과 한계](docs/verification.md#실습-53--반품-독립-평가)
 
-[실습 54](labs/54_return_probe/)는 기한 내 거절이 고객 질문에 민감한지 조사한다. 같은 주문을 반복 실행하고 질문만 뺀 결과와 비교한다. 변경 입력의 판정은 분석용으로만 사용한다.
+[실습 54](labs/54_return_probe/)에서 고객 질문을 제거해도 미해결 주문 2건은 회복되지 않았다. 정책 대조 후 v8 정답이 47/48에서 44/48로 줄어 **질문 제거안을 중단**했다. 기존 입력과 독립 평가 결과를 유지한다. [판본별 비교](https://rule-replay-showcase.ykh13571.chatgpt.site/#probe) · [원인과 한계](docs/verification.md#실습-54--질문-제거-실험)
 
 ### 실험 비용 미리 계산
 
