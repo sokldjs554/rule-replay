@@ -82,3 +82,6 @@ return-rulings-*.json
 return-capture-*.json
 return-eval-*.json
 .cache/return-eval/
+
+# Private lab 54 paired CPU captures
+return-probe-*.json
