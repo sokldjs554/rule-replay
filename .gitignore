@@ -88,3 +88,10 @@ return-probe-*.json
 
 # Private paired deadline comparison responses
 deadline-capture-*.json
+
+# Lab 57 private holdout and later review packets
+retry-candidates-*.json
+retry-capture-*.json
+retry-key-*.json
+Rule-Replay-57-*.zip
+Rule-Replay-57-*.html
