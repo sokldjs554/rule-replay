@@ -1663,3 +1663,22 @@ uv run --frozen python -m rule_replay.experiments.independent_retry --verify "$R
 ```
 
 RETRY_RUN은 저장소 외부의 비공개 실행 폴더다. freeze.json, capture.jsonl, review 아래의 두 제출본과 retry-key-final.json을 사용한다. 공개 저장소에는 주문 원문, 개별 응답과 정답표가 없다. 독립 평가에 사용한 표본으로 다음 수정을 설계하면 새로운 독립 평가가 필요하다.
+
+### 판정과 주문 단위의 회복
+
+[제출된 진단과 감사 함수](../src/rule_replay/experiments/residual.py)로 96개 기록을 순방향과 역순으로 재생했다. 두 판본에서 각각 정답 46개와 반복 거절 2개가 확인됐다. 최초 응답과 재질의 응답이 모두 거절이고 최종 검토로 남은 판정만 대상으로 삼아 두 가지 가정을 비교했다. 수정 범위는 정답을 참조하지 않고 정했다.
+
+| 비교 조건 | 회복한 판정 | 남은 오답 | 두 판본 모두 회복한 주문 | 감사 결과 |
+| --- | --- | --- | --- | --- |
+| 실측 유지 | 0 | 4 | 0 | 보류 |
+| v8만 승인으로 변경한다고 가정 | 2 | 2 | 0 | 보류 |
+| 두 판본 모두 승인으로 변경한다고 가정 | 4 | 0 | 2 | 독립 재평가 필요 |
+
+두 수정 가정은 같은 기록 위에서 판정만 바꾼 민감도 분석이다. 모델을 다시 실행하지 않았다. 허용 범위 안에서 수정해도 오승인이 될 수 있으므로 별도의 합성 검사에 해당 반례를 포함했다. 실측 결과와 운영 승인 상태는 그대로 유지한다.
+
+[공개 집계](../src/rule_replay/data/residual-58.json)는 독립 평가 집계와 함께 검증한다. 데모의 [잔여 실패](https://rule-replay-showcase.ykh13571.chatgpt.site/#residual)와 읽기 전용 GET `/v1/experiments/return-residual`이 같은 집계를 사용한다. 둘째 명령은 위의 비공개 원본이 있을 때 실행한다.
+
+```bash
+uv run --frozen python -m rule_replay.experiments.residual_report
+uv run --frozen python -m rule_replay.experiments.residual_report --verify "$ROUND_DIR" "$RETRY_CANDIDATES" "$RETRY_RUN"
+```

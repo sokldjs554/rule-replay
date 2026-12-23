@@ -118,8 +118,17 @@ async function start() {
   mountDeadline(deadline, data.return_deadline);
   const retry = byId("retry-panel");
   mountRetry(retry, data.return_retry);
+  const residual = byId("residual-panel");
+  mountResidual(residual, data.return_residual);
   const intro = document.querySelector(".intro p");
   const views = new Map([
+    [
+      "#residual",
+      [
+        residual,
+        "새 주문 48건에서 어떤 오답이 남았는지, 한 판본만 고치면 무엇이 달라지는지 살펴봅니다.",
+      ],
+    ],
     [
       "#retry",
       [
