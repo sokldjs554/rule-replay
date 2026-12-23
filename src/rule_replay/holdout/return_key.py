@@ -15,7 +15,9 @@ from rule_replay.policy.document import digest
 
 Version = Literal["v7", "v8"]
 Seat = Literal["a", "b"]
-PROTOCOL = "return-key-52-v1"
+Protocol = Literal["return-key-52-v1", "retry-key-57-v1"]
+PROTOCOL: Protocol = "return-key-52-v1"
+RETRY_PROTOCOL: Protocol = "retry-key-57-v1"
 TEMPLATE = Path(__file__).with_name("form") / "return_key.html"
 
 
@@ -73,7 +75,7 @@ class Entry(Contract):
 
 
 class Sheet(Contract):
-    protocol: Literal["return-key-52-v1"]
+    protocol: Protocol
     seat: Seat
     form: str
     kind: Literal["final"]
@@ -84,6 +86,26 @@ class Sheet(Contract):
 class Batch:
     source: str
     orders: tuple[pool.Order, ...]
+    protocol: Protocol = PROTOCOL
+
+
+def _template(batch: Batch) -> str:
+    # The original text is part of the signed-off lab 52 form fingerprint.
+    text = TEMPLATE.read_text(encoding="utf8")
+    if batch.protocol == PROTOCOL:
+        return text
+    if batch.protocol != RETRY_PROTOCOL:
+        raise ValueError("알 수 없는 검토 회차입니다.")
+    return (
+        text.replace("return-key-", "retry-key-")
+        .replace("반품 정책 검토", "반품 정책 검토 · 57")
+        .replace("반품 정책 독립 검토", "반품 정책 독립 검토 · 57")
+        .replace(
+            "수령일은 쓰지 않습니다.",
+            "수령일은 쓰지 않습니다. 7일과 14일은 각각 해당 판본의 기한에 포함됩니다.",
+        )
+        .replace("기한을 비교하세요.", "기한을 비교하세요. 구매일로 시행 여부를 먼저 확인합니다.")
+    )
 
 
 def load_round(folder: Path) -> Batch:
@@ -96,7 +118,7 @@ def load_round(folder: Path) -> Batch:
 def mapping(batch: Batch, seat: Seat) -> dict[str, pool.Order]:
     if seat not in ("a", "b"):
         raise ValueError("검토자 구분을 확인하세요.")
-    by_key = {digest([PROTOCOL, batch.source, seat, o.id]): o for o in batch.orders}
+    by_key = {digest([batch.protocol, batch.source, seat, o.id]): o for o in batch.orders}
     if not by_key or len(by_key) != len(batch.orders):
         raise ValueError("중복되거나 비어 있는 검토 자료입니다.")
     return dict(sorted(by_key.items()))
@@ -115,13 +137,13 @@ def packet(batch: Batch, seat: Seat) -> dict:
         }
         for key, order in mapping(batch, seat).items()
     ]
-    body = {"protocol": PROTOCOL, "seat": seat, "orders": rows}
-    return {**body, "form": digest([batch.source, body, TEMPLATE.read_text(encoding="utf8")])}
+    body = {"protocol": batch.protocol, "seat": seat, "orders": rows}
+    return {**body, "form": digest([batch.source, body, _template(batch)])}
 
 
 def render(batch: Batch, seat: Seat) -> str:
     payload = json.dumps(packet(batch, seat), ensure_ascii=False).replace("<", r"\u003c")
-    return TEMPLATE.read_text(encoding="utf8").replace("__PACKET__", payload)
+    return _template(batch).replace("__PACKET__", payload)
 
 
 def _unique(pairs):
@@ -137,7 +159,11 @@ def read_sheet(batch: Batch, seat: Seat, path: Path) -> dict[str, Entry]:
             raise ValueError
         raw = json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=_unique)
         sheet = Sheet.model_validate(raw)
-        if sheet.form != packet(batch, seat)["form"] or sheet.seat != seat:
+        if (
+            sheet.protocol != batch.protocol
+            or sheet.form != packet(batch, seat)["form"]
+            or sheet.seat != seat
+        ):
             raise ValueError
         index = mapping(batch, seat)
         if len(sheet.answers) != len(index) or {a.key for a in sheet.answers} != index.keys():
@@ -159,9 +185,10 @@ def paired_votes(batch: Batch, a: Path, b: Path) -> tuple[Vote, ...]:
 
 
 def export(batch: Batch, destination: Path):
+    lab = "57" if batch.protocol == RETRY_PROTOCOL else "52"
     destination.mkdir(mode=0o700, parents=True, exist_ok=False)
     for seat in ("a", "b"):
-        name = f"Rule-Replay-52-{seat.upper()}"
+        name = f"Rule-Replay-{lab}-{seat.upper()}"
         with ZipFile(destination / f"{name}.zip", "x", compression=ZIP_DEFLATED) as z:
             z.writestr(name + ".html", render(batch, seat).encode())
 

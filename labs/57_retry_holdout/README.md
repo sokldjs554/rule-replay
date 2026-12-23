@@ -6,7 +6,7 @@
 
 ## 시작하기
 
-저장소 루트에서 Python 3.12와 uv를 사용한다. [exposure.py](exposure.py)의 두 함수와 [test_exposure_custom.py](test_exposure_custom.py)의 두 검사만 작성한다. 공개 예제에는 정답, 모델 출력, 비공개 주문이 없다. API 키도 필요 없다.
+저장소 루트에서 Python 3.12와 uv를 사용한다. [제출한 함수](../../src/rule_replay/holdout/exposure.py)는 [실습 모듈](exposure.py)과 [비공개 검증](../../src/rule_replay/holdout/retry_review.py)에서 함께 사용한다. [직접 작성한 검사](test_exposure_custom.py)는 서로 다른 주문에 있는 조건과 차단 우선순위를 확인한다. 공개 예제에는 정답, 모델 출력, 비공개 주문이 없다.
 
 ```bash
 uv sync --frozen
@@ -112,9 +112,9 @@ uv run --frozen pytest -q labs/57_retry_holdout/test_exposure_contract.py -k cla
 uv run --frozen pytest -q labs/57_retry_holdout/test_exposure_contract.py -k audit
 uv run --frozen pytest -q labs/57_retry_holdout/test_exposure_custom.py
 uv run --frozen python labs/57_retry_holdout/exposure_demo.py --check
-uv run --frozen ruff format labs/57_retry_holdout/exposure.py labs/57_retry_holdout/test_exposure_custom.py
+uv run --frozen ruff format --check src/rule_replay/holdout/exposure.py labs/57_retry_holdout
 uv run --frozen ruff check labs/57_retry_holdout
 uv run --frozen pytest -q labs/57_retry_holdout
 ```
 
-준비 검사 47개, 단일 분류 41개, 전체 감사 49개, 직접 작성 2개로 총 **139개**다. 작성 전에는 47개가 통과하고 92개가 미구현으로 실패한다. 기본 CI는 준비 검사를 실행한다. 제출 후 실제 [분리 기록](../../docs/verification.md#실습-57--선택적-재질의-독립-평가-준비)과 새 후보에 적용한다.
+준비 47개, 단일 분류 41개, 전체 감사 49개, 직접 작성 2개로 총 **139개 검사**가 기본 CI에 포함된다. 고정 회차에서 v8의 새 조건 18개가 확인돼 [독립 검토 준비](../../docs/verification.md#실습-57--선택적-재질의-독립-평가-준비)를 마쳤다. 독립 검토와 모델 평가는 별도 단계다.

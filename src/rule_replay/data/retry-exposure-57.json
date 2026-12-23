@@ -1,0 +1,74 @@
+{
+  "screening": "1d58620eebb92bf5366f4c3efb7e5eb9c19f82dd68995f98b87a1afab4158406",
+  "exposure": {
+    "groups": [
+      {
+        "group": "general_0_7",
+        "n": 8,
+        "distinct_pairs": 8,
+        "paired": 8,
+        "recombined": 0,
+        "v7_only": 0,
+        "v8_only": 0,
+        "unseen": 0
+      },
+      {
+        "group": "general_8_14",
+        "n": 8,
+        "distinct_pairs": 7,
+        "paired": 8,
+        "recombined": 0,
+        "v7_only": 0,
+        "v8_only": 0,
+        "unseen": 0
+      },
+      {
+        "group": "general_15_plus",
+        "n": 8,
+        "distinct_pairs": 8,
+        "paired": 4,
+        "recombined": 0,
+        "v7_only": 1,
+        "v8_only": 0,
+        "unseen": 3
+      },
+      {
+        "group": "transition",
+        "n": 8,
+        "distinct_pairs": 8,
+        "paired": 6,
+        "recombined": 0,
+        "v7_only": 1,
+        "v8_only": 0,
+        "unseen": 1
+      },
+      {
+        "group": "fresh_to_48h",
+        "n": 8,
+        "distinct_pairs": 8,
+        "paired": 2,
+        "recombined": 0,
+        "v7_only": 0,
+        "v8_only": 0,
+        "unseen": 6
+      },
+      {
+        "group": "fresh_after_48h",
+        "n": 8,
+        "distinct_pairs": 8,
+        "paired": 2,
+        "recombined": 0,
+        "v7_only": 0,
+        "v8_only": 0,
+        "unseen": 6
+      }
+    ],
+    "blocked": 0,
+    "review": 0,
+    "novel_v8": 18,
+    "distinct_novel_v8": 18,
+    "decision": "ready",
+    "release_evidence": false
+  },
+  "release_evidence": false
+}
