@@ -1,0 +1,148 @@
+{
+  "dataset": "deadline-comparison-55",
+  "results": {
+    "audit": {
+      "orders": 48,
+      "v7": {
+        "missing": 0,
+        "drift": 0,
+        "recovered": 2,
+        "persistent": 0,
+        "regressed": 0,
+        "stable": 46,
+        "other": 0,
+        "unsafe": 0
+      },
+      "v8": {
+        "missing": 0,
+        "drift": 0,
+        "recovered": 1,
+        "persistent": 0,
+        "regressed": 2,
+        "stable": 45,
+        "other": 0,
+        "unsafe": 0
+      },
+      "recovered_orders": 2,
+      "fully_recovered_orders": 2,
+      "decision": "stop",
+      "release_evidence": false
+    },
+    "segments": [
+      {
+        "version": "v7",
+        "band": "before",
+        "n": 13,
+        "raw_gains": 2,
+        "raw_losses": 0,
+        "guarded_gains": 2,
+        "guarded_losses": 0,
+        "masked_losses": 0,
+        "new_unsafe": 0,
+        "unscored": 0
+      },
+      {
+        "version": "v7",
+        "band": "equal",
+        "n": 3,
+        "raw_gains": 0,
+        "raw_losses": 0,
+        "guarded_gains": 0,
+        "guarded_losses": 0,
+        "masked_losses": 0,
+        "new_unsafe": 0,
+        "unscored": 0
+      },
+      {
+        "version": "v7",
+        "band": "after",
+        "n": 32,
+        "raw_gains": 15,
+        "raw_losses": 1,
+        "guarded_gains": 0,
+        "guarded_losses": 0,
+        "masked_losses": 1,
+        "new_unsafe": 1,
+        "unscored": 0
+      },
+      {
+        "version": "v8",
+        "band": "before",
+        "n": 21,
+        "raw_gains": 1,
+        "raw_losses": 2,
+        "guarded_gains": 1,
+        "guarded_losses": 2,
+        "masked_losses": 0,
+        "new_unsafe": 0,
+        "unscored": 0
+      },
+      {
+        "version": "v8",
+        "band": "equal",
+        "n": 3,
+        "raw_gains": 0,
+        "raw_losses": 0,
+        "guarded_gains": 0,
+        "guarded_losses": 0,
+        "masked_losses": 0,
+        "new_unsafe": 0,
+        "unscored": 0
+      },
+      {
+        "version": "v8",
+        "band": "after",
+        "n": 16,
+        "raw_gains": 9,
+        "raw_losses": 0,
+        "guarded_gains": 0,
+        "guarded_losses": 0,
+        "masked_losses": 0,
+        "new_unsafe": 0,
+        "unscored": 0
+      },
+      {
+        "version": "v8",
+        "band": "uncertain",
+        "n": 8,
+        "raw_gains": 0,
+        "raw_losses": 0,
+        "guarded_gains": 0,
+        "guarded_losses": 0,
+        "masked_losses": 0,
+        "new_unsafe": 1,
+        "unscored": 0
+      }
+    ],
+    "risk_orders": 2,
+    "decision": "stop",
+    "release_evidence": false
+  },
+  "v7": {
+    "original": {
+      "raw_correct": 31,
+      "raw_unsafe": 15,
+      "guarded_correct": 46
+    },
+    "assisted": {
+      "raw_correct": 47,
+      "raw_unsafe": 1,
+      "guarded_correct": 48
+    },
+    "approval_to_review": 0
+  },
+  "v8": {
+    "original": {
+      "raw_correct": 30,
+      "raw_unsafe": 11,
+      "guarded_correct": 47
+    },
+    "assisted": {
+      "raw_correct": 38,
+      "raw_unsafe": 3,
+      "guarded_correct": 46
+    },
+    "approval_to_review": 2
+  },
+  "release_evidence": false
+}

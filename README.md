@@ -273,7 +273,7 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 [실습 54](labs/54_return_probe/)에서 고객 질문을 제거해도 미해결 주문 2건은 회복되지 않았다. 정책 대조 후 v8 정답이 47/48에서 44/48로 줄어 **질문 제거안을 중단**했다. 기존 입력과 독립 평가 결과를 유지한다. [판본별 비교](https://rule-replay-showcase.ykh13571.chatgpt.site/#probe) · [원인과 한계](docs/verification.md#실습-54--질문-제거-실험)
 
-[실습 55](labs/55_deadline/)는 질문을 유지한 채 기한과 경과량의 비교식을 추가한다. 경계와 적용 여부에 따라 모델의 정오 변화와 정책 대조 후 결과를 분리하고, 최종 점수가 가릴 수 있는 회귀와 새 오승인을 추적한다.
+[실습 55](labs/55_deadline/)에서 고객 질문에 기한 비교식을 덧붙이자 v8 모델 정답은 30건에서 38건으로 늘었다. 정책 대조 후에는 1건을 회복하고 기존 정답 2건을 잃어 47건에서 46건으로 줄었다. 비교식 적용을 중단하고 원래 입력을 유지한다. [기한 비교 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#deadline) · [검증 기록](docs/verification.md#실습-55--기한-비교식-추가)
 
 ### 실험 비용 미리 계산
 

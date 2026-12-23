@@ -21,6 +21,7 @@ from rule_replay.experiments import (
     closure_report,
     collection_report,
     contrast_report,
+    deadline_report,
     followup_report,
     guard_results,
     load_capture,
@@ -304,6 +305,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return safeguard_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "정책 대조 기록을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/return-deadline")
+    def deadline_summary() -> deadline_report.Summary:
+        """Serve the frozen comparison without changing eligibility or release state."""
+        try:
+            return deadline_report.report()
+        except (ValueError, OSError) as error:
+            raise HTTPException(503, "기한 비교 기록을 검증할 수 없습니다.") from error
 
     @api.get("/v1/experiments/return-probe")
     def return_probe_summary() -> probe_report.Summary:

@@ -114,8 +114,17 @@ async function start() {
   mountHoldout(holdout, data.return_holdout);
   const probe = byId("probe-panel");
   mountProbe(probe, data.return_probe);
+  const deadline = byId("deadline-panel");
+  mountDeadline(deadline, data.return_deadline);
   const intro = document.querySelector(".intro p");
   const views = new Map([
+    [
+      "#deadline",
+      [
+        deadline,
+        "고객 질문을 유지하고 경과량과 기한의 비교식을 한 줄 더하면 판단이 좋아질까요?",
+      ],
+    ],
     [
       "#probe",
       [

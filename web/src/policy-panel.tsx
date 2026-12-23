@@ -7,6 +7,8 @@ import { mountHoldout } from "../showcase/holdout-panel.js";
 import "../showcase/holdout-panel.css";
 import { mountProbe } from "../showcase/probe-panel.js";
 import "../showcase/probe-panel.css";
+import { mountDeadline } from "../showcase/deadline-panel.js";
+import "../showcase/deadline-panel.css";
 import { Experiment } from "./evidence";
 
 const views = [
@@ -44,6 +46,13 @@ const views = [
     label: "질문 제거 실험",
     cls: "ho-panel qp-panel",
     mount: mountProbe,
+  },
+  {
+    name: "return-deadline",
+    title: "기한 비교",
+    label: "기한 비교식 실험",
+    cls: "ho-panel dl-panel",
+    mount: mountDeadline,
   },
 ] as const;
 type View = (typeof views)[number];

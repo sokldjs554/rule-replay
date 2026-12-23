@@ -52,6 +52,7 @@ export function Experiment<T>({
     | "policy-safeguards"
     | "return-holdout"
     | "return-probe"
+    | "return-deadline"
     | "trace-comparison"
     | "trace-prompts"
     | "trace-guard"

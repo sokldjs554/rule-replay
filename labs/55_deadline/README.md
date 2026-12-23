@@ -6,7 +6,7 @@
 
 ## 시작하기
 
-작성할 파일은 [deadline.py](deadline.py)와 [test_deadline_custom.py](test_deadline_custom.py) 두 개다. [자료형](../../src/rule_replay/experiments/deadline_inputs.py), [실습 54의 두 함수](../../src/rule_replay/experiments/question_probe.py), [공개 검사](test_deadline_contract.py)는 제공한다. Python 3.12와 uv를 사용한다. 가상 예제로 개발할 수 있으므로 API 키, 가중치, 검토자 자료는 필요 없다.
+[제출한 두 함수](../../src/rule_replay/experiments/deadline.py)를 패키지에 통합했다. [deadline.py](deadline.py)는 같은 함수를 가져오며 [직접 작성한 검사](test_deadline_custom.py)로 결과를 확인할 수 있다. [자료형](../../src/rule_replay/experiments/deadline_inputs.py), [실습 54의 두 함수](../../src/rule_replay/experiments/question_probe.py), [공개 검사](test_deadline_contract.py)는 제공한다. Python 3.12와 uv를 사용한다. 가상 예제로 개발할 수 있으므로 API 키, 가중치, 검토자 자료는 필요 없다.
 
 저장소 루트에서 실행한다.
 
@@ -117,9 +117,9 @@ uv run --frozen pytest -q labs/55_deadline/test_deadline_contract.py -k test_eff
 uv run --frozen pytest -q labs/55_deadline/test_deadline_contract.py -k test_audit
 uv run --frozen pytest -q labs/55_deadline/test_deadline_custom.py
 uv run --frozen python labs/55_deadline/deadline_demo.py --check
-uv run --frozen ruff format labs/55_deadline/deadline.py labs/55_deadline/test_deadline_custom.py
+uv run --frozen ruff format --check src/rule_replay/experiments/deadline.py labs/55_deadline/deadline.py labs/55_deadline/test_deadline_custom.py
 uv run --frozen ruff check labs/55_deadline
 uv run --frozen pytest -q labs/55_deadline
 ```
 
-준비 45개, 단일 판정 51개, 집계 38개, 직접 작성 2개로 총 **136개**다. 작성 전에는 45개가 통과하고 91개가 미구현으로 실패한다. 기본 CI는 준비 검사 45개를 실행한다. 제출 후에는 전체 검사를 통과한 코드를 검토하고 [고정 실험](../../docs/verification.md#실습-55--기한-비교식-추가)에 적용한다.
+준비 45개, 단일 판정 51개, 집계 38개, 직접 작성 2개로 총 **136개**가 기본 CI에 포함된다. [고정 응답 192개 검증](../../docs/verification.md#실습-55--기한-비교식-추가)에서 기존 미해결 주문 2건을 회복했지만 v8에서 다른 승인 대상 2건이 검토로 바뀌어 비교식 적용을 중단했다.
