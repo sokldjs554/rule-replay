@@ -1546,3 +1546,17 @@ uv run --frozen --with llama-cpp-python==0.3.19 python -m rule_replay.experiment
 ```bash
 uv run --frozen python -m rule_replay.experiments.deadline_report "$ROUND_DIR" "$BALLOTS" "$APPROVED" "$CAPTURE" "$DEADLINE_CAPTURE"
 ```
+
+## 실습 56 · 선택적 재질의
+
+실습 55에서 비교식을 일괄 적용하면 기존 정답을 잃었다. [이번 실습](../labs/56_retry/)은 실습 50의 정책 대조가 기한 안의 거절을 확인한 경우만 한 번 더 묻는 방식을 검증한다. 적용이 불확실하거나 기존 답이 검토인 경우에는 다시 묻지 않는다. 기존 주문 처리 경로와 실습 53의 보류, 실습 54·55의 중단은 유지한다.
+
+[재생 코드](../src/rule_replay/experiments/retry_inputs.py)는 주문 분리 기록, 실습 53과 55의 고정 파일, 모델과 입력 순서, 토큰 수를 포함한 원래 응답의 완전 일치를 확인한다. 원본 보유자는 다음 명령으로 정답표를 열기 전에 입력을 확인할 수 있다.
+
+```bash
+uv run --frozen python -m rule_replay.experiments.retry_inputs "$ROUND_DIR" "$CAPTURE" "$DEADLINE_CAPTURE"
+```
+
+합성 주문 48건에서 판본별 96쌍을 연결했다. 기존 응답 96개와 비교식 응답 96개가 모두 판독 가능하다. 새 모델 호출은 없다. 모의 재질의가 일어난 행의 입력과 출력 토큰만 추가 사용량으로 집계한다. 이는 기록 기반 추정이며 실제 서비스 지연이나 금액을 측정하지 않는다.
+
+모든 모의 판정을 마친 뒤 고정 정답표를 연결한다. 판본별 회귀·오승인·호출 또는 반환 규칙 위반이 하나라도 있으면 중단한다. 누락, 남은 오답 또는 회복 부재는 보류한다. 그 외에는 독립 재평가 후보로만 분류한다. 같은 표본에서 발견한 실패를 바탕으로 만든 조건이므로 새 독립 평가나 배포 승인 근거로 사용하지 않는다.
