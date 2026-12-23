@@ -97,7 +97,7 @@ export function mountResidual(root, data) {
     side,
     "p",
     null,
-    "일반 상품 2건은 반품 기한 안이었지만 두 판본에서 모델이 재질의에도 거절로 답해 검토로 남았습니다. 정답은 승인입니다.",
+    "기한 안에 반품을 신청한 두 주문의 정답은 승인입니다. 모델이 두 번 모두 거절해 시스템이 검토로 돌렸습니다.",
   );
   const trace = add(side, "div", "rs-trace");
   for (const step of ["최초 거절", "재질의 거절", "최종 검토"]) {

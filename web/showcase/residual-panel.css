@@ -13,6 +13,8 @@
   margin: 20px 0 16px;
 }
 .rs-chart section {
+  border-radius: 0;
+  box-shadow: none;
   margin: 16px 0;
   padding: 0;
   border: none;
@@ -95,6 +97,8 @@
   background: none;
 }
 .rs-scenario button {
+  justify-content: center;
+  text-align: center;
   flex: 1;
   padding: 5px 3px;
   font-size: 13px;
