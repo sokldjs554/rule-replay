@@ -97,7 +97,7 @@ def _template(batch: Batch) -> str:
     if batch.protocol != RETRY_PROTOCOL:
         raise ValueError("알 수 없는 검토 회차입니다.")
     return (
-        text.replace('"return-key-"', '"retry-key-"')
+        text.replace("return-key-", "retry-key-")
         .replace("반품 정책 검토", "반품 정책 검토 · 57")
         .replace("반품 정책 독립 검토", "반품 정책 독립 검토 · 57")
         .replace(

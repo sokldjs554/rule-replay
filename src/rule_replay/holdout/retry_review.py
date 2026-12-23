@@ -33,6 +33,15 @@ def load_round(folder: Path, candidates: Path) -> return_key.Batch:
     return return_key.Batch(digest(record), orders, return_key.RETRY_PROTOCOL)
 
 
+def in_checkout(destination: Path) -> bool:
+    """Recognize a Git worktree file or repository metadata, including a resolved symlink."""
+    for parent in destination.resolve().parents:
+        marker = parent / ".git"
+        if marker.is_file() or (marker / "HEAD").is_file():
+            return True
+    return False
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
@@ -45,7 +54,7 @@ def main():
             destination = args.export.resolve()
             if (
                 destination.is_relative_to(Path(__file__).resolve().parents[3])
-                or any((parent / ".git").exists() for parent in destination.parents)
+                or in_checkout(destination)
                 or args.export.is_symlink()
             ):
                 raise ValueError

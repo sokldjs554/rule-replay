@@ -80,6 +80,7 @@ def test_offline_packets_are_distinct_and_reversible(batch, tmp_path):
             html = z.read(name + ".html").decode()
         assert "FixtureId" not in html and "FixtureFamily" not in html
         assert "default-src 'none'" in html and '"retry-key-"' in html
+        assert "progress-retry-key-" in html and "return-key-" not in html
         packet = key.packet(batch, seat)
         assert len(packet["orders"]) == 48
         assert all(set(r) == {"key", "product", "question", "times"} for r in packet["orders"])
@@ -139,3 +140,15 @@ def test_gate_prevents_packet_from_unapproved_batch(monkeypatch, tmp_path, failu
     monkeypatch.setattr(review.return_pool, "_load", lambda *_: pytest.fail("bad gate"))
     with pytest.raises(ValueError):
         review.load_round(tmp_path, tmp_path)
+
+
+def test_export_checkout_boundaries(tmp_path):
+    base = tmp_path / "outer"
+    marker = base / ".git"
+    marker.mkdir(parents=True)
+    (marker / "HEAD").write_text("ref: refs/heads/main")
+    assert review.in_checkout(base / "out")
+    worktree = tmp_path / "worktree"
+    worktree.mkdir()
+    (worktree / ".git").write_text("gitdir: somewhere")
+    assert review.in_checkout(worktree / "out")
