@@ -85,3 +85,6 @@ return-eval-*.json
 
 # Private lab 54 paired CPU captures
 return-probe-*.json
+
+# Private paired deadline comparison responses
+deadline-capture-*.json
