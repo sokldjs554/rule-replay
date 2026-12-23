@@ -1,0 +1,141 @@
+.qp-banner {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin: 21px 0;
+  padding: 14px 18px;
+  color: #7b382d;
+  background: #fff5f1;
+  border: 1px solid #fad6cc;
+  border-radius: 12px;
+}
+.qp-banner b {
+  flex-shrink: 0;
+  color: #a32c21;
+}
+.qp-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: clamp(18px, 3cqw, 38px);
+  align-items: center;
+  margin: 24px 0;
+}
+.qp-overview {
+  min-width: 0;
+}
+.qp-score {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 5px 0 14px;
+}
+.qp-score strong {
+  font-size: clamp(23px, 3cqw, 34px);
+  letter-spacing: -0.04em;
+}
+.qp-score b {
+  color: #566680;
+  background: #f1f4fa;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.qp-score .qp-loss {
+  color: #ac3325;
+  background: #fff0eb;
+}
+.qp-matrix {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 4px;
+}
+.qp-stable {
+  --shade: #6473ce;
+}
+.qp-persistent {
+  --shade: #dc941f;
+}
+.qp-regressed {
+  --shade: #c14b47;
+}
+.qp-matrix i {
+  height: clamp(13px, 1.6cqw, 18px);
+  border-radius: 3px;
+  background: var(--shade);
+}
+.qp-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 12px 0 17px;
+  color: #445673;
+  font-size: 13px;
+}
+.qp-key span::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+  border-radius: 3px;
+  background: var(--shade);
+}
+.qp-panel .qp-reason,
+.qp-panel .qp-caption {
+  color: #415371;
+  line-height: 1.7;
+}
+.qp-panel .ho-aside h3 {
+  font-size: 16px;
+}
+.qp-panel .qp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin: 10px 0 14px;
+  background: transparent;
+  min-width: 0;
+}
+.qp-panel .qp-table :is(th, td) {
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid #dce2ee;
+  text-align: right;
+  white-space: normal;
+  background: none;
+  color: #243551;
+  font-size: inherit;
+}
+.qp-panel .qp-table th:first-child {
+  text-align: left;
+}
+.qp-table tbody th {
+  font-weight: 500;
+}
+.qp-panel .qp-table thead th {
+  font-size: 13px;
+  color: #556682;
+  font-weight: 600;
+}
+.qp-panel .qp-table tbody tr:last-child > * {
+  font-weight: 700;
+}
+.qp-panel .qp-caption {
+  font-size: 13px;
+}
+@container (max-width:730px) {
+  .qp-grid {
+    grid-template-columns: 1fr;
+  }
+  .qp-banner {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    padding: 12px;
+  }
+  .qp-key {
+    gap: 6px 10px;
+    font-size: 12px;
+  }
+}

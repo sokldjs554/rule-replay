@@ -5,6 +5,8 @@ import { mountRepairs, mountSafeguards } from "../showcase/repair-panel.js";
 import "../showcase/repair-panel.css";
 import { mountHoldout } from "../showcase/holdout-panel.js";
 import "../showcase/holdout-panel.css";
+import { mountProbe } from "../showcase/probe-panel.js";
+import "../showcase/probe-panel.css";
 import { Experiment } from "./evidence";
 
 const views = [
@@ -35,6 +37,13 @@ const views = [
     label: "반품 독립 평가",
     cls: "ho-panel",
     mount: mountHoldout,
+  },
+  {
+    name: "return-probe",
+    title: "질문 제거",
+    label: "질문 제거 실험",
+    cls: "ho-panel qp-panel",
+    mount: mountProbe,
   },
 ] as const;
 type View = (typeof views)[number];

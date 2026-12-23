@@ -112,8 +112,17 @@ async function start() {
   mountSafeguards(safeguards, data.policy_safeguards);
   const holdout = byId("holdout-panel");
   mountHoldout(holdout, data.return_holdout);
+  const probe = byId("probe-panel");
+  mountProbe(probe, data.return_probe);
   const intro = document.querySelector(".intro p");
   const views = new Map([
+    [
+      "#probe",
+      [
+        probe,
+        "같은 주문에서 고객 질문만 빼면 기한 안의 반품을 잘못 거절하는 문제가 줄어들까요?",
+      ],
+    ],
     [
       "#holdout",
       [

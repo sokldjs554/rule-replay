@@ -382,7 +382,7 @@ a {
   border-color: var(--accent);
   color: var(--accent);
 }
-@media (max-width: 540px) {
+@media (max-width: 630px) {
   #views {
     justify-content: space-between;
     gap: 4px;
@@ -396,5 +396,16 @@ a {
 @media (max-width: 390px) {
   #views a {
     font-size: 13px;
+  }
+}
+@media (max-width: 485px) {
+  #views {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0 8px;
+  }
+  #views a {
+    text-align: center;
+    padding: 9px 0;
   }
 }
