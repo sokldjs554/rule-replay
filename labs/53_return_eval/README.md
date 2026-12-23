@@ -2,7 +2,7 @@
 
 실습 52의 정답표를 고정한 뒤 같은 모델 응답에 실습 50의 정책 대조를 적용했다. 이번에는 **대조 전과 후를 같은 주문끼리 비교**한다. 똑같이 세 건을 맞혔더라도 한 주문을 고치면서 다른 주문을 틀렸을 수 있다. v8 전체 일치율의 변화가 주 지표다. v7과 구간별 결과는 어떤 주문이 영향을 받았는지 확인하는 데 쓴다.
 
-[작성할 함수](return_eval.py) · [직접 작성할 검사](test_return_eval_custom.py) · [공개 검사](test_return_eval_contract.py) · [자료형과 Wilson 구간](../../src/rule_replay/experiments/return_inputs.py)
+[통합한 함수](../../src/rule_replay/experiments/return_eval.py) · [직접 작성한 검사](test_return_eval_custom.py) · [공개 검사](test_return_eval_contract.py) · [자료형과 Wilson 구간](../../src/rule_replay/experiments/return_inputs.py)
 
 ## 시작
 
@@ -85,10 +85,12 @@ Metrics(3, 1, 2, 1, 0, 0, 1, 0, 0, 1, 1 / 3, 1.0, wilson(1, 3), wilson(2, 3))
 ```bash
 uv run --frozen pytest -q labs/53_return_eval/test_return_eval_contract.py -k test_score
 uv run --frozen pytest -q labs/53_return_eval/test_return_eval_contract.py -k test_round
-uv run --frozen ruff format labs/53_return_eval/return_eval.py labs/53_return_eval/test_return_eval_custom.py
+uv run --frozen ruff format --check src/rule_replay/experiments/return_eval.py labs/53_return_eval/test_return_eval_custom.py
 uv run --frozen ruff check labs/53_return_eval
 uv run --frozen pytest -q labs/53_return_eval
 uv run --frozen python labs/53_return_eval/eval_demo.py --check
 ```
 
-준비 30개, 단일 판본 검사 60개, 전체 회차 검사 35개, 직접 작성할 검사 2개로 총 **127개**다. 최초 전체 실행에서는 미작성 97개가 실패한다. 제출 전 기본 CI에는 준비 검사 30개만 포함한다. 제출 후 코드 검토를 거쳐 [고정한 비공개 자료](../../docs/verification.md#실습-53--반품-독립-평가)에 적용한다.
+준비 30개, 단일 판본 60개, 전체 회차 35개, 직접 작성한 검사 2개로 총 **127개**다. 기본 CI에 모두 포함한다. 이 폴더의 return_eval.py는 통합한 함수를 다시 내보낸다.
+
+[고정 자료의 평가 결과](../../docs/verification.md#실습-53--반품-독립-평가)에서 v8은 30/48에서 47/48로 개선됐다. 미해결 1건으로 평가를 보류했다. 공개 예시는 가상 주문을 사용한다.
