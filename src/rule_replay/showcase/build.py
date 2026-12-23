@@ -10,7 +10,7 @@ from sqlalchemy import Connection
 
 from rule_replay import db, store
 from rule_replay.compare import replay
-from rule_replay.experiments import policy_report, repair_report, safeguard_report
+from rule_replay.experiments import policy_report, repair_report, return_report, safeguard_report
 from rule_replay.models import Contract, Outcome
 from rule_replay.release import service
 from rule_replay.showcase.inputs import FILES, Check, Manifest, asset, observe
@@ -128,6 +128,7 @@ def evidence(commit: str) -> bytes:
         samples=rows,
         policy_pairs=policy_report.report().model_dump(mode="json"),
         policy_repairs=repair_report.report().model_dump(mode="json"),
+        return_holdout=return_report.report().model_dump(mode="json"),
         policy_safeguards=safeguard_report.report().model_dump(mode="json"),
     )
     return (json.dumps(doc, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode()
@@ -148,6 +149,8 @@ def _render() -> tuple[Manifest, dict[str, bytes]]:
     for name, source in (
         ("app.js", "policy-panel.js"),
         ("demo.css", "policy-panel.css"),
+        ("app.js", "holdout-panel.js"),
+        ("demo.css", "holdout-panel.css"),
         ("app.js", "repair-panel.js"),
         ("demo.css", "repair-panel.css"),
     ):

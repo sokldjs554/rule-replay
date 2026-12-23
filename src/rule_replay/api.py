@@ -32,6 +32,7 @@ from rule_replay.experiments import (
     recovery,
     repair_report,
     repeats,
+    return_report,
     rollout,
     safeguard_report,
     sizing_report,
@@ -302,6 +303,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return safeguard_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "정책 대조 기록을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/return-holdout")
+    def return_holdout() -> return_report.Summary:
+        """Read the fixed aggregate without touching private evidence or running a model."""
+        try:
+            return return_report.report()
+        except (ValueError, OSError) as error:
+            raise HTTPException(503, "독립 평가 기록을 검증할 수 없습니다.") from error
 
     @api.get("/v1/experiments/returns")
     def benchmark() -> Report:

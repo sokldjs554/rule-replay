@@ -3,6 +3,8 @@ import { mountPairs } from "../showcase/policy-panel.js";
 import "../showcase/policy-panel.css";
 import { mountRepairs, mountSafeguards } from "../showcase/repair-panel.js";
 import "../showcase/repair-panel.css";
+import { mountHoldout } from "../showcase/holdout-panel.js";
+import "../showcase/holdout-panel.css";
 import { Experiment } from "./evidence";
 
 const views = [
@@ -26,6 +28,13 @@ const views = [
     label: "정책 대조 결과",
     cls: "sg-panel",
     mount: mountSafeguards,
+  },
+  {
+    name: "return-holdout",
+    title: "독립 평가",
+    label: "반품 독립 평가",
+    cls: "ho-panel",
+    mount: mountHoldout,
   },
 ] as const;
 type View = (typeof views)[number];
