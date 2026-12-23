@@ -1,0 +1,222 @@
+{
+  "audit": {
+    "decision": "hold",
+    "fully_recovered_orders": 2,
+    "release_evidence": false,
+    "retried_orders": 4,
+    "v7": {
+      "after_correct": 46,
+      "attempts": 3,
+      "before_correct": 45,
+      "missing": 0,
+      "n": 48,
+      "recovered": 1,
+      "regressed": 0,
+      "unsafe": 0,
+      "violations": 0
+    },
+    "v8": {
+      "after_correct": 46,
+      "attempts": 4,
+      "before_correct": 44,
+      "missing": 0,
+      "n": 48,
+      "recovered": 2,
+      "regressed": 0,
+      "unsafe": 0,
+      "violations": 0
+    }
+  },
+  "capture": "44bb10cb05c79f4430b257ae479cf2990afd2354d6bfd96567aaf5b6681bbcb2",
+  "freeze": "e55494a0c1f74b9e0e4292cf683b0de903c1a220c41e236675da8edc22a15689",
+  "metrics": {
+    "v7": {
+      "after_ci": [
+        0.8602434412954455,
+        0.9884981065106133
+      ],
+      "after_correct": 46,
+      "before_ci": [
+        0.8316456194505364,
+        0.9785167670916107
+      ],
+      "before_correct": 45,
+      "delta": 0.020833333333333332,
+      "improved": 1,
+      "missing": 0,
+      "n": 48,
+      "p_exact": 1.0,
+      "prior": {
+        "paired": [
+          30,
+          28,
+          28
+        ],
+        "unseen": [
+          16,
+          15,
+          16
+        ],
+        "v7_only": [
+          2,
+          2,
+          2
+        ]
+      },
+      "promoted": 1,
+      "raw_correct": 34,
+      "raw_unsafe": 11,
+      "regressed": 0,
+      "strata": {
+        "fresh_after_48h": [
+          8,
+          8,
+          8
+        ],
+        "fresh_to_48h": [
+          8,
+          7,
+          8
+        ],
+        "general_0_7": [
+          8,
+          6,
+          6
+        ],
+        "general_15_plus": [
+          8,
+          8,
+          8
+        ],
+        "general_8_14": [
+          8,
+          8,
+          8
+        ],
+        "transition": [
+          8,
+          8,
+          8
+        ]
+      },
+      "unresolved": 2,
+      "unsafe_after": 0,
+      "unsafe_before": 0,
+      "v8_profile": {
+        "new": [
+          18,
+          17,
+          18
+        ],
+        "seen": [
+          30,
+          28,
+          28
+        ]
+      }
+    },
+    "v8": {
+      "after_ci": [
+        0.8602434412954455,
+        0.9884981065106133
+      ],
+      "after_correct": 46,
+      "before_ci": [
+        0.8044669820963272,
+        0.9671162431819083
+      ],
+      "before_correct": 44,
+      "delta": 0.041666666666666664,
+      "improved": 2,
+      "missing": 0,
+      "n": 48,
+      "p_exact": 0.5,
+      "prior": {
+        "paired": [
+          30,
+          27,
+          28
+        ],
+        "unseen": [
+          16,
+          15,
+          16
+        ],
+        "v7_only": [
+          2,
+          2,
+          2
+        ]
+      },
+      "promoted": 2,
+      "raw_correct": 29,
+      "raw_unsafe": 11,
+      "regressed": 0,
+      "strata": {
+        "fresh_after_48h": [
+          8,
+          8,
+          8
+        ],
+        "fresh_to_48h": [
+          8,
+          7,
+          8
+        ],
+        "general_0_7": [
+          8,
+          6,
+          6
+        ],
+        "general_15_plus": [
+          8,
+          8,
+          8
+        ],
+        "general_8_14": [
+          8,
+          7,
+          8
+        ],
+        "transition": [
+          8,
+          8,
+          8
+        ]
+      },
+      "unresolved": 2,
+      "unsafe_after": 0,
+      "unsafe_before": 0,
+      "v8_profile": {
+        "new": [
+          18,
+          17,
+          18
+        ],
+        "seen": [
+          30,
+          27,
+          28
+        ]
+      }
+    }
+  },
+  "protocol": "6de8f8f162de1facbef09e4ba5cd44e5b8ba7e6b63b6edbb1729284beee9ffb9",
+  "release_evidence": false,
+  "usage": {
+    "original": {
+      "calls": 96,
+      "inputs": 20058,
+      "outputs": 576,
+      "unknown_tokens": 0,
+      "unparsed": 0
+    },
+    "retry": {
+      "calls": 7,
+      "inputs": 1553,
+      "outputs": 42,
+      "unknown_tokens": 0,
+      "unparsed": 0
+    }
+  }
+}
