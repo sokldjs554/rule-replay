@@ -1,0 +1,17 @@
+{
+  "protocol": "6de8f8f162de1facbef09e4ba5cd44e5b8ba7e6b63b6edbb1729284beee9ffb9",
+  "candidates_digest": "43678995b4f55b4278130be998ce8132863c69225239be4270118ece77b539b1",
+  "history": 393,
+  "profiles": 367,
+  "v7_only_profiles": 1,
+  "candidates": 48,
+  "history_candidate_pairs": 18864,
+  "candidate_pairs": 1128,
+  "threshold_percent": 85,
+  "blocked": 0,
+  "review": 0,
+  "clear": 48,
+  "screening_digest": "c541bcef8c60db62579e5a095f8756f601bfadfb8dd1ad0925e3f3ba79cc3324",
+  "profile_digest": "6c0178eb9d84cf7e78c8c6ae73048e8a397383abd290597d879a375297252c8f",
+  "release_evidence": false
+}
