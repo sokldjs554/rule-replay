@@ -1,0 +1,144 @@
+.rs-panel .rs-status {
+  border-radius: 20px;
+  background: #fff2d9;
+  color: #8c4b0a;
+  padding: 5px 13px;
+  font-size: 13px;
+}
+.rs-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  align-items: start;
+  gap: 30px;
+  margin: 20px 0 16px;
+}
+.rs-chart section {
+  margin: 16px 0;
+  padding: 0;
+  border: none;
+}
+.rs-chart h4 {
+  margin: 0 0 8px;
+  color: #394ba7;
+}
+.rs-chart section + section {
+  border-top: 1px solid #e1e6f1;
+  padding-top: 14px;
+}
+.rs-bar {
+  display: grid;
+  grid-template-columns: 5.1em 1fr 4em;
+  align-items: center;
+  gap: 10px;
+  margin: 7px 0;
+  font-size: 13px;
+}
+.rs-bar strong {
+  text-align: right;
+}
+.rs-bar progress {
+  width: 100%;
+  min-width: 0;
+  height: 9px;
+  appearance: none;
+  border: 0;
+  border-radius: 9px;
+  background: #eef1f8;
+  overflow: hidden;
+  --fill: #91a1c3;
+}
+.rs-bar:last-child progress {
+  --fill: #485fd1;
+}
+.rs-bar progress::-webkit-progress-bar {
+  background: #eef1f8;
+}
+.rs-bar progress::-webkit-progress-value {
+  background: var(--fill);
+  border-radius: 9px;
+}
+.rs-bar progress::-moz-progress-bar {
+  background: var(--fill);
+  border-radius: 9px;
+}
+.rs-scenario {
+  background: #f5f7fc;
+  border-radius: 14px;
+  padding: 20px;
+}
+.rs-panel .rs-scenario p {
+  font-size: 13px;
+  color: #455777;
+  margin-top: 7px;
+}
+.rs-trace {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 14px 0 20px;
+  font-size: 13px;
+  color: #6b7795;
+}
+.rs-trace b {
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: #fff;
+  color: #344564;
+}
+.rs-trace b:last-child {
+  color: #88450c;
+  background: #ffebc7;
+}
+.rs-scenario .ho-tabs {
+  padding: 0;
+  margin: 10px 0;
+  background: none;
+}
+.rs-scenario button {
+  flex: 1;
+  padding: 5px 3px;
+  font-size: 13px;
+}
+.rs-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+  background: white;
+  padding: 12px 0;
+  border-radius: 10px;
+  font-size: 12px;
+  color: #52617e;
+}
+.rs-metrics div + div {
+  border-left: 1px solid #dee4f0;
+}
+.rs-metrics strong {
+  display: block;
+  font-size: 22px;
+  color: #22355a;
+}
+.rs-summary p {
+  min-height: 3.2em;
+}
+@container (max-width:790px) {
+  .rs-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .rs-scenario {
+    padding: 14px;
+  }
+}
+@container (max-width:365px) {
+  .rs-trace {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .rs-trace b {
+    padding: 4px;
+  }
+  .rs-scenario button,
+  .rs-metrics {
+    font-size: 11px;
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "dataset": "residual-58",
+  "v7": {
+    "raw_correct": 34,
+    "guarded_correct": 45,
+    "attempts": 3,
+    "diagnoses": {
+      "correct": 46,
+      "repeat_denial": 2
+    }
+  },
+  "v8": {
+    "raw_correct": 29,
+    "guarded_correct": 44,
+    "attempts": 4,
+    "diagnoses": {
+      "correct": 46,
+      "repeat_denial": 2
+    }
+  },
+  "changed_orders": 16,
+  "changed_correct": 16,
+  "stable_correct": 30,
+  "observed": {
+    "orders": 48,
+    "repeated_cells": 4,
+    "repeated_orders": 2,
+    "recovered_cells": 0,
+    "repaired_orders": 0,
+    "regressed": 0,
+    "unsafe": 0,
+    "off_scope": 0,
+    "missing": 0,
+    "remaining": 4,
+    "decision": "hold",
+    "release_evidence": false
+  },
+  "simulated": {
+    "v8_only": {
+      "orders": 48,
+      "repeated_cells": 4,
+      "repeated_orders": 2,
+      "recovered_cells": 2,
+      "repaired_orders": 0,
+      "regressed": 0,
+      "unsafe": 0,
+      "off_scope": 0,
+      "missing": 0,
+      "remaining": 2,
+      "decision": "hold",
+      "release_evidence": false
+    },
+    "both": {
+      "orders": 48,
+      "repeated_cells": 4,
+      "repeated_orders": 2,
+      "recovered_cells": 4,
+      "repaired_orders": 2,
+      "regressed": 0,
+      "unsafe": 0,
+      "off_scope": 0,
+      "missing": 0,
+      "remaining": 0,
+      "decision": "retest",
+      "release_evidence": false
+    }
+  },
+  "release_evidence": false
+}

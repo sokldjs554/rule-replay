@@ -54,6 +54,7 @@ export function Experiment<T>({
     | "return-probe"
     | "return-deadline"
     | "return-retry"
+    | "return-residual"
     | "trace-comparison"
     | "trace-prompts"
     | "trace-guard"

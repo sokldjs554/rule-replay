@@ -118,8 +118,17 @@ async function start() {
   mountDeadline(deadline, data.return_deadline);
   const retry = byId("retry-panel");
   mountRetry(retry, data.return_retry);
+  const residual = byId("residual-panel");
+  mountResidual(residual, data.return_residual);
   const intro = document.querySelector(".intro p");
   const views = new Map([
+    [
+      "#residual",
+      [
+        residual,
+        "새 주문 48건에서 반복 거절이 남은 이유와 한 판본만 수정했을 때의 차이를 확인합니다.",
+      ],
+    ],
     [
       "#retry",
       [

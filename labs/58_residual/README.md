@@ -6,7 +6,7 @@
 
 ## 1. 준비
 
-저장소 루트에서 Python 3.12와 uv를 사용한다. 아래 명령은 구현 전에 통과해야 한다.
+저장소 루트에서 Python 3.12와 uv를 사용한다. 아래 명령은 준비 상태를 검사한다.
 
 ```bash
 uv sync --frozen
@@ -14,7 +14,7 @@ uv run --frozen pytest -q labs/58_residual/test_residual_setup.py tests/test_ind
 uv run --frozen python labs/58_residual/residual_demo.py
 ```
 
-수정할 파일은 [residual.py](residual.py)와 [test_residual_custom.py](test_residual_custom.py)뿐이다. [입력과 반환형](../../src/rule_replay/experiments/residual_inputs.py)에서 필요한 검증 함수를 가져와 사용한다. 예제는 [residual_demo.py](residual_demo.py)에 있다.
+[제출한 두 함수](../../src/rule_replay/experiments/residual.py)는 [실습 모듈](residual.py)과 비공개 검증에서 함께 사용한다. [직접 작성한 테스트](test_residual_custom.py)는 부분 회복과 회귀를 검증한다. [입력과 반환형](../../src/rule_replay/experiments/residual_inputs.py)에서 필요한 검증 함수를 가져와 사용한다. 예제는 [residual_demo.py](residual_demo.py)에 있다.
 
 ## 2. diagnose(row) 구현
 
@@ -91,7 +91,7 @@ Summary(
 1. 한 주문에서 두 판본 모두 반복 거절인 사례를 만든다. 한 판본만 고친 후보와 두 판본을 고친 후보에서 recovered_cells, repaired_orders, remaining, decision을 각각 검사한다.
 2. 한 주문의 오답 두 개를 고치면서 다른 주문에서 기존 정답 하나를 잃도록 만든다. 정답 수가 늘어도 중단되는지 확인하고, 역순에서도 Summary 전체가 같은지 확인한다.
 
-`residual_demo.example`과 `dataclasses.replace`를 사용할 수 있다. 아래 명령은 구현 단계별로 실행한다.
+`residual_demo.example`과 `dataclasses.replace`를 사용할 수 있다. 아래 명령은 함수별로 실행한다.
 
 ```bash
 uv run --frozen pytest -q labs/58_residual/test_residual_contract.py -k diagnose
@@ -103,4 +103,4 @@ uv run --frozen ruff format --check labs/58_residual
 uv run --frozen pytest -q labs/58_residual
 ```
 
-제공한 준비 검사 37개, 계약 검사 39개, 직접 작성할 검사 2개로 이 폴더의 목표는 **78개 통과**다. 제출 전 기본 CI에는 이 폴더의 준비 검사만 포함한다. 구현 전 나머지 41개는 NotImplementedError로 멈춘다. 제출 후 실제 비공개 기록으로 진단을 대조한다.
+준비 검사 37개, 계약 검사 39개, 직접 작성한 검사 2개가 모두 기본 CI에 포함된다. [공개 데모에서 측정값과 가정 비교하기](https://rule-replay-showcase.ykh13571.chatgpt.site/#residual)

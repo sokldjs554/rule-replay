@@ -11,6 +11,8 @@ import { mountDeadline } from "../showcase/deadline-panel.js";
 import "../showcase/deadline-panel.css";
 import { mountRetry } from "../showcase/retry-panel.js";
 import "../showcase/retry-panel.css";
+import { mountResidual } from "../showcase/residual-panel.js";
+import "../showcase/residual-panel.css";
 import { Experiment } from "./evidence";
 
 const views = [
@@ -62,6 +64,13 @@ const views = [
     label: "선택적 재질의",
     cls: "ho-panel dl-panel rt-panel",
     mount: mountRetry,
+  },
+  {
+    name: "return-residual",
+    title: "잔여 실패",
+    label: "잔여 실패 분석",
+    cls: "ho-panel rs-panel",
+    mount: mountResidual,
   },
 ] as const;
 type View = (typeof views)[number];
