@@ -1,0 +1,60 @@
+{
+  "dataset": "question-omission-54",
+  "audit": {
+    "orders": 48,
+    "v7": {
+      "missing": 0,
+      "drift": 0,
+      "recovered": 0,
+      "persistent": 2,
+      "regressed": 0,
+      "stable": 46,
+      "other": 0,
+      "unsafe": 0
+    },
+    "v8": {
+      "missing": 0,
+      "drift": 0,
+      "recovered": 0,
+      "persistent": 1,
+      "regressed": 3,
+      "stable": 44,
+      "other": 0,
+      "unsafe": 0
+    },
+    "recovered_orders": 0,
+    "fully_recovered_orders": 0,
+    "decision": "stop",
+    "release_evidence": false
+  },
+  "unresolved_orders": 2,
+  "v7": {
+    "original": {
+      "raw_correct": 31,
+      "raw_unsafe": 15,
+      "guarded_correct": 46
+    },
+    "omitted": {
+      "raw_correct": 33,
+      "raw_unsafe": 13,
+      "guarded_correct": 46
+    },
+    "raw_changes": 2,
+    "approval_to_review": 0
+  },
+  "v8": {
+    "original": {
+      "raw_correct": 30,
+      "raw_unsafe": 11,
+      "guarded_correct": 47
+    },
+    "omitted": {
+      "raw_correct": 25,
+      "raw_unsafe": 13,
+      "guarded_correct": 44
+    },
+    "raw_changes": 7,
+    "approval_to_review": 3
+  },
+  "release_evidence": false
+}

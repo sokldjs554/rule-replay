@@ -27,6 +27,7 @@ from rule_replay.experiments import (
     load_profile,
     margins,
     policy_report,
+    probe_report,
     quote,
     recheck_results,
     recovery,
@@ -303,6 +304,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return safeguard_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "정책 대조 기록을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/return-probe")
+    def return_probe_summary() -> probe_report.Summary:
+        """Serve counts only. The original decisions remain in force."""
+        try:
+            return probe_report.report()
+        except (ValueError, OSError) as error:
+            raise HTTPException(503, "질문 제거 실험 기록을 검증할 수 없습니다.") from error
 
     @api.get("/v1/experiments/return-holdout")
     def return_holdout() -> return_report.Summary:
