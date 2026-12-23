@@ -1,11 +1,45 @@
-"""아래 두 테스트의 입력과 검증을 직접 작성하세요. README의 3절을 참고하세요."""
+"""기한 경계와 정답으로 가려진 호출 위반을 검사한다."""
+
+from dataclasses import replace
+
+from retry_policy import audit_retries, reconsider
+
+from rule_replay.experiments.policy_focus import WindowFacts
+from rule_replay.experiments.retry_inputs import Counts, Report, Scored
 
 
 def test_boundary_and_call_count():
-    """초 단위 경계에서 포함 여부에 따라 호출 횟수와 결과를 확인한다."""
-    raise NotImplementedError("실습 56 · 직접 작성 1")
+    limit = 48 * 3600
+    edge = WindowFacts(limit, limit, "seconds", True, "confirmed")
+    calls = 0
+
+    def ask():
+        nonlocal calls
+        calls += 1
+        return "승인"
+
+    assert reconsider(replace(edge, inclusive=False), "거절", ask) == "거절"
+    assert calls == 0
+    assert reconsider(edge, "거절", ask) == "승인"
+    assert calls == 1
 
 
 def test_overlapping_order_and_risk():
-    """두 판본에서 호출한 주문과 결과가 그대로인 무단 호출을 함께 감사한다."""
-    raise NotImplementedError("실습 56 · 직접 작성 2")
+    old = WindowFacts(5, 7, "days", True, "confirmed")
+    new = replace(old, limit=14)
+    rows = (
+        Scored("Plate62", "v8", new, "거절", True, "승인", "승인", "승인"),
+        Scored("Lamp89", "v7", old, "승인", False, None, "승인", "승인"),
+        Scored("Plate62", "v7", old, "거절", True, "승인", "승인", "승인"),
+        Scored("Lamp89", "v8", new, "승인", True, "승인", "승인", "승인"),
+    )
+    expected = Report(
+        v7=Counts(2, 1, 2, attempts=1, recovered=1),
+        v8=Counts(2, 1, 2, attempts=2, recovered=1, violations=1),
+        retried_orders=2,
+        fully_recovered_orders=1,
+        decision="stop",
+        release_evidence=False,
+    )
+    assert audit_retries(rows) == expected
+    assert audit_retries(rows[::-1]) == expected

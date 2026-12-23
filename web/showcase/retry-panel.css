@@ -1,0 +1,48 @@
+.rt-banner {
+  display: flex;
+  align-items: baseline;
+  gap: 6px 18px;
+  margin-top: 18px;
+  background: #eff4ff;
+  border: 1px solid #d6e0ff;
+  color: #314573;
+  padding: 14px 16px;
+  border-radius: 12px;
+  flex-wrap: wrap;
+}
+.rt-banner b {
+  color: #3244bc;
+}
+.rt-panel .dl-table tbody tr:last-child :is(th, td) {
+  background: #f4f7ff;
+  font-weight: 700;
+}
+.rt-panel .dl-table tr > :first-child {
+  padding-left: 9px;
+  width: 36%;
+}
+.rt-panel .dl-table tr > :last-child {
+  padding-right: 9px;
+}
+.rt-panel .dl-card:not(:first-child) {
+  grid-template-columns: auto 1fr;
+  column-gap: 5px;
+}
+.rt-panel .dl-card:not(:first-child) b {
+  font-weight: 500;
+}
+@container (max-width:565px) {
+  .rt-banner {
+    padding: 12px;
+    font-size: 13px;
+  }
+  .rt-panel .dl-card:not(:first-child) {
+    display: block;
+  }
+  .rt-panel .dl-card:not(:first-child) span {
+    display: block;
+  }
+  .rt-panel .dl-card:not(:first-child) b {
+    margin-left: 3px;
+  }
+}

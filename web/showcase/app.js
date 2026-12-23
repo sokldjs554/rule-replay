@@ -116,8 +116,17 @@ async function start() {
   mountProbe(probe, data.return_probe);
   const deadline = byId("deadline-panel");
   mountDeadline(deadline, data.return_deadline);
+  const retry = byId("retry-panel");
+  mountRetry(retry, data.return_retry);
   const intro = document.querySelector(".intro p");
   const views = new Map([
+    [
+      "#retry",
+      [
+        retry,
+        "기한 안인데 모델이 거절한 주문만 다시 물으면 기존 정답을 지킬 수 있을까요?",
+      ],
+    ],
     [
       "#deadline",
       [

@@ -4,7 +4,7 @@
 
 ## 시작하기
 
-저장소 루트에서 Python 3.12와 uv를 사용한다. [retry_policy.py](retry_policy.py)와 [test_retry_custom.py](test_retry_custom.py) 두 파일만 작성한다. 실습용 입력은 가상 주문이다. 모델, API 키, 검토자 자료가 필요 없다.
+저장소 루트에서 Python 3.12와 uv를 사용한다. [제출한 함수](../../src/rule_replay/experiments/retry_policy.py)를 패키지에 통합했다. [retry_policy.py](retry_policy.py)가 두 함수를 가져와 [직접 작성한 검사](test_retry_custom.py)와 데모에서 사용한다. 가상 주문으로 실행하므로 모델, API 키, 검토자 자료가 필요 없다.
 
 ```bash
 uv sync --frozen
@@ -108,9 +108,9 @@ uv run --frozen pytest -q labs/56_retry/test_retry_contract.py -k reconsider
 uv run --frozen pytest -q labs/56_retry/test_retry_contract.py -k audit
 uv run --frozen pytest -q labs/56_retry/test_retry_custom.py
 uv run --frozen python labs/56_retry/retry_demo.py --check
-uv run --frozen ruff format labs/56_retry/retry_policy.py labs/56_retry/test_retry_custom.py
+uv run --frozen ruff format --check src/rule_replay/experiments/retry_policy.py labs/56_retry
 uv run --frozen ruff check labs/56_retry
 uv run --frozen pytest -q labs/56_retry
 ```
 
-처음에는 준비 검사 43개만 통과한다. 단일 판정 51개, 감사 42개와 직접 작성 2개가 미구현이라 95개가 실패한다. 목표는 **138개 통과**다. 기본 CI에는 준비 검사만 포함했다. 제출 후 두 함수와 직접 작성한 검사를 리뷰하고 [고정 자료](../../docs/verification.md#실습-56--선택적-재질의)로 검증한다.
+준비 43개, 단일 판정 51개, 감사 42개, 직접 작성 2개의 **138개 검사**를 기본 CI에 포함했다. [고정 응답 재생](../../docs/verification.md#실습-56--선택적-재질의)에서 미해결 주문 2건을 회복했다. 기존 표본을 재사용했으므로 새로운 독립 평가가 필요하다.

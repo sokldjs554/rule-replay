@@ -9,6 +9,8 @@ import { mountProbe } from "../showcase/probe-panel.js";
 import "../showcase/probe-panel.css";
 import { mountDeadline } from "../showcase/deadline-panel.js";
 import "../showcase/deadline-panel.css";
+import { mountRetry } from "../showcase/retry-panel.js";
+import "../showcase/retry-panel.css";
 import { Experiment } from "./evidence";
 
 const views = [
@@ -53,6 +55,13 @@ const views = [
     label: "기한 비교식 실험",
     cls: "ho-panel dl-panel",
     mount: mountDeadline,
+  },
+  {
+    name: "return-retry",
+    title: "재질의",
+    label: "선택적 재질의",
+    cls: "ho-panel dl-panel rt-panel",
+    mount: mountRetry,
   },
 ] as const;
 type View = (typeof views)[number];
