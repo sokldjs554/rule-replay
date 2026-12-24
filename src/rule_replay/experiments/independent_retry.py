@@ -149,7 +149,10 @@ def _verify_metrics(rows, pool, record):
             raise ValueError("판본별 독립 평가 결과가 다릅니다.")
 
 
-def verified_rows(folder: Path, candidates: Path, run: Path) -> tuple[retry_inputs.Scored, ...]:
+def verified_requests(
+    folder: Path, candidates: Path, run: Path
+) -> tuple[return_key.Batch, tuple[retry_inputs.Request, ...]]:
+    """Verify the captured inputs and call sequence without opening reviewer files."""
     record = report()
     batch = retry_review.load_round(folder, candidates)
     manifest = json.loads(_text(run / "freeze.json"), object_pairs_hook=return_key._unique)
@@ -162,7 +165,12 @@ def verified_rows(folder: Path, candidates: Path, run: Path) -> tuple[retry_inpu
     ):
         raise ValueError("고정된 회차와 응답 파일을 확인하세요.")
     lines = (json.loads(line, object_pairs_hook=return_key._unique) for line in text.splitlines())
-    requests = _requests(batch, lines, record)
+    return batch, _requests(batch, lines, record)
+
+
+def verified_rows(folder: Path, candidates: Path, run: Path) -> tuple[retry_inputs.Scored, ...]:
+    record = report()
+    batch, requests = verified_requests(folder, candidates, run)
     replay = retry_inputs.replay(requests, retry_policy.reconsider, lambda: _labels(batch, run))
     if asdict(retry_policy.audit_retries(replay.rows)) != record["audit"]:
         raise ValueError("재질의 집계가 다릅니다.")
