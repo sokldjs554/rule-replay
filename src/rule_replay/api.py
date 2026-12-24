@@ -18,6 +18,7 @@ from rule_replay.compare.sandbox import SimulationRequest, UnsupportedSimulation
 from rule_replay.experiments import (
     ablation,
     api_timing,
+    boundary_report,
     closure_report,
     collection_report,
     contrast_report,
@@ -309,6 +310,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return safeguard_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "정책 대조 기록을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/return-boundary")
+    def boundary_summary() -> boundary_report.Report:
+        """Replay the frozen public pairs without inference or order changes."""
+        try:
+            return boundary_report.report()
+        except (ValueError, OSError) as error:
+            raise HTTPException(503, "경계 검증 기록을 확인할 수 없습니다.") from error
 
     @api.get("/v1/experiments/return-retest")
     def retest_summary() -> retest_report.Report:

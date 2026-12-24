@@ -125,7 +125,16 @@ async function start() {
   const intro = document.querySelector(".intro p");
   const retest = byId("retest-panel");
   mountRetest(retest, data.return_retest);
+  const boundary = byId("boundary-panel");
+  mountBoundary(boundary, data.return_boundary);
   const views = new Map([
+    [
+      "#boundary",
+      [
+        boundary,
+        "신선식품 품질 문제로 반품을 신청한 시각만 바꿔 모델과 정책의 판정을 비교합니다.",
+      ],
+    ],
     [
       "#retest",
       [
@@ -198,8 +207,27 @@ async function start() {
       ],
     ],
   ]);
+  const heading = document.querySelector(".intro h1");
+  const period = document.querySelector(".period");
+  const periodLabels = [heading, ...period.querySelectorAll("small,strong")];
+  const defaults = periodLabels.map((el) => el.textContent);
+  const boundaryLabels = [
+    "48시간 전후, 판정은 어떻게 바뀔까?",
+    "마감 전",
+    "승인",
+    "마감 후",
+    "거절",
+  ];
   const switchView = () => {
     const current = views.has(location.hash) ? location.hash : "#replay";
+    const deadline = current === "#boundary";
+    period.setAttribute(
+      "aria-label",
+      deadline ? "신선식품 품질 문제의 기준 판정" : "정책 변경",
+    );
+    periodLabels.forEach((el, i) => {
+      el.textContent = (deadline ? boundaryLabels : defaults)[i];
+    });
     for (const [hash, [section, summary]] of views) {
       section.hidden = hash !== current;
       if (hash === current) intro.textContent = summary;

@@ -17,6 +17,8 @@ import { mountCorroboration } from "../showcase/corroboration-panel.js";
 import "../showcase/corroboration-panel.css";
 import { mountRetest } from "../showcase/retest-panel.js";
 import "../showcase/retest-panel.css";
+import { mountBoundary } from "../showcase/boundary-panel.js";
+import "../showcase/boundary-panel.css";
 import { Experiment } from "./evidence";
 
 const views = [
@@ -89,6 +91,13 @@ const views = [
     label: "새 주문 독립 재평가",
     cls: "ho-panel re-panel",
     mount: mountRetest,
+  },
+  {
+    name: "return-boundary",
+    title: "경계 검증",
+    label: "48시간 경계 검증",
+    cls: "ho-panel bd-panel",
+    mount: mountBoundary,
   },
 ] as const;
 type View = (typeof views)[number];

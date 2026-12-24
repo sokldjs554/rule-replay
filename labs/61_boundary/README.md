@@ -106,4 +106,8 @@ uv run --frozen ruff check labs/61_boundary
 uv run --frozen ruff format --check labs/61_boundary
 ```
 
-구현 전 기본 CI에는 준비 검사 48개만 포함한다. 실습 폴더 전체를 직접 실행하면 미구현 함수에서 NotImplementedError가 발생한다. 제출 목표는 준비 48개, 제공 검사 54개, 직접 작성 2개로 **104개 통과**다. 가상 예제와 고정 기록의 결과는 다를 수 있다. 모델을 재호출하거나 고정 데이터를 수정할 필요는 없다.
+기본 CI에 준비 검사 48개, 제공 검사 54개, 직접 작성한 테스트 2개를 모두 포함한다. [제출 구현](../../src/rule_replay/experiments/boundary.py)은 실습과 API에서 공유한다. 고정 기록의 관측군은 반복 거절이 없어 회복률이 None이고, 오류 주입군은 16건 모두 회복했다. 최종 결정은 insufficient다. 모델 호출 없이 아래 명령으로 화면에 표시하는 판정 단계와 집계를 확인할 수 있다.
+
+```bash
+uv run --frozen python -m rule_replay.experiments.boundary_report
+```
