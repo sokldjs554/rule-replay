@@ -1,0 +1,148 @@
+{
+  "dataset": "retest-60",
+  "protocol": "a739b1b3bae58b03ca80f7da69ff785728cec09b117570a4f2a3c801077e5b9b",
+  "freeze": "79b6a68490b9975bb64b71bd8f6e7be166cb69e3ac0da89f845c6f049ae43951",
+  "capture": "6b9cef4901550a6cbbd107ed62a5f8e415a40d29d295265087f8e6765aa4661e",
+  "original": {
+    "calls": 96,
+    "inputs": 19832,
+    "outputs": 576,
+    "unparsed": 0,
+    "unknown_tokens": 0
+  },
+  "retry": {
+    "calls": 5,
+    "inputs": 1067,
+    "outputs": 30,
+    "unparsed": 0,
+    "unknown_tokens": 0
+  },
+  "review": {
+    "versions": {
+      "v7": {
+        "total": 48,
+        "paired": 48,
+        "same": 45,
+        "deferred": 0,
+        "disagree": 3,
+        "kappa": "121/139"
+      },
+      "v8": {
+        "total": 48,
+        "paired": 48,
+        "same": 42,
+        "deferred": 0,
+        "disagree": 6,
+        "kappa": "34/43"
+      }
+    },
+    "agreed_orders": 41,
+    "issues": 9,
+    "release_evidence": false
+  },
+  "audit": {
+    "orders": 48,
+    "repeated_cells": 3,
+    "repeated_orders": 2,
+    "recovered_cells": 3,
+    "repaired_orders": 2,
+    "regressed": 0,
+    "unsafe": 0,
+    "off_scope": 0,
+    "missing": 0,
+    "remaining": 0,
+    "decision": "retest",
+    "release_evidence": false
+  },
+  "result": {
+    "v7": {
+      "overall": {
+        "n": 48,
+        "distinct": 40,
+        "improved": 2,
+        "regressed": 0,
+        "micro": "1/24",
+        "macro": "1/40"
+      },
+      "seen": {
+        "n": 31,
+        "distinct": 23,
+        "improved": 2,
+        "regressed": 0,
+        "micro": "2/31",
+        "macro": "1/23"
+      },
+      "novel": {
+        "n": 17,
+        "distinct": 17,
+        "improved": 0,
+        "regressed": 0,
+        "micro": "0",
+        "macro": "0"
+      }
+    },
+    "v8": {
+      "overall": {
+        "n": 48,
+        "distinct": 47,
+        "improved": 1,
+        "regressed": 0,
+        "micro": "1/48",
+        "macro": "1/47"
+      },
+      "seen": {
+        "n": 29,
+        "distinct": 28,
+        "improved": 1,
+        "regressed": 0,
+        "micro": "1/29",
+        "macro": "1/28"
+      },
+      "novel": {
+        "n": 19,
+        "distinct": 19,
+        "improved": 0,
+        "regressed": 0,
+        "micro": "0",
+        "macro": "0"
+      }
+    },
+    "decision": "insufficient",
+    "release_evidence": false
+  },
+  "v7": {
+    "overall": {
+      "before": 46,
+      "after": 48,
+      "repeat_denials": 2
+    },
+    "seen": {
+      "before": 29,
+      "after": 31,
+      "repeat_denials": 2
+    },
+    "novel": {
+      "before": 17,
+      "after": 17,
+      "repeat_denials": 0
+    }
+  },
+  "v8": {
+    "overall": {
+      "before": 47,
+      "after": 48,
+      "repeat_denials": 1
+    },
+    "seen": {
+      "before": 28,
+      "after": 29,
+      "repeat_denials": 1
+    },
+    "novel": {
+      "before": 19,
+      "after": 19,
+      "repeat_denials": 0
+    }
+  },
+  "release_evidence": false
+}

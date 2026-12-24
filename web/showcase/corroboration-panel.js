@@ -142,7 +142,7 @@ export function mountCorroboration(root, data) {
   }
   select(0);
   const note = add(root, "div", "cr-note");
-  add(note, "strong", null, "독립 재평가 필요");
+  add(note, "strong", null, "설계에 사용한 표본");
   add(
     note,
     "span",

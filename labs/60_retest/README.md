@@ -4,7 +4,7 @@
 
 ## 1. 준비
 
-저장소 루트에서 실행한다. [retest.py](retest.py)와 [test_retest_custom.py](test_retest_custom.py) 두 파일만 수정한다.
+저장소 루트에서 실행한다. [실습 모듈](retest.py)은 [제출한 구현](../../src/rule_replay/experiments/retest.py)을 불러온다. [직접 작성한 두 검사](test_retest_custom.py)도 기본 CI에서 실행한다.
 
 ```bash
 uv sync --frozen
@@ -12,7 +12,7 @@ uv run --frozen pytest -q labs/60_retest/test_retest_setup.py
 uv run --frozen python labs/60_retest/retest_demo.py
 ```
 
-[공개 예제](retest_demo.py)는 실제 평가와 분리된 가상 주문 세 건이다. [입출력과 검증 함수](../../src/rule_replay/experiments/retest_inputs.py), [실습 58의 Trial](../../src/rule_replay/experiments/residual_inputs.py), [제공 테스트](test_retest_contract.py)를 참고한다. 필요한 함수와 자료형은 직접 import 한다.
+[공개 예제](retest_demo.py)는 실제 평가와 분리된 가상 주문 세 건이다. [입출력과 검증 함수](../../src/rule_replay/experiments/retest_inputs.py), [실습 58의 Trial](../../src/rule_replay/experiments/residual_inputs.py), [제공 테스트](test_retest_contract.py)를 참고한다.
 
 ## 2. score_windows(rows) → Delta
 
@@ -54,9 +54,9 @@ result.v8.novel  # Delta(2, 1, 1, 0, Fraction(1, 2), Fraction(1, 2))
 result.decision  # "observed"
 ```
 
-## 4. 직접 작성할 테스트 두 개
+## 4. 직접 작성한 테스트 두 개
 
-[test_retest_custom.py](test_retest_custom.py)의 두 자리를 작성한다. 예제의 example과 dataclasses.replace를 사용할 수 있다.
+두 사례는 공개 예제의 example로 구성한다.
 
 1. v8에서 경과량이 같고 적용 여부만 다른 두 조건을 만든다. confirmed는 반복 거절 후 승인으로 회복, uncertain은 검토를 유지한다. 과거 v8에는 같은 경과량의 confirmed만 둔다. 두 조건이 분리되는지, seen과 novel의 개선 수가 각각 1과 0인지 확인한다. 검토 유지 행은 정답과 후보를 모두 검토로 둔다.
 2. v8의 새 조건에서 회복되고 v7에서는 기존 정답이 오답으로 바뀌게 한다. v8의 새 조건 개선 수와 v7 회귀 수, 최종 stop, 배포 근거 False를 확인한다.
@@ -72,4 +72,6 @@ uv run --frozen ruff check labs/60_retest
 uv run --frozen ruff format --check labs/60_retest
 ```
 
-구현 전에는 준비 검사 27개만 기본 CI에 포함한다. 나머지 검사는 미구현 함수에서 NotImplementedError가 발생한다. 제출 목표는 준비 27개, 제공 검사 42개, 직접 작성 2개로 총 **71개 통과**다. 검토자 자료와 응답 파일은 저장소에 넣지 않는다.
+준비 검사 27개, 제공 검사 42개, 직접 작성한 검사 2개로 총 **71개**를 기본 CI에 포함한다. 검토자 자료와 응답 파일은 저장소에 넣지 않는다.
+
+[검증 기록](../../docs/verification.md)과 [재평가 데모](https://rule-replay-showcase.ykh13571.chatgpt.site/#retest)에서 독립 표본의 결과를 확인할 수 있다. 위 예제의 observed는 공개 연습 입력에서 나온 값이다.

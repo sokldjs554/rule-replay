@@ -45,7 +45,7 @@ def _text(path: Path) -> str:
     return path.read_text(encoding="utf8")
 
 
-def _requests(batch, lines, record):
+def read_trace(batch, lines, *, protocol: str, freeze: str):
     """Consume one original and only the prescribed retry, in recorded execution order."""
     policies = tuple(Policy.model_validate_json(store.data_file(v)) for v in cpu.VERSIONS)
     usage = {
@@ -75,9 +75,7 @@ def _requests(batch, lines, record):
         counts["unknown_tokens"] += int(None in (reply.input_tokens, reply.output_tokens))
         return answer, reply.input_tokens or 0, reply.output_tokens or 0
 
-    if next(lines) != dict(
-        protocol=retry_protocol.LOCK, freeze=record["freeze"], release_evidence=False
-    ):
+    if next(lines) != dict(protocol=protocol, freeze=freeze, release_evidence=False):
         raise ValueError("회차가 다릅니다.")
     requests = []
     for order in batch.orders:
@@ -102,9 +100,18 @@ def _requests(batch, lines, record):
     end = dict(
         phase="end", orders=len(batch.orders), calls=sum(v["calls"] for v in usage.values())
     )
-    if next(lines) != end or list(lines) or usage != record["usage"]:
+    if next(lines) != end or list(lines):
         raise ValueError("호출 수 또는 토큰 기록이 다릅니다.")
-    return tuple(requests)
+    return tuple(requests), usage
+
+
+def _requests(batch, lines, record):
+    requests, usage = read_trace(
+        batch, lines, protocol=retry_protocol.LOCK, freeze=record["freeze"]
+    )
+    if usage != record["usage"]:
+        raise ValueError("호출 수 또는 토큰 기록이 다릅니다.")
+    return requests
 
 
 def _labels(batch, folder):

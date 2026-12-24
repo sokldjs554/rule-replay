@@ -15,6 +15,8 @@ import { mountResidual } from "../showcase/residual-panel.js";
 import "../showcase/residual-panel.css";
 import { mountCorroboration } from "../showcase/corroboration-panel.js";
 import "../showcase/corroboration-panel.css";
+import { mountRetest } from "../showcase/retest-panel.js";
+import "../showcase/retest-panel.css";
 import { Experiment } from "./evidence";
 
 const views = [
@@ -80,6 +82,13 @@ const views = [
     label: "반복 거절 근거 대조",
     cls: "ho-panel cr-panel",
     mount: mountCorroboration,
+  },
+  {
+    name: "return-retest",
+    title: "재평가",
+    label: "새 주문 독립 재평가",
+    cls: "ho-panel re-panel",
+    mount: mountRetest,
   },
 ] as const;
 type View = (typeof views)[number];

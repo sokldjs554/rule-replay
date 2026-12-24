@@ -1719,4 +1719,51 @@ uv run --frozen python -m rule_replay.holdout.retest_pool "$ROUND_DIR" "$RETRY_C
 uv run --frozen python -m rule_replay.holdout.retest_pool "$ROUND_DIR" "$RETRY_CANDIDATES" "$RETEST_CANDIDATES" --export "$NEW_PRIVATE_DIR"
 ```
 
-두 검토자가 독립적으로 각 주문의 두 판본을 판단한다. 불일치와 보류를 조정해 정답표를 고정한 뒤 실습 57과 같은 모델 및 재질의 조건으로 실행한다. [실행 대조](../src/rule_replay/experiments/retest_trial.py)는 동일한 기록으로 모든 제안을 만든 뒤 채점에만 정답표를 사용한다. [실습 60](../labs/60_retest/)의 주 지표는 v8의 주문별 정답률 변화다. 누락을 포함하며 판본별·조건별 변화와 안전성도 함께 보고한다. 현재는 표본과 양식 준비 단계로 배포는 보류한다.
+두 검토자가 독립적으로 각 주문의 두 판본을 판단한다. 불일치와 보류를 조정해 정답표를 고정한 뒤 실습 57과 같은 모델 및 재질의 조건으로 실행한다. [실행 대조](../src/rule_replay/experiments/retest_trial.py)는 동일한 기록으로 모든 제안을 만든 뒤 채점에만 정답표를 사용한다. [실습 60](../labs/60_retest/)의 주 지표는 v8의 주문별 정답률 변화다. 누락을 포함하며 판본별·조건별 변화와 안전성도 함께 보고한다. 배포 판단은 별도 검증을 거친다.
+
+### 실습 60 제출 및 독립 평가
+
+[제출 코드](../src/rule_replay/experiments/retest.py)의 두 함수와 직접 작성한 테스트를 그대로 통합했다. 주문마다 정답률 차이를 구하는 방식과 서로 다른 기한 조건마다 동일한 가중치를 주는 방식을 구분한다. 1~48건의 가상 표본에서 두 값을 별도로 계산해 일치 여부를 검사한다.
+
+| 최초 검토 | 일치 | 불일치 | 보류 | Cohen의 κ |
+| --- | ---: | ---: | ---: | ---: |
+| v7 | 45/48 | 3 | 0 | 121/139 |
+| v8 | 42/48 | 6 | 0 | 34/43 |
+
+두 판본에서 모두 일치한 주문은 41/48이었다. 최초 합의 87개를 보존했다. 나머지 7건의 판정 9개에는 사용자가 승인한 다음 기준을 적용했다. 일반 상품 마감 당일 3개는 승인, 신선식품 수령 후 48시간을 1초 또는 7초 초과한 4개는 거절, v8 시행 전 구매 2개는 소급 규정이 없어 검토로 조정했다. 이 조정은 최초 일치도에 포함하지 않았다.
+
+#### 비공개 자료로 재현
+
+RUN은 Git 저장소 밖의 비공개 폴더다. 검토자 제출본 두 개를 RUN/review에 원래 이름으로 두고 다음 명령을 실행한다. audit는 미조정 판정이 있을 때 양식을 만들고 종료 코드 1을 반환한다. 이 회차를 재현하려면 승인된 원본 조정표를 같은 폴더의 `retest-rulings-complete.json`으로 두어야 한다. freeze는 기존 파일을 다른 내용으로 덮어쓰지 않는다.
+
+```bash
+uv run --frozen python -m rule_replay.holdout.retest_review audit "$ROUND_DIR" "$RETRY_CANDIDATES" "$RETEST_CANDIDATES" "$RUN"
+uv run --frozen python -m rule_replay.holdout.retest_review freeze "$ROUND_DIR" "$RETRY_CANDIDATES" "$RETEST_CANDIDATES" "$RUN"
+uv run --frozen python -m rule_replay.holdout.retest_review verify "$ROUND_DIR" "$RETRY_CANDIDATES" "$RETEST_CANDIDATES" "$RUN"
+```
+
+기존 실행 기록이 있으면 생성 단계를 건너뛴다. 새로 생성하는 경우에는 위 절차로 확정 기록을 만든 별도 RUN에서 고정된 0.5B GGUF와 다음 명령을 사용한다. 생성기는 확정 기록의 지문만 대조하며 개별 정답과 검토 파일을 읽지 않는다.
+
+```bash
+uv run --frozen --with llama-cpp-python==0.3.19 python -m rule_replay.experiments.retest_capture "$ROUND_DIR" "$RETRY_CANDIDATES" "$RETEST_CANDIDATES" "$RUN" "$WEIGHTS"
+```
+
+첫 시도에서 Path.open에 지원되지 않는 opener를 전달해 파일 생성 전에 중단됐다. 내장 open으로 변경하고 기존 파일 덮어쓰기 방지와 소유자 전용 접근 권한을 테스트했다. 모델 실행은 수정한 `f3b0579`에서 시작했다. 채점기는 각 호출의 모델·입력·순서와 재질의 조건을 재검증하고 96개 제안을 모두 완성한 뒤 정답표를 대조한다. 첫 명령은 공개 집계만 검증하고 두 번째 명령은 원래의 실행 기록과 검토 자료로 집계를 재구성한다.
+
+```bash
+uv run --frozen python -m rule_replay.experiments.retest_report
+uv run --frozen python -m rule_replay.experiments.retest_report --verify "$ROUND_DIR" "$RETRY_CANDIDATES" "$RETEST_CANDIDATES" "$RUN"
+```
+
+#### 실측 결과
+
+Qwen2.5-0.5B-Instruct Q4_K_M, llama-cpp-python 0.3.19, CPU 2스레드에서 최초 96회와 재질의 5회를 실행했다. 101개 응답이 모두 정상 종료했고 JSON 판독 실패는 없었다. 입력은 총 20,899토큰, 출력은 606토큰이다. 두 방식은 동일한 모델 응답을 사용하며 근거 대조에 추가 모델 호출은 없다.
+
+| 판본 | 전체 정답 | 과거 조건 정답 | 새 조건 정답 | 주문별 변화 | 조건별 평균 변화 |
+| --- | --- | --- | --- | ---: | ---: |
+| v8 | 47 → 48 / 48 | 28 → 29 / 29 | 19 → 19 / 19 | +2.08%p | +2.13%p |
+| v7 | 46 → 48 / 48 | 29 → 31 / 31 | 17 → 17 / 17 | +4.17%p | +2.50%p |
+
+두 주문에서 반복 거절로 검토에 남았던 판정 3개가 회복됐다. 원본 대조 결과 3개 모두 두 검토자가 처음부터 합의한 항목이었다. 기존 정답 93개는 유지됐다. 회귀, 오승인, 범위 밖 변경, 누락은 각각 0개였다. v8의 서로 다른 조건은 47개, v7은 40개다. 주문 수가 다른 조건에 똑같은 가중치를 주면 평균 변화가 달라진다.
+
+**판정은 insufficient다.** v8 새 조건 19건에는 반복 거절이 없어 개선 규칙의 효과를 관측할 수 없었다. 48개 합성 주문에서의 결과이며 실제 반품을 승인하거나 정책을 배포하지 않는다. [읽기 전용 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#retest)과 GET `/v1/experiments/return-retest`는 같은 [고정 집계](../src/rule_replay/data/retest-60.json)를 사용한다.
