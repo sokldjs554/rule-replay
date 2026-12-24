@@ -109,3 +109,5 @@ retest-candidates-*.json
 retest-key-*.json
 progress-retest-key-*.json
 retest-capture-*.json
+retest-rulings*.json
+Rule-Replay-60-Ruling*.html
