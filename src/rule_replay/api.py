@@ -21,6 +21,7 @@ from rule_replay.experiments import (
     closure_report,
     collection_report,
     contrast_report,
+    corroboration_report,
     deadline_report,
     followup_report,
     guard_results,
@@ -307,6 +308,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return safeguard_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "정책 대조 기록을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/return-corroboration")
+    def corroboration_summary() -> corroboration_report.Report:
+        """Read only the locked replay. The endpoint cannot apply a proposal."""
+        try:
+            return corroboration_report.report()
+        except (ValueError, OSError) as error:
+            raise HTTPException(503, "근거 대조 기록을 검증할 수 없습니다.") from error
 
     @api.get("/v1/experiments/return-residual")
     def residual_summary() -> residual_report.Report:

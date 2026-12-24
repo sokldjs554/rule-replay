@@ -11,6 +11,7 @@ import parity_demo
 import pytest
 
 from rule_replay.experiments import (
+    corroboration_report,
     deadline_report,
     probe_report,
     residual_report,
@@ -77,11 +78,15 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
         "return_probe",
         "return_retry",
         "return_residual",
+        "return_corroboration",
         "return_deadline",
     }
     assert data["policy_pairs"]["release_evidence"] is False
     assert data["policy_repairs"]["release_evidence"] is False
     assert data["policy_safeguards"]["release_evidence"] is False
+    checked = data["return_corroboration"]
+    assert checked == corroboration_report.report().model_dump(mode="json")
+    assert checked["release_evidence"] is checked["audit"]["release_evidence"] is False
     residual = data["return_residual"]
     assert residual == residual_report.report().model_dump(mode="json")
     assert residual["release_evidence"] is False

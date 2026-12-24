@@ -66,7 +66,7 @@ def prepare(folder: Path, candidates: Path, run: Path) -> dict[retry_inputs.Key,
     return pairs
 
 
-def evaluate(folder: Path, candidates: Path, run: Path, rule: Rule) -> Summary:
+def scored_trials(folder: Path, candidates: Path, run: Path, rule: Rule) -> tuple[Trial, ...]:
     """Finish all proposals first. The verified key is used for auditing only."""
     inputs = prepare(folder, candidates, run)
     outputs = {}
@@ -96,7 +96,11 @@ def evaluate(folder: Path, candidates: Path, run: Path, rule: Rule) -> Summary:
         ):
             raise ValueError("실행 기록이 달라졌습니다.")
         trials.append(Trial(row, candidate))
-    return audit_candidate(tuple(trials))
+    return tuple(trials)
+
+
+def evaluate(folder: Path, candidates: Path, run: Path, rule: Rule) -> Summary:
+    return audit_candidate(scored_trials(folder, candidates, run, rule))
 
 
 def main():

@@ -13,6 +13,8 @@ import { mountRetry } from "../showcase/retry-panel.js";
 import "../showcase/retry-panel.css";
 import { mountResidual } from "../showcase/residual-panel.js";
 import "../showcase/residual-panel.css";
+import { mountCorroboration } from "../showcase/corroboration-panel.js";
+import "../showcase/corroboration-panel.css";
 import { Experiment } from "./evidence";
 
 const views = [
@@ -71,6 +73,13 @@ const views = [
     label: "잔여 실패 분석",
     cls: "ho-panel rs-panel",
     mount: mountResidual,
+  },
+  {
+    name: "return-corroboration",
+    title: "근거 대조",
+    label: "반복 거절 근거 대조",
+    cls: "ho-panel cr-panel",
+    mount: mountCorroboration,
   },
 ] as const;
 type View = (typeof views)[number];

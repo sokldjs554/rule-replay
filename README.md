@@ -281,7 +281,7 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 [실습 58](labs/58_residual/)에서 [독립 평가 결과](docs/verification.md#실습-58--선택적-재질의의-독립-평가)를 분석한다. 새 합성 주문 48건에서 v8 정답은 정책 대조 후 44건에서 선택적 재질의 후 46건으로 늘었다. 회귀와 최종 오승인은 없었지만 같은 두 주문이 v7과 v8 모두 검토로 남아 **보류**했다. [잔여 실패 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#residual)에서 실측 결과와 판본별 수정 가정을 비교할 수 있다.
 
-[실습 59](labs/59_corroboration/)에서는 최초 응답과 재질의가 모두 거절인 경우 주문 시각과 정책 조항에서 기한을 다시 계산한다. 실행 기록과 일치하는 경우에만 승인 후보를 제안하고, 모든 후보를 만든 뒤에 정답표를 열어 검증한다.
+[실습 59](labs/59_corroboration/)에서는 주문 시각과 정책 조항으로 기한을 다시 계산해 실행 기록과 대조했다. 고정된 48개 주문의 두 정책 판본에서 기존 정답 92개를 유지했고 두 주문의 오답 4개를 회복했다. [근거 대조 데모](https://rule-replay-showcase.ykh13571.chatgpt.site/#corroboration)에서 대조 사례 16개가 모두 검토로 남는 이유를 확인할 수 있다. 이미 분석한 표본이므로 독립 재평가 전까지 배포는 보류한다.
 
 ### 실험 비용 미리 계산
 

@@ -1694,3 +1694,14 @@ uv run --frozen python -m rule_replay.experiments.corroboration_trial "$ROUND_DI
 ```
 
 고정 자료에서 판정 96개, 재질의 7회, 달력 기준 64개와 실제 시간 기준 32개를 확인했다. 기존 최종 판정을 유지하는 대조 검사에서 후보 96개가 모두 나온 뒤에 정답표를 읽었다. 실습 58과 같은 주문 2건에서 오답 4개가 남았다. 이 수치는 제출 전 기준선이다. 모델 재호출, 티켓 처리, 환불, 배포 승인에는 연결하지 않는다.
+
+[제출한 규칙](../src/rule_replay/experiments/corroboration.py)으로 재생했을 때 기한 96개가 모두 실행 기록과 일치했다. 두 판본에서 각각 46/48에서 48/48로 개선됐다. 기존 정답 92개를 유지했고 두 주문에서 판본별로 2개씩 총 4개를 회복했다. 회귀, 오승인, 범위 밖 변경, 누락은 각각 0개였다.
+
+반복 거절 4개에 원자료 누락, 연결 키 변경, 시행일을 신청 다음 날로 이동, 기한 하루 연장을 하나씩 적용했다. 가상 대조 사례 16개 모두 검토를 유지했다. 이 사례는 주문 표본 수에 더하지 않는다. 실패를 분석한 같은 표본에서 확인했으므로 판정은 독립 재평가 필요(`retest`)이며 배포는 보류한다.
+
+공개 집계와 실습 58의 기준선이 일치하는지 첫 명령으로 확인한다. 두 번째 명령은 비공개 자료 보유자가 모든 제안과 대조 사례를 재생해 공개 집계와 비교할 때 사용한다.
+
+```bash
+uv run --frozen python -m rule_replay.experiments.corroboration_report
+uv run --frozen python -m rule_replay.experiments.corroboration_report --verify "$ROUND_DIR" "$RETRY_CANDIDATES" "$RETRY_RUN"
+```
