@@ -402,10 +402,14 @@ a {
 @media (max-width: 800px) {
   #views {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 0 8px;
+    grid-template-columns: repeat(20, 1fr);
+    gap: 0;
+  }
+  #views a:nth-child(-n + 5) {
+    grid-column: span 4;
   }
   #views a {
+    grid-column: span 5;
     text-align: center;
     padding: 9px 0;
   }

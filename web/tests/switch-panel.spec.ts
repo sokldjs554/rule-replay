@@ -5,6 +5,10 @@ async function verify(page: Page, capture?: string) {
   const cards = root.locator(".ms-cards strong");
   const grid = root.locator(".ms-grid");
   const rows = root.locator("tbody td");
+  await expect(root.locator(".ms-early")).toHaveText([
+    "기한 내 미승인 1건",
+    "기한 내 미승인 10건",
+  ]);
   await expect(cards).toHaveText(["3 / 16쌍", "6 / 16쌍"]);
   await expect(root.locator(".ms-cards .ho-muted")).toHaveText([
     "전체 재질의 1회",
@@ -26,6 +30,10 @@ async function verify(page: Page, capture?: string) {
   await root
     .getByRole("button", { name: "기존 판정", exact: true })
     .press("Enter");
+  await expect(root.locator(".ms-early")).toHaveText([
+    "기한 내 미승인 0건",
+    "기한 내 미승인 7건",
+  ]);
   await expect(cards).toHaveText(["16 / 16쌍", "9 / 16쌍"]);
   await expect(rows).toHaveText([
     "승인",

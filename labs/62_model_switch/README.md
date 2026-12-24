@@ -105,4 +105,8 @@ uv run --frozen ruff check labs/62_model_switch
 uv run --frozen ruff format --check labs/62_model_switch
 ```
 
-구현 전 기본 CI에는 준비 검사 44개만 포함한다. 실습 폴더 전체를 실행하거나 --check를 쓰면 미구현 함수에서 NotImplementedError가 발생한다. 제출 목표는 준비 44개, 제공 검사 55개, 직접 작성 2개로 **101개 통과**다.
+[제출한 함수](../../src/rule_replay/experiments/model_switch.py)는 실습과 API에서 공유한다. 준비 44개, 제공 검사 55개, 직접 작성 2개로 **101개**가 기본 CI에 포함된다. 고정 응답에서 모델 교체에 따른 최종 정답 증가와 손상은 모두 0건이다. [검증 결과](../../docs/verification.md#실습-62-재생-결과)와 가상 예제의 수치는 구분한다.
+
+```bash
+uv run --frozen python -m rule_replay.experiments.switch_report
+```

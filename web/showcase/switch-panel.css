@@ -1,3 +1,11 @@
+.ms-panel .ms-explain {
+  margin: 14px 0 0;
+  color: #475675;
+  font-size: 13px;
+}
+.ms-panel .ms-cards {
+  margin-top: 10px;
+}
 .ms-cards,
 .ms-grid {
   display: grid;

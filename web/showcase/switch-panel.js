@@ -200,6 +200,12 @@ export function mountSwitch(root, data) {
       btn.setAttribute("aria-pressed", String(i === stage)),
     );
     stats.replaceChildren();
+    const descriptions = [
+      "정책 검사를 거치기 전, 모델이 처음 내린 판정입니다.",
+      "기한 초과 오승인을 차단하고 기한 안에 거절된 신청만 한 번 더 물었습니다.",
+      "두 번 거절된 신청은 원자료와 실행 기록을 대조해 기한을 다시 확인했습니다.",
+    ];
+    add(stats, "p", "ms-explain", descriptions[stage]);
     const cards = add(stats, "div", "ms-cards");
     for (const [model, label] of models) {
       const card = add(cards, "div", "ho-tile");
@@ -222,6 +228,10 @@ export function mountSwitch(root, data) {
         null,
         "기한 초과 오승인 " + counts[model + "_unsafe"] + "건",
       );
+      const early = comparisons.filter(
+        (row) => row[model].inside[field] !== "승인",
+      ).length;
+      add(card, "p", "ms-early", "기한 내 미승인 " + early + "건");
       add(
         card,
         "p",
