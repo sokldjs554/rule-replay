@@ -123,7 +123,16 @@ async function start() {
   const corroboration = byId("corroboration-panel");
   mountCorroboration(corroboration, data.return_corroboration);
   const intro = document.querySelector(".intro p");
+  const retest = byId("retest-panel");
+  mountRetest(retest, data.return_retest);
   const views = new Map([
+    [
+      "#retest",
+      [
+        retest,
+        "같은 모델 응답에 근거 대조를 추가하면 새 주문에서도 오답이 줄어들까요?",
+      ],
+    ],
     [
       "#corroboration",
       [

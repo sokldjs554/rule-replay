@@ -15,6 +15,7 @@ from rule_replay.experiments import (
     deadline_report,
     probe_report,
     residual_report,
+    retest_report,
     retry_report,
     return_report,
 )
@@ -79,11 +80,16 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
         "return_retry",
         "return_residual",
         "return_corroboration",
+        "return_retest",
         "return_deadline",
     }
     assert data["policy_pairs"]["release_evidence"] is False
     assert data["policy_repairs"]["release_evidence"] is False
     assert data["policy_safeguards"]["release_evidence"] is False
+    retest = data["return_retest"]
+    assert retest == retest_report.report().model_dump(mode="json")
+    for part in (retest, retest["result"], retest["audit"], retest["review"]):
+        assert part["release_evidence"] is False
     checked = data["return_corroboration"]
     assert checked == corroboration_report.report().model_dump(mode="json")
     assert checked["release_evidence"] is checked["audit"]["release_evidence"] is False

@@ -36,6 +36,7 @@ from rule_replay.experiments import (
     repair_report,
     repeats,
     residual_report,
+    retest_report,
     retry_report,
     return_report,
     rollout,
@@ -308,6 +309,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return safeguard_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "정책 대조 기록을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/return-retest")
+    def retest_summary() -> retest_report.Report:
+        """Only a verified aggregate is served. No inference or order changes."""
+        try:
+            return retest_report.report()
+        except (ValueError, OSError) as error:
+            raise HTTPException(503, "독립 재평가 기록을 검증할 수 없습니다.") from error
 
     @api.get("/v1/experiments/return-corroboration")
     def corroboration_summary() -> corroboration_report.Report:
