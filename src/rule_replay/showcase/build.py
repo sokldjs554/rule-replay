@@ -11,6 +11,7 @@ from sqlalchemy import Connection
 from rule_replay import db, store
 from rule_replay.compare import replay
 from rule_replay.experiments import (
+    boundary_report,
     corroboration_report,
     deadline_report,
     policy_report,
@@ -139,6 +140,7 @@ def evidence(commit: str) -> bytes:
         samples=rows,
         policy_pairs=policy_report.report().model_dump(mode="json"),
         policy_repairs=repair_report.report().model_dump(mode="json"),
+        return_boundary=boundary_report.report().model_dump(mode="json"),
         return_retest=retest_report.report().model_dump(mode="json"),
         return_corroboration=corroboration_report.report().model_dump(mode="json"),
         return_residual=residual_report.report().model_dump(mode="json"),
@@ -166,6 +168,8 @@ def _render() -> tuple[Manifest, dict[str, bytes]]:
     for name, source in (
         ("app.js", "policy-panel.js"),
         ("demo.css", "policy-panel.css"),
+        ("app.js", "boundary-panel.js"),
+        ("demo.css", "boundary-panel.css"),
         ("app.js", "retest-panel.js"),
         ("demo.css", "retest-panel.css"),
         ("app.js", "corroboration-panel.js"),

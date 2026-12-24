@@ -11,6 +11,7 @@ import parity_demo
 import pytest
 
 from rule_replay.experiments import (
+    boundary_report,
     corroboration_report,
     deadline_report,
     probe_report,
@@ -80,12 +81,16 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
         "return_retry",
         "return_residual",
         "return_corroboration",
+        "return_boundary",
         "return_retest",
         "return_deadline",
     }
     assert data["policy_pairs"]["release_evidence"] is False
     assert data["policy_repairs"]["release_evidence"] is False
     assert data["policy_safeguards"]["release_evidence"] is False
+    boundary = data["return_boundary"]
+    assert boundary == boundary_report.report().model_dump(mode="json")
+    assert boundary["release_evidence"] is boundary["audit"]["release_evidence"] is False
     retest = data["return_retest"]
     assert retest == retest_report.report().model_dump(mode="json")
     for part in (retest, retest["result"], retest["audit"], retest["review"]):

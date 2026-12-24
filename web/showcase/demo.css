@@ -382,7 +382,7 @@ a {
   border-color: var(--accent);
   color: var(--accent);
 }
-@media (max-width: 985px) {
+@media (max-width: 1060px) {
   #views {
     justify-content: space-between;
     gap: 4px;

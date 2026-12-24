@@ -125,7 +125,16 @@ async function start() {
   const intro = document.querySelector(".intro p");
   const retest = byId("retest-panel");
   mountRetest(retest, data.return_retest);
+  const boundary = byId("boundary-panel");
+  mountBoundary(boundary, data.return_boundary);
   const views = new Map([
+    [
+      "#boundary",
+      [
+        boundary,
+        "신선식품 반품 신청이 수령 후 48시간을 넘기면 판정은 어떻게 바뀔까요?",
+      ],
+    ],
     [
       "#retest",
       [

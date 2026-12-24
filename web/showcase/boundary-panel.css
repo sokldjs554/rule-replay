@@ -1,0 +1,82 @@
+.bd-options {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+  margin: 12px 0 16px;
+}
+.bd-panel .bd-options button {
+  border-color: #e0e6f1;
+  padding: 5px 2px;
+}
+.bd-panel .bd-options button[aria-pressed="true"] {
+  background: #384bbf;
+  border-color: #384bbf;
+  color: white;
+}
+.bd-panel .ho-tile:last-child {
+  background: #f6f8fc;
+  border-color: #e0e6f1;
+  color: inherit;
+}
+.bd-panel .bd-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: center;
+  font-size: 14px;
+}
+.bd-panel .bd-table :is(th, td) {
+  text-align: center;
+  padding: 8px 2px;
+  border-bottom: 1px solid #e3e8f3;
+}
+.bd-panel .bd-table th:first-child {
+  text-align: left;
+  padding-left: 12px;
+}
+.bd-table thead {
+  background: #f4f6fb;
+  color: #485a76;
+}
+.bd-table tbody th {
+  font-weight: 500;
+}
+.bd-table tbody tr:last-child {
+  background: #f6fbfa;
+  font-weight: 650;
+}
+.bd-ok {
+  color: #07715d;
+}
+.bd-error {
+  color: #98440b;
+  background: #fff0dc;
+  border-radius: 6px;
+  padding: 3px 10px;
+}
+.bd-panel .bd-caption {
+  margin: 12px 0 20px;
+  color: #43536f;
+}
+.bd-decision {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid #e3e8f3;
+  padding-top: 16px;
+}
+.bd-decision b {
+  white-space: nowrap;
+}
+@container (max-width:580px) {
+  .bd-options {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .bd-panel .bd-table {
+    font-size: 13px;
+  }
+  .bd-decision {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

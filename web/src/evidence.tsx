@@ -57,6 +57,7 @@ export function Experiment<T>({
     | "return-residual"
     | "return-corroboration"
     | "return-retest"
+    | "return-boundary"
     | "trace-comparison"
     | "trace-prompts"
     | "trace-guard"
