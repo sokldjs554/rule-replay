@@ -101,3 +101,11 @@ progress-retry-key-*.json
 capture.jsonl
 freeze.json
 validation-01/
+
+# Lab 60 private retest
+Rule-Replay-60-*.zip
+Rule-Replay-60-*.html
+retest-candidates-*.json
+retest-key-*.json
+progress-retest-key-*.json
+retest-capture-*.json

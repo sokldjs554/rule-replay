@@ -1,0 +1,87 @@
+{
+  "protocol": "a739b1b3bae58b03ca80f7da69ff785728cec09b117570a4f2a3c801077e5b9b",
+  "candidates_digest": "fcf3b60be02cefc1c232e02ee0da0e168d7d9fd0da2b7fe8813501374c59fe82",
+  "history": 441,
+  "profiles": 415,
+  "v7_only_profiles": 1,
+  "candidates": 48,
+  "history_candidate_pairs": 21168,
+  "candidate_pairs": 1128,
+  "threshold_percent": 85,
+  "blocked": 0,
+  "review": 0,
+  "clear": 48,
+  "screening_digest": "62016571ebb1d90228c333fe68a12631d415c2dba7b97f833bdab0ccead36f35",
+  "profile_digest": "c654f2045310cae32f0b52143ccc5bfbcdb67e25c3ce8c7876518c548f5a3056",
+  "release_evidence": false,
+  "exposure": {
+    "groups": [
+      {
+        "group": "general_0_7",
+        "n": 8,
+        "distinct_pairs": 8,
+        "paired": 8,
+        "recombined": 0,
+        "v7_only": 0,
+        "v8_only": 0,
+        "unseen": 0
+      },
+      {
+        "group": "general_8_14",
+        "n": 8,
+        "distinct_pairs": 7,
+        "paired": 8,
+        "recombined": 0,
+        "v7_only": 0,
+        "v8_only": 0,
+        "unseen": 0
+      },
+      {
+        "group": "general_15_plus",
+        "n": 8,
+        "distinct_pairs": 8,
+        "paired": 4,
+        "recombined": 0,
+        "v7_only": 0,
+        "v8_only": 0,
+        "unseen": 4
+      },
+      {
+        "group": "transition",
+        "n": 8,
+        "distinct_pairs": 8,
+        "paired": 6,
+        "recombined": 0,
+        "v7_only": 2,
+        "v8_only": 0,
+        "unseen": 0
+      },
+      {
+        "group": "fresh_to_48h",
+        "n": 8,
+        "distinct_pairs": 8,
+        "paired": 2,
+        "recombined": 0,
+        "v7_only": 0,
+        "v8_only": 0,
+        "unseen": 6
+      },
+      {
+        "group": "fresh_after_48h",
+        "n": 8,
+        "distinct_pairs": 8,
+        "paired": 1,
+        "recombined": 0,
+        "v7_only": 0,
+        "v8_only": 0,
+        "unseen": 7
+      }
+    ],
+    "blocked": 0,
+    "review": 0,
+    "novel_v8": 19,
+    "distinct_novel_v8": 19,
+    "decision": "ready",
+    "release_evidence": false
+  }
+}

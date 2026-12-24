@@ -15,9 +15,10 @@ from rule_replay.policy.document import digest
 
 Version = Literal["v7", "v8"]
 Seat = Literal["a", "b"]
-Protocol = Literal["return-key-52-v1", "retry-key-57-v1"]
+Protocol = Literal["return-key-52-v1", "retry-key-57-v1", "retest-key-60-v1"]
 PROTOCOL: Protocol = "return-key-52-v1"
 RETRY_PROTOCOL: Protocol = "retry-key-57-v1"
+RETEST_PROTOCOL: Protocol = "retest-key-60-v1"
 TEMPLATE = Path(__file__).with_name("form") / "return_key.html"
 
 
@@ -94,12 +95,13 @@ def _template(batch: Batch) -> str:
     text = TEMPLATE.read_text(encoding="utf8")
     if batch.protocol == PROTOCOL:
         return text
-    if batch.protocol != RETRY_PROTOCOL:
+    if batch.protocol not in (RETRY_PROTOCOL, RETEST_PROTOCOL):
         raise ValueError("알 수 없는 검토 회차입니다.")
+    lab, prefix = ("60", "retest") if batch.protocol == RETEST_PROTOCOL else ("57", "retry")
     return (
-        text.replace("return-key-", "retry-key-")
-        .replace("반품 정책 검토", "반품 정책 검토 · 57")
-        .replace("반품 정책 독립 검토", "반품 정책 독립 검토 · 57")
+        text.replace("return-key-", f"{prefix}-key-")
+        .replace("반품 정책 검토", f"반품 정책 검토 · {lab}")
+        .replace("반품 정책 독립 검토", f"반품 정책 독립 검토 · {lab}")
         .replace(
             "수령일은 쓰지 않습니다.",
             "수령일은 쓰지 않습니다. 7일과 14일은 각각 해당 판본의 기한에 포함됩니다.",
@@ -185,7 +187,7 @@ def paired_votes(batch: Batch, a: Path, b: Path) -> tuple[Vote, ...]:
 
 
 def export(batch: Batch, destination: Path):
-    lab = "57" if batch.protocol == RETRY_PROTOCOL else "52"
+    lab = {PROTOCOL: "52", RETRY_PROTOCOL: "57", RETEST_PROTOCOL: "60"}[batch.protocol]
     destination.mkdir(mode=0o700, parents=True, exist_ok=False)
     for seat in ("a", "b"):
         name = f"Rule-Replay-{lab}-{seat.upper()}"
