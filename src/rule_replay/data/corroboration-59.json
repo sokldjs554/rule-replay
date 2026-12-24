@@ -1,0 +1,52 @@
+{
+  "dataset": "corroboration-59",
+  "v7": {
+    "total": 48,
+    "before": 46,
+    "after": 48
+  },
+  "v8": {
+    "total": 48,
+    "before": 46,
+    "after": 48
+  },
+  "verified_windows": 96,
+  "retained": 92,
+  "audit": {
+    "orders": 48,
+    "repeated_cells": 4,
+    "repeated_orders": 2,
+    "recovered_cells": 4,
+    "repaired_orders": 2,
+    "regressed": 0,
+    "unsafe": 0,
+    "off_scope": 0,
+    "missing": 0,
+    "remaining": 0,
+    "decision": "retest",
+    "release_evidence": false
+  },
+  "controls": [
+    {
+      "reason": "conflict",
+      "reviewed": 4,
+      "proposed": 0
+    },
+    {
+      "reason": "missing_source",
+      "reviewed": 4,
+      "proposed": 0
+    },
+    {
+      "reason": "unconfirmed",
+      "reviewed": 4,
+      "proposed": 0
+    },
+    {
+      "reason": "wrong_source",
+      "reviewed": 4,
+      "proposed": 0
+    }
+  ],
+  "release_evidence": false
+}

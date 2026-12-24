@@ -120,8 +120,17 @@ async function start() {
   mountRetry(retry, data.return_retry);
   const residual = byId("residual-panel");
   mountResidual(residual, data.return_residual);
+  const corroboration = byId("corroboration-panel");
+  mountCorroboration(corroboration, data.return_corroboration);
   const intro = document.querySelector(".intro p");
   const views = new Map([
+    [
+      "#corroboration",
+      [
+        corroboration,
+        "원래 주문 시각과 정책 조항으로 반품 기한을 다시 계산해 반복 거절을 검증합니다.",
+      ],
+    ],
     [
       "#residual",
       [

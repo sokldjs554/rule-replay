@@ -12,7 +12,7 @@ uv run --frozen pytest -q labs/59_corroboration/test_corroboration_setup.py
 uv run --frozen python labs/59_corroboration/corroboration_demo.py
 ```
 
-수정할 파일은 [corroboration.py](corroboration.py)와 [test_corroboration_custom.py](test_corroboration_custom.py) 두 개다. [입력 형식과 검증 함수](../../src/rule_replay/experiments/corroboration_inputs.py), [가상 예제](corroboration_demo.py), [제공 검사](test_corroboration_contract.py)를 참고한다.
+제출한 [두 함수](../../src/rule_replay/experiments/corroboration.py)를 [실습 모듈](corroboration.py)에서 불러온다. [직접 작성한 테스트](test_corroboration_custom.py)도 함께 실행한다. [입력 형식과 검증 함수](../../src/rule_replay/experiments/corroboration_inputs.py), [가상 예제](corroboration_demo.py), [제공 검사](test_corroboration_contract.py)를 참고한다.
 
 | 객체 | 역할 |
 | --- | --- |
@@ -77,7 +77,7 @@ propose(TRACE, FRESH)  # Proposal("검토", "wrong_source")
 propose(TRACE, replace(SOURCE, limit=8))  # Proposal("검토", "conflict")
 ```
 
-## 4. 직접 작성할 테스트와 제출
+## 4. 직접 작성한 테스트와 재현
 
 [데모](corroboration_demo.py)의 객체와 `dataclasses.replace`를 사용해도 된다.
 
@@ -94,6 +94,6 @@ uv run --frozen ruff format --check labs/59_corroboration
 uv run --frozen pytest -q labs/59_corroboration
 ```
 
-목표는 준비 검사 52개, 기한 복원 26개, 후보 제안 45개, 직접 작성 2개로 **125개 통과**다. 구현 전 기본 CI에는 이 폴더의 준비 검사만 포함한다. 나머지 73개는 직접 실행하면 NotImplementedError로 멈춘다.
+준비 검사 52개, 기한 복원 26개, 후보 제안 45개, 직접 작성 2개로 **125개**를 기본 CI에서 실행한다.
 
-제출 후 [비공개 재생 코드](../../src/rule_replay/experiments/corroboration_trial.py)로 96개 제안을 만든 뒤 독립 정답표와 대조한다. 실습 58의 회귀·오승인·허용 범위 검사와 주문 단위 회복 지표를 그대로 쓴다. 두 계산은 같은 원자료에 의존하므로 원자료 자체의 오류까지 검증할 수 없다. 이번 표본에서 개선되더라도 별도 독립 평가가 필요하다.
+[비공개 재생 코드](../../src/rule_replay/experiments/corroboration_trial.py)로 96개 제안을 만든 뒤 독립 정답표와 대조했다. 기존 정답 92개를 유지하고 두 주문의 오답 4개를 회복했다. [근거 대조 데모](https://rule-replay-showcase.ykh13571.chatgpt.site/#corroboration)에서 네 조건을 바꿔 검토로 남는 경우를 확인할 수 있다. 두 계산은 같은 원자료에 의존하므로 원자료 자체의 오류까지 검증할 수 없다. [재현 절차](../../docs/verification.md)와 별개로 새로운 주문에서 독립 평가가 필요하다.
