@@ -366,7 +366,8 @@ a {
 }
 #views {
   display: flex;
-  gap: 22px;
+  justify-content: space-between;
+  gap: 6px;
   border-bottom: 1px solid var(--edge);
   margin-bottom: 18px;
 }

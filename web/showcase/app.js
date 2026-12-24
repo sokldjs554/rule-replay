@@ -127,7 +127,16 @@ async function start() {
   mountRetest(retest, data.return_retest);
   const boundary = byId("boundary-panel");
   mountBoundary(boundary, data.return_boundary);
+  const modelSwitch = byId("switch-panel");
+  mountSwitch(modelSwitch, data.model_switch);
   const views = new Map([
+    [
+      "#switch",
+      [
+        modelSwitch,
+        "같은 신선식품 반품 신청 32건에서 두 모델의 응답이 언제 달라지고 어디서 일치하는지 비교합니다.",
+      ],
+    ],
     [
       "#boundary",
       [
@@ -221,12 +230,22 @@ async function start() {
   const switchView = () => {
     const current = views.has(location.hash) ? location.hash : "#replay";
     const deadline = current === "#boundary";
+    const comparing = current === "#switch";
     period.setAttribute(
       "aria-label",
-      deadline ? "신선식품 품질 문제의 기준 판정" : "정책 변경",
+      comparing
+        ? "비교 모델"
+        : deadline
+          ? "신선식품 품질 문제의 기준 판정"
+          : "정책 변경",
     );
+    const labels = comparing
+      ? ["모델을 바꾸면 정답이 늘어날까?", "기준", "0.5B", "후보", "1.5B"]
+      : deadline
+        ? boundaryLabels
+        : defaults;
     periodLabels.forEach((el, i) => {
-      el.textContent = (deadline ? boundaryLabels : defaults)[i];
+      el.textContent = labels[i];
     });
     for (const [hash, [section, summary]] of views) {
       section.hidden = hash !== current;

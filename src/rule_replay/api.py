@@ -43,6 +43,7 @@ from rule_replay.experiments import (
     rollout,
     safeguard_report,
     sizing_report,
+    switch_report,
     trace_results,
     transition,
 )
@@ -310,6 +311,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return safeguard_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "정책 대조 기록을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/model-switch")
+    def switch_summary() -> switch_report.Report:
+        """Compare observed responses on the same v8 requests without new calls."""
+        try:
+            return switch_report.report()
+        except (ValueError, OSError) as error:
+            raise HTTPException(503, "모델 교체 비교 기록을 확인할 수 없습니다.") from error
 
     @api.get("/v1/experiments/return-boundary")
     def boundary_summary() -> boundary_report.Report:

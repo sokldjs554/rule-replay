@@ -22,6 +22,7 @@ from rule_replay.experiments import (
     retry_report,
     return_report,
     safeguard_report,
+    switch_report,
 )
 from rule_replay.models import Contract, Outcome
 from rule_replay.release import service
@@ -140,6 +141,7 @@ def evidence(commit: str) -> bytes:
         samples=rows,
         policy_pairs=policy_report.report().model_dump(mode="json"),
         policy_repairs=repair_report.report().model_dump(mode="json"),
+        model_switch=switch_report.report().model_dump(mode="json"),
         return_boundary=boundary_report.report().model_dump(mode="json"),
         return_retest=retest_report.report().model_dump(mode="json"),
         return_corroboration=corroboration_report.report().model_dump(mode="json"),
@@ -168,6 +170,8 @@ def _render() -> tuple[Manifest, dict[str, bytes]]:
     for name, source in (
         ("app.js", "policy-panel.js"),
         ("demo.css", "policy-panel.css"),
+        ("app.js", "switch-panel.js"),
+        ("demo.css", "switch-panel.css"),
         ("app.js", "boundary-panel.js"),
         ("demo.css", "boundary-panel.css"),
         ("app.js", "retest-panel.js"),
