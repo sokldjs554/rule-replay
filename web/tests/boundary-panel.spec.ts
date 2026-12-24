@@ -65,6 +65,7 @@ test("review deadline pairs in the read-only demo", async ({ page }, info) => {
     "aria-current",
     "page",
   );
+  await expect(page.locator(".period strong")).toHaveText(["승인", "거절"]);
   await verify(
     page,
     process.env.RR_CAPTURE &&
@@ -72,6 +73,7 @@ test("review deadline pairs in the read-only demo", async ({ page }, info) => {
   );
   await page.getByRole("link", { name: "재평가", exact: true }).click();
   await expect(page.locator("#boundary-panel")).toBeHidden();
+  await expect(page.locator(".period strong")).toHaveText(["7일", "14일"]);
 });
 test("read the same pairs from the API", async ({ page }) => {
   await page.goto("/");

@@ -7,6 +7,7 @@
 .bd-panel .bd-options button {
   border-color: #e0e6f1;
   padding: 5px 2px;
+  justify-content: center;
 }
 .bd-panel .bd-options button[aria-pressed="true"] {
   background: #384bbf;
