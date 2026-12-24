@@ -1705,3 +1705,18 @@ uv run --frozen python -m rule_replay.experiments.corroboration_trial "$ROUND_DI
 uv run --frozen python -m rule_replay.experiments.corroboration_report
 uv run --frozen python -m rule_replay.experiments.corroboration_report --verify "$ROUND_DIR" "$RETRY_CANDIDATES" "$RETRY_RUN"
 ```
+
+## 실습 60 · 근거 대조 규칙의 독립 재평가 준비
+
+[비교 조건](../src/rule_replay/holdout/retest_protocol.py)을 먼저 고정하고 새 합성 주문 48건을 한 번에 구성했다. 6개 구간 각 8건이다. 과거 자료 441건과 21,168쌍, 후보 내부 1,128쌍을 비교해 차단 0건, 검토 필요 0건이었다. [고정 집계](../src/rule_replay/data/retest-screening-60.json)에 원문과 주문별 키는 없다.
+
+과거 반품 조건 415건 중 1건은 v7만 있다. v8 조건 기준으로 신규 19건, 기존 29건이다. 일반 상품 0~14일 구간의 모든 수치 조건은 이미 관측했다. 이 구간에서 새 문장으로 개선되더라도 새로운 기한 조건까지 일반화됐다고 해석할 수 없다.
+
+비공개 자료 보유자는 다음 명령으로 분리 기록을 대조한다. 검토 양식이 필요할 때만 저장소 밖의 새 경로를 지정한다.
+
+```bash
+uv run --frozen python -m rule_replay.holdout.retest_pool "$ROUND_DIR" "$RETRY_CANDIDATES" "$RETEST_CANDIDATES"
+uv run --frozen python -m rule_replay.holdout.retest_pool "$ROUND_DIR" "$RETRY_CANDIDATES" "$RETEST_CANDIDATES" --export "$NEW_PRIVATE_DIR"
+```
+
+두 검토자가 독립적으로 각 주문의 두 판본을 판단한다. 불일치와 보류를 조정해 정답표를 고정한 뒤 실습 57과 같은 모델 및 재질의 조건으로 실행한다. [실행 대조](../src/rule_replay/experiments/retest_trial.py)는 동일한 기록으로 모든 제안을 만든 뒤 채점에만 정답표를 사용한다. [실습 60](../labs/60_retest/)의 주 지표는 v8의 주문별 정답률 변화다. 누락을 포함하며 판본별·조건별 변화와 안전성도 함께 보고한다. 현재는 표본과 양식 준비 단계로 배포는 보류한다.
