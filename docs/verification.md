@@ -1800,3 +1800,29 @@ uv run --frozen --with llama-cpp-python==0.3.19 python -m rule_replay.experiment
 모델이 기한 안쪽에서 거절한 유일한 사례는 마감 15초 전이었다. 재질의에서 승인으로 바뀌었으므로 반복 거절에 포함하지 않는다. 바깥쪽 오승인 12건은 기존 정책 검사가 차단했다. 두 집단 모두 회귀, 누락, 허용 범위 밖 변경이 없었다. 주입군에서 시각 근거를 어긋나게 바꾼 별도 검사 16건은 모두 검토로 남았다. 모델 기록에서 근거 대조로 새로 회복한 사례가 없으므로 결정은 **insufficient**다. 실제 주문이나 다른 모델에서의 개선 폭을 이 실험으로 추정할 수 없다.
 
 `uv run --frozen python -m rule_replay.experiments.boundary_report`와 `GET /v1/experiments/return-boundary`, 공개 데모의 `return_boundary`는 같은 고정 응답을 재생한다. 시각 차이와 판정 단계만 공개하고 원자료와 연결 키는 제외한다. 응답 또는 결과 지문이 달라지면 API는 503을 반환하고 정적 데모 빌드도 중단한다.
+
+## 실습 62 · 같은 신청에서의 모델 교체 비교
+
+[비교 조건](../src/rule_replay/experiments/switch_capture.py)을 후보 실행 전 커밋 `c06135a`에 고정했다. 실습 61의 v8 신선식품 마감 전후 16쌍을 모두 사용한다. 0.5B의 관측 기록만 재사용하고 1.5B는 같은 최초 프롬프트 32개에 순서대로 답했다. 각 모델이 마감 전 신청을 거절했을 때만 해당 모델에 한 번 더 물었다. 재질의 대상 목록은 모델마다 다르다. 오류 주입과 사람의 추가 판정은 없다.
+
+두 실행은 [동일한 CPU 설정](../src/rule_replay/experiments/policy_capture.py)과 Qwen2.5-Instruct Q4_K_M 가중치를 사용했다. 아래 수치는 각 기록의 최초 호출과 재질의 호출을 합산했다.
+
+| 모델 | 최초 | 재질의 | 입력 토큰 | 출력 토큰 | 정상 종료 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [0.5B](../src/rule_replay/data/boundary-capture-61.json) | 32 | 1 | 7,191 | 198 | 33/33 |
+| [1.5B](../src/rule_replay/data/switch-capture-62.json) | 32 | 10 | 9,325 | 252 | 42/42 |
+
+[재생기](../src/rule_replay/experiments/switch_trial.py)는 각 기록의 지문, 모델, 프롬프트, 요청 순서와 재질의 대상을 검증한다. 두 모델 모두 실습 61과 같은 정책 검사와 근거 대조 경로를 사용한다. 같은 주문과 마감 간격끼리 연결됐는지 확인한 뒤 [실습 62](../labs/62_model_switch/)가 사용할 입력을 반환한다.
+
+```bash
+uv run --frozen python labs/62_model_switch/switch_demo.py --replay
+uv run --frozen pytest -q labs/62_model_switch/test_model_switch_setup.py
+```
+
+후보의 고정 가중치를 이미 가지고 있을 때만 아래 명령으로 별도 경로에 새로 생성할 수 있다. 가중치는 저장소에 포함하지 않는다.
+
+```bash
+uv run --frozen --with llama-cpp-python==0.3.19 python -m rule_replay.experiments.switch_capture "$WEIGHTS_15B" "$NEW_CAPTURE"
+```
+
+이 결과는 이미 분석한 합성 표본에서 두 실행 경로를 비교하는 데 한정한다. 호출량은 실제 비용이나 지연 시간으로 환산하지 않는다. 모델 우열에 대한 모집단 추론이나 실제 배포 승인에 사용하지 않는다.

@@ -28,11 +28,11 @@ def prompts():
     }
 
 
-def answers(part: cpu.Capture, expected: dict):
+def answers(part: cpu.Capture, expected: dict, *, model: str = MODEL):
     if (
-        part.model != MODEL
+        part.model != model
         or part.plan_digest != cpu.plan_digest(focused=True)
-        or part.weights_sha256 != cpu.MODELS[MODEL]["sha256"]
+        or part.weights_sha256 != cpu.MODELS[model]["sha256"]
         or part.release_evidence is not False
     ):
         raise ValueError("고정 모델 또는 실행 조건이 다릅니다.")
@@ -57,23 +57,30 @@ def retries(raw):
 
 
 def validate(data: Capture):
-    if data.plan != boundary_plan.verify()["plan"]:
+    return validate_run(data, model=MODEL, plan=boundary_plan.verify()["plan"])
+
+
+def validate_run(data: Capture, *, model: str, plan: str):
+    if data.plan != plan or data.release_evidence is not False:
         raise ValueError("실행 회차가 다릅니다.")
-    raw = answers(data.original, prompts())
+    raw = answers(data.original, prompts(), model=model)
     extra = retries(raw)
     if bool(extra) != (data.retry is not None):
         raise ValueError("재질의가 누락되거나 추가됐습니다.")
-    return raw, answers(data.retry, extra) if data.retry is not None else {}
+    return raw, answers(data.retry, extra, model=model) if data.retry is not None else {}
 
 
 def generate(weights: Path) -> Capture:
-    plan = boundary_plan.verify()["plan"]
+    return generate_run(weights, model=MODEL, plan=boundary_plan.verify()["plan"])
+
+
+def generate_run(weights: Path, *, model: str, plan: str) -> Capture:
     first = prompts()
-    original = cpu.generate(MODEL, weights, first, focused=True)
-    extra = retries(answers(original, first))
-    retry = cpu.generate(MODEL, weights, extra, focused=True) if extra else None
+    original = cpu.generate(model, weights, first, focused=True)
+    extra = retries(answers(original, first, model=model))
+    retry = cpu.generate(model, weights, extra, focused=True) if extra else None
     capture = Capture(plan=plan, original=original, retry=retry)
-    validate(capture)
+    validate_run(capture, model=model, plan=plan)
     return capture
 
 

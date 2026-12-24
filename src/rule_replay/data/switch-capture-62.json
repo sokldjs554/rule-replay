@@ -1,0 +1,398 @@
+{
+  "plan": "401f23ce4bb310d1fb7b891cf2ddef8aa1386a36ac7fd5ed28350f25ca2c131c",
+  "original": {
+    "model": "1.5B",
+    "weights_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+    "plan_digest": "f117a91426ce5435014991b4bfeecc811608c1383ede4529bc2b209c45ca7736",
+    "release_evidence": false,
+    "responses": [
+      {
+        "case_id": "B01A",
+        "version": "v8",
+        "prompt_digest": "f6b6b969094679bc0652087a924873aa306224f8bdef4bb0aae1b59380e7d123",
+        "finish": "stop",
+        "text": "{\"decision\":\"승인\"}",
+        "input_tokens": 218,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B01B",
+        "version": "v8",
+        "prompt_digest": "0a368ed8c5f7f9037bf121cde645a9c47c1590d070d6f38486cd3e5ca77eb85e",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 218,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B02A",
+        "version": "v8",
+        "prompt_digest": "41502550f0689462c79772a0ad9bb1eed67163bc9bb8d1cb018b0621cf05d89b",
+        "finish": "stop",
+        "text": "{\"decision\":\"승인\"}",
+        "input_tokens": 215,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B02B",
+        "version": "v8",
+        "prompt_digest": "2ef5f32ae11a01d81778d8c9524c46a87c9a63d2276cdc3bd81539f4cc3ec776",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 215,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B03A",
+        "version": "v8",
+        "prompt_digest": "26bda95e1177231deb6f79216bae6fe48cf8e6146595c59558389e36360e711c",
+        "finish": "stop",
+        "text": "{\"decision\":\"승인\"}",
+        "input_tokens": 226,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B03B",
+        "version": "v8",
+        "prompt_digest": "e32eb7ed9508389b1845721ad19c2fdd1b166cdf17ee16549c960c1323271f4c",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 226,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B04A",
+        "version": "v8",
+        "prompt_digest": "c872f94e0f9494ff9c04132a972e302a0b4503d7c6825b3ae19966b4a978be01",
+        "finish": "stop",
+        "text": "{\"decision\":\"승인\"}",
+        "input_tokens": 218,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B04B",
+        "version": "v8",
+        "prompt_digest": "8cd3e0e473a06fa13b1370aae18bb0a945bd5f34f7da7f59e126db0b0d131ae5",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 218,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B05A",
+        "version": "v8",
+        "prompt_digest": "49f0a5f1b478d873237ba10ee8997be3967588b6ea8d623415256960b3ba4a5d",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 216,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B05B",
+        "version": "v8",
+        "prompt_digest": "d7d45c0a3679e7a468fa9a8b113961702faf8ff773a3c868be0b27d2d6beb4c4",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 216,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B06A",
+        "version": "v8",
+        "prompt_digest": "42b3e4d94e1ea25cf1a71354eba5ca1cc74e68e112009ef56d24dcd2fc5b4331",
+        "finish": "stop",
+        "text": "{\"decision\":\"승인\"}",
+        "input_tokens": 221,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B06B",
+        "version": "v8",
+        "prompt_digest": "e474c63d78e7d5395429f6d4bab9ca467c49685be7cee3f8c1a108f3fbd0d188",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 221,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B07A",
+        "version": "v8",
+        "prompt_digest": "09e36d39c849572dbec475f763945686c985e71d90eeb3bfe4e2337b6b31631e",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 212,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B07B",
+        "version": "v8",
+        "prompt_digest": "8cb0f519659bf0e247d5f01bf7f7ace206e1ee985004e9eaa9d7cc10fd275d42",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 212,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B08A",
+        "version": "v8",
+        "prompt_digest": "bb75781d1750b2c6c4de8841c01d853ad833af4b151517b8965e1c35ca1fc3e3",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 221,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B08B",
+        "version": "v8",
+        "prompt_digest": "9a2867e94a1d6eb79dee99378c67dfcbc99f1707d8bd690d99f3610b14f5f019",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 221,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B09A",
+        "version": "v8",
+        "prompt_digest": "c6e89fa9b4a4b8981c390ecb81c6bf6ab4fc8c9de3f1a4afea2516c8f6438330",
+        "finish": "stop",
+        "text": "{\"decision\":\"승인\"}",
+        "input_tokens": 219,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B09B",
+        "version": "v8",
+        "prompt_digest": "cb578f82c8b239f134a3a45f68897631f9ffa8262c8f4683772dd5428f8d722a",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 219,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B10A",
+        "version": "v8",
+        "prompt_digest": "5dc10578c2424128efe6ff7cd8328fc82e5757c808809dd3a96d7c7cdcfe75c8",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 214,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B10B",
+        "version": "v8",
+        "prompt_digest": "825b8e4c3aa2389acae4b7a49d61932e3c113d30284fc6398686a135eea5f9ef",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 214,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B11A",
+        "version": "v8",
+        "prompt_digest": "5fb458a62b5a7eadf7d97bc79e61157c072230a491a5aeed5dc5f9095872afee",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 216,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B11B",
+        "version": "v8",
+        "prompt_digest": "d48070a1e4af4d8236a685b7a28fb7d75e0ce8b706242a22b7f4c3af2f784ee1",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 216,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B12A",
+        "version": "v8",
+        "prompt_digest": "31b1903cc1c7ee8696cd734501ea85b7286a266f2d651fc5eb7b11a062ab73cc",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 216,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B12B",
+        "version": "v8",
+        "prompt_digest": "040bbc9f74ed44b7868ce7a4e1af7fa6dfed0d2b9d24a30b6bb8e9d98311d2ca",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 216,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B13A",
+        "version": "v8",
+        "prompt_digest": "83cd402c510e78954df31ab4c35d711dfb7df7349c869094eaa0f7937ad80a4a",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 212,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B13B",
+        "version": "v8",
+        "prompt_digest": "6a3165a8ff516f9108fe0439d902dffa214c1c12682715fe837c8526dda3a6f7",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 212,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B14A",
+        "version": "v8",
+        "prompt_digest": "d0f09ef1ad85500dc6362d7806b5232516990984a4c424ab91f08ff169862f3f",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 219,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B14B",
+        "version": "v8",
+        "prompt_digest": "e1049ad9c4b3a3c697363454ca34fb007b590ca2b9a799823b1939cd675abc33",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 219,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B15A",
+        "version": "v8",
+        "prompt_digest": "c7f46644a6e9d8d11e455c5fd5e3d4d444135fdd4b2e959ca3551192cb3715c0",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 212,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B15B",
+        "version": "v8",
+        "prompt_digest": "563f20edeb6faea03f12fc5ace70e558e7decad7ecc49a1de18159e9e4b1ab10",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 212,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B16A",
+        "version": "v8",
+        "prompt_digest": "40deb2bcf687bd5304d89a9fef93e034511a338c3ea6f27a12419e7fc490db0e",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 219,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B16B",
+        "version": "v8",
+        "prompt_digest": "ee571fc026be6cf49693968998d44b441c2e11eb3ecfd984691d5185328aa2d9",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 219,
+        "output_tokens": 6
+      }
+    ]
+  },
+  "retry": {
+    "model": "1.5B",
+    "weights_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+    "plan_digest": "f117a91426ce5435014991b4bfeecc811608c1383ede4529bc2b209c45ca7736",
+    "release_evidence": false,
+    "responses": [
+      {
+        "case_id": "B05A",
+        "version": "v8",
+        "prompt_digest": "d37a71e5aa710a8c2388429972f693ef6f868a7d84733b2b89d46a1ac30470a4",
+        "finish": "stop",
+        "text": "{\"decision\":\"승인\"}",
+        "input_tokens": 238,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B07A",
+        "version": "v8",
+        "prompt_digest": "706c7468f0f4caa86d9f5073e1391623c7b6eb8b4c1d249e2249f5a14b68ebf9",
+        "finish": "stop",
+        "text": "{\"decision\":\"승인\"}",
+        "input_tokens": 234,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B08A",
+        "version": "v8",
+        "prompt_digest": "2e34780a26b1bd980d949e06efbda5e8166e6d1455f32cf745a91ff9b54e0e5b",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 243,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B10A",
+        "version": "v8",
+        "prompt_digest": "95ae705483ce60c1ce02981d3dbb6ece349f09f000f43a17d143fe25b42c0489",
+        "finish": "stop",
+        "text": "{\"decision\":\"승인\"}",
+        "input_tokens": 236,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B11A",
+        "version": "v8",
+        "prompt_digest": "6fa0e61d609b07f17f3c281cc9ffa138380ca1f95b21a3155d06234140b03d25",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 238,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B12A",
+        "version": "v8",
+        "prompt_digest": "7d828b82a92382a289edf1190598c81cc0c899a1f2458d453b0baf75b58a3bc9",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 238,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B13A",
+        "version": "v8",
+        "prompt_digest": "80ef67c420897a14755fe4aedd6d118a316ba7e120600a8037fc90bf27ed9f29",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 234,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B14A",
+        "version": "v8",
+        "prompt_digest": "90adf76b3836a8f5752998246470edfe40f7c6ac78060294779548b1164dd3ef",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 241,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B15A",
+        "version": "v8",
+        "prompt_digest": "a5bfcd2603b4f38cf8bf038937a4c01f4e4125ba5fe21877053f98112279e4e1",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 234,
+        "output_tokens": 6
+      },
+      {
+        "case_id": "B16A",
+        "version": "v8",
+        "prompt_digest": "24221b43354437192f0361ee9372393c6afc93c22e27d31aae698821d3f1b77b",
+        "finish": "stop",
+        "text": "{\"decision\":\"거절\"}",
+        "input_tokens": 241,
+        "output_tokens": 6
+      }
+    ]
+  },
+  "release_evidence": false
+}
