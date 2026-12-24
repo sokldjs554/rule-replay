@@ -19,6 +19,8 @@ import { mountRetest } from "../showcase/retest-panel.js";
 import "../showcase/retest-panel.css";
 import { mountBoundary } from "../showcase/boundary-panel.js";
 import "../showcase/boundary-panel.css";
+import { mountSwitch } from "../showcase/switch-panel.js";
+import "../showcase/switch-panel.css";
 import { Experiment } from "./evidence";
 
 const views = [
@@ -98,6 +100,13 @@ const views = [
     label: "48시간 경계 검증",
     cls: "ho-panel bd-panel",
     mount: mountBoundary,
+  },
+  {
+    name: "model-switch",
+    title: "모델 교체",
+    label: "모델 교체 비교",
+    cls: "ho-panel ms-panel",
+    mount: mountSwitch,
   },
 ] as const;
 type View = (typeof views)[number];

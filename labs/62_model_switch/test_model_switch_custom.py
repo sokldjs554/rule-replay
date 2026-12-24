@@ -1,11 +1,34 @@
-"""두 테스트의 입력과 검증문을 직접 작성하세요. 가상 입력은 switch_demo.py에서 만듭니다."""
+"""쌍 단위 집계에서 드러나지 않는 요청별 차이를 검증한다."""
+
+from model_switch import audit_switch
+from switch_demo import pair
+
+from rule_replay.experiments.switch_inputs import Match, Table
 
 
 def test_opposite_mistakes_become_correct_at_different_stages():
-    """한 쌍에서 두 모델이 서로 다른 쪽을 틀리고 각기 다른 단계에서 정답이 되는 경우."""
-    raise NotImplementedError("실습 62 · 쌍 단위와 요청 단위 구분")
+    reference = pair(37, late="승인")
+    challenger = pair(37, early="거절", retry="거절")
+    result = audit_switch((Match(reference, challenger),))
+
+    assert result.raw == Table(0, 0, 0, 1, 1, 0)
+    assert result.shadow == Table(0, 1, 0, 0, 0, 0)
+    assert result.final == Table(1, 0, 0, 0, 0, 0)
+    assert (result.by_shadow, result.by_final) == (1, 1)
+    assert (result.gained, result.lost, result.missing) == (0, 0, 0)
+    assert result.decision == "no_gain"
+    assert result.release_evidence is False
 
 
 def test_neither_pair_correct_but_one_request_regresses():
-    """최종 정오표가 neither여도 한 요청에서 기존 정답을 잃으면 중단해야 합니다."""
-    raise NotImplementedError("실습 62 · 일부 정답 손상과 순서 불변성")
+    reference = pair(53, early="검토", final_in="검토")
+    challenger = pair(53, early="검토", late="검토", final_in="검토", final_out="검토")
+    rows = (Match(reference, challenger), Match(pair(119), pair(119)))
+    result = audit_switch(rows)
+
+    assert result.final == Table(1, 0, 0, 1, 0, 0)
+    assert result.lost == 1
+    assert result.gained == 0
+    assert result.decision == "stop"
+    assert result.release_evidence is False
+    assert audit_switch(rows[::-1]) == result

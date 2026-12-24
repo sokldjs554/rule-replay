@@ -366,7 +366,8 @@ a {
 }
 #views {
   display: flex;
-  gap: 22px;
+  justify-content: space-between;
+  gap: 6px;
   border-bottom: 1px solid var(--edge);
   margin-bottom: 18px;
 }
@@ -401,10 +402,14 @@ a {
 @media (max-width: 800px) {
   #views {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 0 8px;
+    grid-template-columns: repeat(20, 1fr);
+    gap: 0;
+  }
+  #views a:nth-child(-n + 5) {
+    grid-column: span 4;
   }
   #views a {
+    grid-column: span 5;
     text-align: center;
     padding: 9px 0;
   }

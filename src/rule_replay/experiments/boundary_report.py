@@ -49,7 +49,7 @@ def _step(attempt: Attempt) -> Step:
     )
 
 
-def _decisions(pair: Pair) -> Decisions:
+def decisions(pair: Pair) -> Decisions:
     return Decisions(
         inside=_step(pair.inside), outside=_step(pair.outside), conflict=pair.conflict
     )
@@ -64,8 +64,8 @@ def replay() -> Report:
         comparisons=tuple(
             Comparison(
                 seconds=s,
-                observed=_decisions(indexed[s, "observed"]),
-                injected=_decisions(indexed[s, "injected"]),
+                observed=decisions(indexed[s, "observed"]),
+                injected=decisions(indexed[s, "injected"]),
             )
             for s in sorted({row.margin for row in rows})
         ),

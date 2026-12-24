@@ -19,6 +19,7 @@ from rule_replay.experiments import (
     retest_report,
     retry_report,
     return_report,
+    switch_report,
 )
 from rule_replay.showcase.build import build
 from rule_replay.showcase.inputs import FILES, MAX_BYTES, Asset, Manifest, observe
@@ -81,6 +82,7 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
         "return_retry",
         "return_residual",
         "return_corroboration",
+        "model_switch",
         "return_boundary",
         "return_retest",
         "return_deadline",
@@ -88,7 +90,13 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
     assert data["policy_pairs"]["release_evidence"] is False
     assert data["policy_repairs"]["release_evidence"] is False
     assert data["policy_safeguards"]["release_evidence"] is False
+    switch = data["model_switch"]
+    assert switch == switch_report.report().model_dump(mode="json")
+    assert switch["release_evidence"] is switch["audit"]["release_evidence"] is False
     boundary = data["return_boundary"]
+    assert [row["reference"] for row in switch["comparisons"]] == [
+        row["observed"] for row in boundary["comparisons"]
+    ]
     assert boundary == boundary_report.report().model_dump(mode="json")
     assert boundary["release_evidence"] is boundary["audit"]["release_evidence"] is False
     retest = data["return_retest"]
