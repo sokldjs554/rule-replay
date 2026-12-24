@@ -1767,3 +1767,25 @@ Qwen2.5-0.5B-Instruct Q4_K_M, llama-cpp-python 0.3.19, CPU 2스레드에서 최�
 두 주문에서 반복 거절로 검토에 남았던 판정 3개가 회복됐다. 원본 대조 결과 3개 모두 두 검토자가 처음부터 합의한 항목이었다. 기존 정답 93개는 유지됐다. 회귀, 오승인, 범위 밖 변경, 누락은 각각 0개였다. v8의 서로 다른 조건은 47개, v7은 40개다. 주문 수가 다른 조건에 똑같은 가중치를 주면 평균 변화가 달라진다.
 
 **판정은 insufficient다.** v8 새 조건 19건에는 반복 거절이 없어 개선 규칙의 효과를 관측할 수 없었다. 48개 합성 주문에서의 결과이며 실제 반품을 승인하거나 정책을 배포하지 않는다. [읽기 전용 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#retest)과 GET `/v1/experiments/return-retest`는 같은 [고정 집계](../src/rule_replay/data/retest-60.json)를 사용한다.
+
+## 실습 61 · 신선식품 48시간 경계 검증
+
+실습 60까지의 반품 기록 463건에서 일반 상품의 기한 내 달력 일수는 이미 관측했다. 이번에는 v8 신선식품 품질 문의에서 수령 후 48시간을 기준으로 같은 거리만큼 이른 신청과 늦은 신청을 비교한다. 같은 쌍 안에서는 질문과 상품, 구매·수령 시각이 동일하다. 판정 기준은 실험 설계상 안쪽 승인과 바깥쪽 거절로 정해진다. 사람의 독립 평가를 추가한 것으로 세지 않는다.
+
+[계획과 입력](../src/rule_replay/experiments/boundary_plan.py)을 모델 실행 전에 커밋 4dfe07a에서 고정했다. 두 판본의 과거 기록에서 보지 못한 32개 조건을 확인했다. 과거 자료 489건과의 15,648쌍 및 새 입력끼리 496쌍을 비교했다. 의도적으로 맞춘 16쌍만 같은 질문과 계열로 연결됐다. 32개 요청은 16개 비교 쌍으로 해석한다. [고정 분리 기록](../src/rule_replay/data/boundary-plan-61.json)에는 과거 원문이 없다.
+
+[로컬 모델 실행](../src/rule_replay/experiments/boundary_capture.py)은 Qwen2.5-0.5B-Instruct Q4_K_M과 llama-cpp-python 0.3.19를 사용했다. 모든 최초 응답을 먼저 생성한 뒤 기한 내 거절만 한 번 재질의했다. 최초 32회와 재질의 1회, 총 입력 7,191토큰, 출력 198토큰이다. 33개 응답이 모두 정상 종료했다. 실습에는 [고정 응답](../src/rule_replay/data/boundary-capture-61.json)을 사용한다. 새 환경에서 다시 생성한 기록은 별도 경로에 두고 원본과 비교한다.
+
+```bash
+uv run --frozen python -m rule_replay.experiments.boundary_plan
+uv run --frozen python labs/61_boundary/boundary_demo.py --replay
+```
+
+다음 첫 명령은 이전 회차 비공개 입력을 가진 경우에만 사용한다. 두 번째 명령은 고정 가중치를 가진 환경에서 새 기록을 생성할 때만 사용한다.
+
+```bash
+uv run --frozen python -m rule_replay.experiments.boundary_plan --verify "$ROUND_DIR" "$RETRY_CANDIDATES" "$RETEST_CANDIDATES"
+uv run --frozen --with llama-cpp-python==0.3.19 python -m rule_replay.experiments.boundary_capture "$WEIGHTS" "$NEW_CAPTURE"
+```
+
+[실습 입력](../src/rule_replay/experiments/boundary_trial.py)은 관측군과 오류 주입군을 분리한다. 주입군에는 기한 내 반복 거절, 기한 밖 최초 승인과 충돌하는 시각 근거를 넣는다. 주입 검사 결과로 관측 회복률의 분모를 늘리지 않는다. 두 집단 모두 실제 주문과 배포 승인에는 연결하지 않는다.
