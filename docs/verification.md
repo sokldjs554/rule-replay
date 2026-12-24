@@ -1682,3 +1682,15 @@ RETRY_RUN은 저장소 외부의 비공개 실행 폴더다. freeze.json, captur
 uv run --frozen python -m rule_replay.experiments.residual_report
 uv run --frozen python -m rule_replay.experiments.residual_report --verify "$ROUND_DIR" "$RETRY_CANDIDATES" "$RETRY_RUN"
 ```
+
+## 실습 59 · 반복 거절의 근거 대조
+
+[과제](../labs/59_corroboration/)의 두 함수는 실습 57에서 고정한 모델 입력과 별개로 원래 시각과 조항을 대조한다. 날짜 기준은 한국 달력이고 시간 기준은 UTC 순간의 차이다. 동일한 자료와 조항 해석을 사용하므로 원본에 없는 외부 상태나 정책 해석의 정확성까지 보장하지 않는다.
+
+[입력 준비](../src/rule_replay/experiments/corroboration_trial.py)는 검토 파일을 열지 않고 실행 기록을 검증한다. 정책 판본과 주문별로 입력을 연결하고 규칙에는 원문 질문, 주문 ID, 독립 정답을 전달하지 않는다. 실습 58의 비공개 자료 보유자는 아래 명령으로 준비 상태만 확인할 수 있다.
+
+```bash
+uv run --frozen python -m rule_replay.experiments.corroboration_trial "$ROUND_DIR" "$RETRY_CANDIDATES" "$RETRY_RUN"
+```
+
+고정 자료에서 판정 96개, 재질의 7회, 달력 기준 64개와 실제 시간 기준 32개를 확인했다. 기존 최종 판정을 유지하는 대조 검사에서 후보 96개가 모두 나온 뒤에 정답표를 읽었다. 실습 58과 같은 주문 2건에서 오답 4개가 남았다. 이 수치는 제출 전 기준선이다. 모델 재호출, 티켓 처리, 환불, 배포 승인에는 연결하지 않는다.
