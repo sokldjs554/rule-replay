@@ -42,8 +42,8 @@ def record(batch: return_key.Batch, root: Path, weights: Path) -> None:
     target = root / "capture.jsonl"
     if retry_review.in_checkout(target) or root.is_symlink():
         raise ValueError("저장소 밖의 비공개 경로가 필요합니다.")
-    with target.open(
-        "x", encoding="utf8", opener=lambda path, flags: os.open(path, flags, 0o600)
+    with open(
+        target, "x", encoding="utf8", opener=lambda path, flags: os.open(path, flags, 0o600)
     ) as stream:
 
         def emit(**entry):
