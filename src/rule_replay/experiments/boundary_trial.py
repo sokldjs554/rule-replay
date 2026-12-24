@@ -11,7 +11,7 @@ from rule_replay.experiments import (
     corroboration_trial,
     policy_focus,
 )
-from rule_replay.experiments.boundary_inputs import Attempt, Pair, validate_batch
+from rule_replay.experiments.boundary_inputs import Attempt, Pair, validate_batch, validate_pair
 from rule_replay.experiments.retry_inputs import Request
 from rule_replay.holdout.return_key import _unique
 from rule_replay.policy.document import digest
@@ -29,6 +29,20 @@ def capture() -> boundary_capture.Capture:
 
 def replay() -> tuple[Pair, ...]:
     raw, extra = boundary_capture.validate(capture())
+    result = _pairs(raw, extra, inject=True)
+    validate_batch(result)
+    return result
+
+
+def observed_pairs(raw, extra) -> tuple[Pair, ...]:
+    """Replay validated outputs on the shared pipeline, with no manufactured replies."""
+    result = _pairs(raw, extra, inject=False)
+    for pair in result:
+        validate_pair(pair)
+    return result
+
+
+def _pairs(raw, extra, *, inject: bool) -> tuple[Pair, ...]:
     orders = boundary_plan.orders()
     policy = boundary_plan.policy()
     rows = []
@@ -47,12 +61,12 @@ def replay() -> tuple[Pair, ...]:
         boundary_plan.DESIGN, orders[::2], orders[1::2], strict=True
     ):
         rows.append(Pair(margin, "observed", observed(early), observed(late)))
+        if not inject:
+            continue
         inside, source = run(early, "거절", "거절")
         outside, _ = run(late, "승인", None)
         # The binding still matches. Only the authoritative request time now conflicts.
         changed = replace(source, requested=late.requested)
         conflict = corroboration.propose(inside.trace, changed).outcome
         rows.append(Pair(margin, "injected", inside, outside, conflict))
-    result = tuple(rows)
-    validate_batch(result)
-    return result
+    return tuple(rows)
