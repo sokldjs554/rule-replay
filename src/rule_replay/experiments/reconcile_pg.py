@@ -1,5 +1,9 @@
 """Three independent PostgreSQL sessions for the lab 65 synthetic order ledger."""
 
+import os
+import secrets
+import subprocess
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from uuid import uuid4
@@ -126,3 +130,61 @@ def sandbox(port: int, password: str = "") -> Iterator[Postgres]:
                 first.close()
                 actor.close()
                 observer.execute(pg.query("DROP TABLE {}"))
+
+
+@contextmanager
+def local_postgres() -> Iterator[Postgres]:
+    """Start a disposable loopback-only PostgreSQL 17 instance. No app DB or volume."""
+    secret = secrets.token_hex(24)
+
+    def docker(*args):
+        return subprocess.check_output(
+            ["docker", *args], env={**os.environ, "POSTGRES_PASSWORD": secret}, text=True
+        ).strip()
+
+    cid = docker(
+        "run",
+        "--rm",
+        "-d",
+        "--tmpfs",
+        "/var/lib/postgresql/data",
+        "--publish",
+        "127.0.0.1::5432",
+        "-e",
+        "POSTGRES_USER=ci",
+        "-e",
+        "POSTGRES_DB=replay_test",
+        "-e",
+        "POSTGRES_PASSWORD",
+        "postgres:17-alpine",
+    )
+    try:
+        port = int(docker("port", cid, "5432/tcp").rsplit(":", 1)[1])
+        for _ in range(60):
+            if (
+                subprocess.run(
+                    [
+                        "docker",
+                        "exec",
+                        cid,
+                        "pg_isready",
+                        "-h",
+                        "127.0.0.1",
+                        "-U",
+                        "ci",
+                        "-d",
+                        "replay_test",
+                    ],
+                    stdout=subprocess.DEVNULL,
+                    check=False,
+                ).returncode
+                == 0
+            ):
+                break
+            time.sleep(0.5)
+        else:
+            raise TimeoutError("PostgreSQL 시작 시간 초과")
+        with sandbox(port, secret) as db:
+            yield db
+    finally:
+        docker("stop", "--time", "3", cid)
