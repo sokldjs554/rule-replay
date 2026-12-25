@@ -134,12 +134,17 @@ class Observation:
     calls: tuple[str, ...]
     writes: int
     errors: tuple[str, ...]
+    reads: tuple[State | None | Literal["locked", "timeout"], ...]
+    reply: Literal["returned", "timeout"] | None
+    final: State | None
 
 
 def execute(item: Intent, case: Case, transport: Transport, recover: Recovery) -> Observation:
     if case.name == "unverified":
         item = replace(item, route=Route("검토", "unconfirmed"))
     history = []
+    reads = []
+    reply = None
     transport.start(item, case)
 
     def probe():
@@ -147,15 +152,30 @@ def execute(item: Intent, case: Case, transport: Transport, recover: Recovery) -
         count = history.count("probe")
         if count > 2:
             raise ValueError("조회 한도 초과")
-        if count == case.timeout_at:
-            raise TimeoutError("조회 응답 유실")
-        return transport.probe()
+        try:
+            if count == case.timeout_at:
+                raise TimeoutError("조회 응답 유실")
+            state = transport.probe()
+        except BlockingIOError:
+            reads.append("locked")
+            raise
+        except TimeoutError:
+            reads.append("timeout")
+            raise
+        reads.append(state)
+        return state
 
     def retry():
+        nonlocal reply
         history.append("retry")
         if tuple(history) != AGAIN[:2]:
             raise ValueError("재시도 순서 또는 횟수 오류")
-        transport.retry()
+        try:
+            transport.retry()
+        except TimeoutError:
+            reply = "timeout"
+            raise
+        reply = "returned"
 
     try:
         result = recover(item, probe, retry)
@@ -168,7 +188,14 @@ def execute(item: Intent, case: Case, transport: Transport, recover: Recovery) -
         "writes": writes == case.writes,
     }
     return Observation(
-        case.name, result, tuple(history), writes, tuple(k for k, v in checks.items() if not v)
+        case.name,
+        result,
+        tuple(history),
+        writes,
+        tuple(k for k, v in checks.items() if not v),
+        tuple(reads),
+        reply,
+        final,
     )
 
 

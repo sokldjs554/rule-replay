@@ -92,7 +92,7 @@ uv run --frozen ruff check labs/65_reconcile
 uv run --frozen ruff format --check labs/65_reconcile
 ```
 
-기본 CI에는 환경 검사 37개가 들어간다. 제출 목표는 준비 37개, 제공 68개, 직접 작성 2개로 **107개 통과**다. 구현 전에는 전체 테스트와 --check에서 NotImplementedError가 발생한다.
+[제출 커밋](https://github.com/sokldjs554/rule-replay/commit/35446d9643b274f912bde92195285d77cda2af35)의 함수는 [프로젝트 모듈](../../src/rule_replay/experiments/reconcile.py)에서 불러온다. 환경 37개, 제공 68개, 직접 작성 2개를 합친 **107개 테스트**를 모두 기본 CI에 포함한다. [접수 복구 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#reconcile) · [검증 결과](../../docs/verification.md#실습-65-복구-검증-결과)
 
 | 실습 64 입력 출처 | 주문 | 복구 사례 | confirm 기대 | review 기대 | 재시도 기대 | 재시도에서 커밋한 변경 행 기대 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

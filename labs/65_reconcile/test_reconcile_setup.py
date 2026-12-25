@@ -8,7 +8,7 @@ from dataclasses import replace
 import pytest
 from reconcile_demo import exercise_transport
 
-from rule_replay.experiments import preflight_report, reconcile_pg
+from rule_replay.experiments import preflight_report, reconcile_pg, reconcile_report
 from rule_replay.experiments.reconcile_inputs import (
     Decision,
     validate_decision_input,
@@ -42,6 +42,8 @@ def test_frozen_schedule_and_effects(model, n):
             assert pg.first.info.server_version // 10000 == 17
             assert len({c.info.backend_pid for c in (pg.first, pg.actor, pg.observer)}) == 3
             assert exercise_transport(pg, batch) == expected
+            observed = reconcile_report.measure(model, batch, pg)
+            assert observed == reconcile_report.measure(model, batch, Script())
 
 
 def test_changed_preflight_source(monkeypatch):

@@ -1922,11 +1922,36 @@ uv run --frozen python labs/64_reservation/reservation_race.py --rounds 100
 
 세 PostgreSQL 세션이 최초 전송, 복구 시도, 최종 상태 관측을 각각 맡는다. 미완료 전송에서 일반 조회는 이전 미접수 상태를 볼 수 있어 FOR UPDATE NOWAIT로 행 잠금을 확인한다. 조회 트랜잭션이 끝난 후 다른 요청이 선점할 수 있어 재시도 시점에도 주문 버전과 미접수 조건을 확인한다. 재시도에 의한 변경은 커밋된 행만 집계한다. 최초 요청이 진행 중인 사례는 잠금을 확인한 후 롤백하고 최종 상태를 읽는다.
 
-환경 검사는 정해진 순서로 154개 사례의 조회 결과, 예외, 변경 수, 최종 원장 상태를 확인한다. 제출 전에는 복구 알고리즘의 성능을 집계하지 않는다. 기본 실습은 오프라인에서 동작하고 CI의 PostgreSQL 작업에서는 격리된 테스트 서비스로 같은 조건을 재현한다. 응답 유실과 시간 초과는 모의하며 운영 주문을 처리하지 않는다.
+환경 검사는 정해진 순서로 154개 사례의 조회 결과, 예외, 변경 수, 최종 원장 상태를 확인한다. 기본 실습은 오프라인에서 동작하고 CI의 PostgreSQL 작업에서는 격리된 테스트 서비스로 같은 조건을 재현한다. 응답 유실과 시간 초과는 모의하며 운영 주문을 처리하지 않는다.
 
 ```bash
 uv run --frozen pytest -q labs/65_reconcile/test_reconcile_setup.py
 uv run --frozen python labs/65_reconcile/reconcile_demo.py --replay
 # Docker 사용 시
 uv run --frozen python labs/65_reconcile/reconcile_demo.py --postgres --replay
+```
+
+### 실습 65 복구 검증 결과
+
+[제출 함수](../src/rule_replay/experiments/reconcile.py)는 최초 조회에서 기존 접수 키와 직후 버전이 일치하면 바로 확정한다. 원래 버전 그대로 미접수인 경우에만 같은 키로 한 번 재시도한다. 재시도 응답이 끊겨도 원장을 다시 조회한다. 이때 조회 자체가 실패하면 성공을 추정하지 않고 검토로 넘긴다.
+
+| 이전 실험 입력 | 복구 사례 | 확정 | 검토 | 재시도 | 재시도가 변경한 행 | 저장됐지만 검토 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.5B | 14 | 4 | 10 | 6 | 3 | 2 |
+| 1.5B | 140 | 40 | 100 | 60 | 30 | 20 |
+| 합계 | 154 | 44 | 110 | 66 | 33 | 22 |
+
+PostgreSQL 17.12와 오프라인 실행에서 같은 154개 사례를 대조했다. 판정과 사유, 콜백 순서, 최종 원장 상태, 재시도에 따른 커밋 행 수의 불일치는 0건이었다. 입력 이름은 이전 실험의 출처를 뜻한다. 두 환경에서 같은 사례를 재생했으므로 합산하지 않으며 모델을 새로 호출하지 않았다.
+
+- 재시도 응답이 유실된 두 조건에서 저장된 11건은 재조회로 확정했고 롤백된 11건은 추가 전송 없이 검토했다.
+- 다른 요청이 재시도 직전에 먼저 저장된 11건은 정상 반환에도 검토했다. 내 재시도가 변경한 행은 0개다.
+- 조회 시간 초과로 검토한 22건은 최초 요청이 이미 저장된 11건과 재시도가 저장된 11건이다. 별도 관측 연결의 최종 상태는 채점에만 사용한다.
+
+[공개 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#reconcile)과 `GET /v1/experiments/return-reconcile`은 같은 고정 입력을 오프라인으로 재생한다. 주문별 경로가 일치할 때만 대표 경로를 표시하며 원본 키는 노출하지 않는다. PostgreSQL CI에서는 세 연결을 사용해 같은 복구 함수를 실행하고 관측 내용을 정규화한 뒤 오프라인 결과와 비교한다. 실제 운영 배포 근거에서 제외한다.
+
+```bash
+uv run --frozen pytest -q labs/65_reconcile tests/test_reconcile_report.py
+uv run --frozen python labs/65_reconcile/reconcile_demo.py --replay --check
+uv run --frozen python labs/65_reconcile/reconcile_demo.py --postgres --replay --check
+uv run --frozen python -m rule_replay.experiments.reconcile_report
 ```

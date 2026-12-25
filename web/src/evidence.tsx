@@ -61,6 +61,7 @@ export function Experiment<T>({
     | "model-switch"
     | "ledger-preflight"
     | "return-reservation"
+    | "return-reconcile"
     | "trace-comparison"
     | "trace-prompts"
     | "trace-guard"

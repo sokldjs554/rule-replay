@@ -35,6 +35,7 @@ from rule_replay.experiments import (
     probe_report,
     quote,
     recheck_results,
+    reconcile_report,
     recovery,
     repair_report,
     repeats,
@@ -314,6 +315,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return safeguard_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "정책 대조 기록을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/return-reconcile")
+    def reconcile_summary() -> reconcile_report.Report:
+        """Only replay synthetic inputs. No live database access or recovery actions."""
+        try:
+            return reconcile_report.report()
+        except (ValueError, OSError) as error:
+            raise HTTPException(503, "접수 복구 기록을 검증할 수 없습니다.") from error
 
     @api.get("/v1/experiments/return-reservation")
     def reservation_summary() -> reservation_report.Report:

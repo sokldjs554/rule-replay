@@ -25,6 +25,8 @@ import { mountPreflight } from "../showcase/preflight-panel.js";
 import "../showcase/preflight-panel.css";
 import { mountReservation } from "../showcase/reservation-panel.js";
 import "../showcase/reservation-panel.css";
+import { mountReconcile } from "../showcase/reconcile-panel.js";
+import "../showcase/reconcile-panel.css";
 import { Experiment } from "./evidence";
 
 const views = [
@@ -125,6 +127,13 @@ const views = [
     label: "중복 접수 검증",
     cls: "ho-panel rv-panel",
     mount: mountReservation,
+  },
+  {
+    name: "return-reconcile",
+    title: "접수 복구",
+    label: "응답 유실 후 접수 복구",
+    cls: "ho-panel rc-panel",
+    mount: mountReconcile,
   },
 ] as const;
 type View = (typeof views)[number];

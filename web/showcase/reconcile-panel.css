@@ -1,0 +1,144 @@
+.rc-bar {
+  margin: 20px 0 12px;
+}
+.rc-bar select {
+  max-width: 100%;
+}
+.rc-flow {
+  display: grid;
+  grid-template-columns: 2.25fr 1fr;
+  gap: 12px;
+}
+.rc-observed,
+.rc-actual {
+  border-radius: 12px;
+  border: 1px solid #dde4f3;
+  padding: 16px 18px;
+}
+.rc-observed {
+  background: #f8faff;
+}
+.rc-actual {
+  display: flex;
+  flex-direction: column;
+  background: #f0f4ff;
+  border-color: #d7dfff;
+  color: #344ac6;
+}
+.rc-actual strong {
+  font-size: 19px;
+  margin: 12px 0 1px;
+  color: #182641;
+}
+.rc-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 0;
+  margin: 14px 0 0;
+  list-style: none;
+}
+.rc-steps li {
+  display: grid;
+  gap: 4px;
+}
+.rc-steps li + li {
+  border-left: 1px solid #dce2f0;
+  padding-left: 16px;
+}
+.rc-steps strong {
+  font-size: 16px;
+}
+.rc-steps .rc-timeout strong,
+.rc-steps .rc-locked strong {
+  color: #9d5105;
+}
+.rc-skipped strong {
+  color: #66738e;
+  font-weight: 500;
+}
+.rc-verdict {
+  margin: 12px 0 18px;
+  padding: 15px 18px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border-radius: 10px;
+  background: #fff8eb;
+  color: #744213;
+}
+.rc-verdict b {
+  flex: none;
+  background: #ffe8bd;
+  border-radius: 6px;
+  padding: 4px 9px;
+}
+.rc-verdict code {
+  margin-left: auto;
+  font-size: 13px;
+}
+.rc-yes {
+  color: #09614e;
+  background: #edfbf6;
+}
+.rc-yes b {
+  background: #cbf1e3;
+}
+@container (max-width:780px) {
+  .rc-flow {
+    grid-template-columns: 1fr;
+  }
+  .rc-actual {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .rc-actual strong {
+    margin: 0;
+    font-size: 16px;
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+  .rc-verdict {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 9px;
+  }
+  .rc-verdict span {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+@container (max-width:510px) {
+  .rc-bar select {
+    width: 100%;
+  }
+  .rc-observed,
+  .rc-actual,
+  .rc-verdict {
+    padding: 13px;
+  }
+  .rc-steps {
+    grid-template-columns: 1fr;
+    margin-top: 6px;
+  }
+  .rc-steps li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 0;
+  }
+  .rc-steps li + li {
+    border-left: 0;
+    border-top: 1px solid #dce2f0;
+    padding-left: 0;
+  }
+  .rc-steps strong {
+    font-size: 14px;
+  }
+  .rc-actual strong {
+    font-size: 14px;
+  }
+  .rc-panel .ho-tile .ho-muted {
+    font-size: 12px;
+  }
+}

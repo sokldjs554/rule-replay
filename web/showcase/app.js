@@ -133,7 +133,16 @@ async function start() {
   mountPreflight(preflight, data.ledger_preflight);
   const reservation = byId("reservation-panel");
   mountReservation(reservation, data.return_reservation);
+  const reconcile = byId("reconcile-panel");
+  mountReconcile(reconcile, data.return_reconcile);
   const views = new Map([
+    [
+      "#reconcile",
+      [
+        reconcile,
+        "응답이 끊긴 뒤 에이전트가 확인한 정보와 별도 연결에서 읽은 최종 원장을 대조합니다.",
+      ],
+    ],
     [
       "#reservation",
       [
@@ -251,9 +260,10 @@ async function start() {
     const comparing = current === "#switch";
     const checking = current === "#preflight";
     const reserving = current === "#reservation";
+    const recovering = current === "#reconcile";
     period.setAttribute(
       "aria-label",
-      reserving
+      reserving || recovering
         ? "두 모델의 전체 실험 규모"
         : checking
           ? "기한 내 거절 처리 방식"
@@ -263,15 +273,29 @@ async function start() {
               ? "신선식품 품질 문제의 기준 판정"
               : "정책 변경",
     );
-    const labels = reserving
-      ? ["다시 보내도 한 번만 접수될까?", "시나리오", "165개", "시도", "209회"]
-      : checking
-        ? ["다시 묻기 전에 원장을 확인하면?", "기존", "재질의", "후보", "조회"]
-        : comparing
-          ? ["모델을 바꾸면 정답이 늘어날까?", "기준", "0.5B", "후보", "1.5B"]
-          : deadline
-            ? boundaryLabels
-            : defaults;
+    const labels = recovering
+      ? ["응답이 없어도 접수됐을까?", "재시도", "66회", "저장", "33건"]
+      : reserving
+        ? [
+            "다시 보내도 한 번만 접수될까?",
+            "시나리오",
+            "165개",
+            "시도",
+            "209회",
+          ]
+        : checking
+          ? [
+              "다시 묻기 전에 원장을 확인하면?",
+              "기존",
+              "재질의",
+              "후보",
+              "조회",
+            ]
+          : comparing
+            ? ["모델을 바꾸면 정답이 늘어날까?", "기준", "0.5B", "후보", "1.5B"]
+            : deadline
+              ? boundaryLabels
+              : defaults;
     periodLabels.forEach((el, i) => {
       el.textContent = labels[i];
     });
