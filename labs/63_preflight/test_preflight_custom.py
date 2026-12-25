@@ -1,11 +1,38 @@
-"""README.md의 두 상황을 독립적으로 구성하고 검증문을 작성하세요."""
+"""원장 시각 불일치와 요청별 절감 인정 조건을 검증한다."""
+
+from dataclasses import replace
+from datetime import timedelta
+
+from preflight import audit_preflight, preflight
+from preflight_demo import example, trial
+
+from rule_replay.experiments.preflight_inputs import Route, Run, Usage
+from rule_replay.experiments.preflight_trial import execute
 
 
 def test_change_inside_deadline_requires_review():
-    """두 신청 시각 모두 기한 안이더라도 경과 초가 다르면 검토로 남긴다."""
-    raise NotImplementedError("실습 63 · 시각 불일치")
+    first, snapshot = example(30)
+    source = snapshot.source
+    earlier = replace(source, requested=source.requested - timedelta(seconds=1))
+    deadline = source.receipt + timedelta(hours=source.limit)
+    assert source.receipt < earlier.requested < source.requested < deadline
+    changed = replace(snapshot, source=earlier)
+    assert execute(preflight, first, lambda: changed) == Run(Route("검토", "conflict"), 1)
 
 
 def test_control_failure_withholds_only_its_own_credit():
-    """두 요청 중 하나에서만 대조 검사가 실패하면 절감 인정 범위와 최종 결정을 확인한다."""
-    raise NotImplementedError("실습 63 · 대조 실패와 절감 분리")
+    a = trial("A", usage=Usage(120, 6))
+    b = trial("B", usage=Usage(230, 9))
+    controls = tuple(
+        replace(c, run=Run(Route("승인", "verified"), 1)) if c.fault == "duplicate" else c
+        for c in b.controls
+    )
+    b = replace(b, controls=controls)
+    result = audit_preflight((a, b))
+    assert result == audit_preflight((b, a))
+    assert result.baseline_correct == result.correct == 2
+    assert (result.controls, result.failed_controls) == (16, 1)
+    assert (result.avoided, result.input_tokens, result.output_tokens) == (1, 120, 6)
+    assert result.violations == result.unsafe == result.regressed == 0
+    assert result.decision == "stop"
+    assert result.release_evidence is False
