@@ -1978,3 +1978,17 @@ uv run --frozen python labs/66_deferred/deferred_demo.py --replay --check
 uv run --frozen python labs/66_deferred/deferred_demo.py --postgres --replay --check
 uv run --frozen python -m rule_replay.experiments.deferred_report
 ```
+
+## 실습 67 · 남은 검토의 자동 복구와 담당자 이관
+
+[실습 환경](../labs/67_triage/)은 실습 65의 호출 기록과 실습 66의 기본 재확인 판정을 다시 실행해 남은 검토만 선택한다. 다른 요청 접수와 버전 변경이 각 22건, 잠금·재시도 소진·주문 누락·승인 미확인이 각 11건이었다. 이전 대조 사례와 확정 건은 제외했다.
+
+환경 검사에서 기본 88건에 조건부 접수 11회와 조회 11회를 실행했다. 잠금 사례마다 별도로 만든 12가지 대조 조건에서는 접수 132회와 조회 121회를 실행했다. 이 값은 미리 지정한 호출 수다. 제출 함수의 복구 건수는 아직 측정하지 않았다.
+
+PostgreSQL 17에서는 같은 트랜잭션에서 행 잠금과 조건부 변경을 수행한다. 잠금 지속, 커밋과 롤백을 실제로 재현하고 접수 응답 유실과 잘못된 조회 응답은 주입한다. 조회는 읽기 전용이며 별도 연결에서 최종 원장 상태를 검사한다. 최초 오프라인 재생에서는 이전 잠금을 계속 적용한 오류가 있어 현재 조건의 잠금 상태를 사용하도록 수정했다. 잠금 해제와 지속을 나란히 검사하는 회귀 테스트를 추가했다.
+
+```bash
+uv run --frozen pytest -q labs/67_triage/test_triage_setup.py
+uv run --frozen python labs/67_triage/triage_demo.py --replay
+uv run --frozen python labs/67_triage/triage_demo.py --postgres --replay
+```
