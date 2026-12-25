@@ -70,7 +70,7 @@ def validate_intent(intent: Intent) -> None:
     validate_run(Run(intent.route, 0))
 
 
-def _validate_state(state: State | None) -> None:
+def validate_state(state: State | None) -> None:
     if state is not None and (
         not isinstance(state, State)
         or type(state.revision) is not int
@@ -99,5 +99,5 @@ def validate_observations(rows: tuple[Observation, ...]) -> None:
             raise ValueError("이벤트, 판정 또는 변경 횟수를 확인하세요.")
         seen.add(row.event)
         validate_intent(row.intent)
-        _validate_state(row.before)
-        _validate_state(row.after)
+        validate_state(row.before)
+        validate_state(row.after)
