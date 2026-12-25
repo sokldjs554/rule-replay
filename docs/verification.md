@@ -1881,3 +1881,16 @@ uv run --frozen pytest -q labs/63_preflight tests/test_preflight_report.py
 uv run --frozen python labs/63_preflight/preflight_demo.py --replay --check
 uv run --frozen python -m rule_replay.experiments.preflight_report
 ```
+
+## 실습 64 · 원장 확인 후 중복 접수 방지
+
+[실행기](../src/rule_replay/experiments/reservation_trial.py)는 실습 63에서 검증된 재질의 대상 11건에 두 경쟁 순서, 원장 변경과 잠금 등 5개 상황, 사전 검토 사유 8개를 적용한다. 두 경쟁 순서에서는 먼저 접수한 요청의 응답이 유실됐다고 가정하고 다른 연결에서 같은 키로 재전송한다. 실습 63의 고정 원본을 수정하지 않는다.
+
+두 연결은 같은 임시 SQLite 파일을 사용한다. 실행기는 상대 연결로 전후 상태를 읽고 실행 연결의 total_changes 차이를 기록한다. 접수와 무관한 주문의 상태가 바뀌거나 트랜잭션이 열린 채 남으면 실행을 중단한다. 쓰기 잠금은 상대 연결의 BEGIN IMMEDIATE로 재현한다. 별도 스레드 테스트에서는 두 연결이 같은 미접수 상태를 읽고 동시에 출발하도록 한다.
+
+[실습 안내](../labs/64_reservation/)에 있는 165개 시나리오와 209회 시도는 고정한 입력 구성이다. 시나리오 간 주문은 반복되며 독립 성능 표본으로 합산하지 않는다. 제출 전 기본 CI에서는 입력과 측정 환경을 검증한다. 운영 DB, 환불, 배포 승인과 연결되지 않는다.
+
+```bash
+uv run --frozen pytest -q labs/64_reservation/test_reservation_setup.py
+uv run --frozen python labs/64_reservation/reservation_demo.py --replay
+```
