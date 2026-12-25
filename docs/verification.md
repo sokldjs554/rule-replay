@@ -1915,3 +1915,18 @@ uv run --frozen pytest -q labs/64_reservation tests/test_reservation_report.py
 uv run --frozen python labs/64_reservation/reservation_demo.py --replay --check
 uv run --frozen python labs/64_reservation/reservation_race.py --rounds 100
 ```
+
+## 실습 65 · 응답이 끊긴 접수의 복구
+
+[실습 64](../labs/64_reservation/)에서 확인한 11건에 14가지 복구 조건을 개별 적용한다. 첫 전송의 커밋과 롤백, 미완료 트랜잭션, 경쟁 접수, 같은 키의 지연 도착, 원장 변경, 재시도 응답 유실, 조회 시간 초과 등을 포함한다. [고정한 시나리오](../src/rule_replay/experiments/reconcile_trial.py)마다 복구 함수에 제공할 입력과 채점에만 쓰는 기대 판정 및 호출 순서를 분리한다.
+
+세 PostgreSQL 세션이 최초 전송, 복구 시도, 최종 상태 관측을 각각 맡는다. 미완료 전송에서 일반 조회는 이전 미접수 상태를 볼 수 있어 FOR UPDATE NOWAIT로 행 잠금을 확인한다. 조회 트랜잭션이 끝난 후 다른 요청이 선점할 수 있어 재시도 시점에도 주문 버전과 미접수 조건을 확인한다. 재시도에 의한 변경은 커밋된 행만 집계한다. 최초 요청이 진행 중인 사례는 잠금을 확인한 후 롤백하고 최종 상태를 읽는다.
+
+환경 검사는 정해진 순서로 154개 사례의 조회 결과, 예외, 변경 수, 최종 원장 상태를 확인한다. 제출 전에는 복구 알고리즘의 성능을 집계하지 않는다. 기본 실습은 오프라인에서 동작하고 CI의 PostgreSQL 작업에서는 격리된 테스트 서비스로 같은 조건을 재현한다. 응답 유실과 시간 초과는 모의하며 운영 주문을 처리하지 않는다.
+
+```bash
+uv run --frozen pytest -q labs/65_reconcile/test_reconcile_setup.py
+uv run --frozen python labs/65_reconcile/reconcile_demo.py --replay
+# Docker 사용 시
+uv run --frozen python labs/65_reconcile/reconcile_demo.py --postgres --replay
+```
