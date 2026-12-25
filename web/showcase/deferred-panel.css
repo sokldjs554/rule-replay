@@ -1,0 +1,45 @@
+#recovery-nav {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+#recovery-nav[hidden] {
+  display: none;
+}
+#recovery-nav a {
+  text-decoration: none;
+  color: #52617e;
+  font-size: 14px;
+  font-weight: 650;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+}
+#recovery-nav a:hover {
+  background: white;
+}
+#recovery-nav a[aria-current="page"] {
+  color: #3244bc;
+  background: #edf1ff;
+  border-color: #c8d1ff;
+}
+.df-controls {
+  margin: 0 0 16px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+}
+.df-panel .rc-steps {
+  grid-template-columns: 1.3fr 1fr 1fr;
+}
+@container (max-width:510px) {
+  .df-panel .rc-steps {
+    grid-template-columns: 1fr;
+  }
+  .df-panel .rc-actual {
+    display: flex;
+    align-items: flex-start;
+  }
+}

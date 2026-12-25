@@ -14,6 +14,7 @@ from rule_replay.experiments import (
     boundary_report,
     corroboration_report,
     deadline_report,
+    deferred_report,
     preflight_report,
     probe_report,
     reconcile_report,
@@ -85,6 +86,7 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
         "return_retry",
         "return_residual",
         "return_corroboration",
+        "return_deferred",
         "return_reconcile",
         "return_reservation",
         "ledger_preflight",
@@ -106,7 +108,14 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
         assert run["model"] == original["model"]
         assert run["orders"] == original["audit"]["avoided"]
         assert run["audit"]["release_evidence"] is False
+    followup = data["return_deferred"]
+    assert followup == deferred_report.report().model_dump(mode="json")
+    assert followup["release_evidence"] is False
     recovery = data["return_reconcile"]
+    for run, source in zip(followup["runs"], recovery["runs"], strict=True):
+        assert run["model"] == source["model"]
+        assert run["before"] == source["confirmed"]
+        assert run["recovered"] == source["saved_in_review"]
     assert recovery == reconcile_report.report().model_dump(mode="json")
     assert recovery["release_evidence"] is False
     for run, source in zip(recovery["runs"], reservations["runs"], strict=True):

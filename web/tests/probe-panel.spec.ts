@@ -51,7 +51,9 @@ test("a rejected change leaves the independent evaluation intact", async ({
   await check(page);
   await page.getByRole("link", { name: "독립 평가" }).click();
   await expect(panel(page)).toBeHidden();
-  await expect(page.locator(".ho-tile strong").first()).toHaveText(
+  const holdout = page.getByRole("region", { name: "반품 독립 평가" });
+  await expect(holdout).toBeVisible();
+  await expect(holdout.locator(".ho-tile strong").first()).toHaveText(
     "30 → 47 / 48",
   );
 });

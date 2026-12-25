@@ -135,7 +135,25 @@ async function start() {
   mountReservation(reservation, data.return_reservation);
   const reconcile = byId("reconcile-panel");
   mountReconcile(reconcile, data.return_reconcile);
+  const deferred = byId("deferred-panel");
+  mountDeferred(deferred, data.return_deferred);
+  const followupNav = byId("recovery-nav");
+  const confirmed = data.return_deferred.runs.reduce(
+    (total, r) => total + r.confirmed,
+    0,
+  );
+  const before = data.return_deferred.runs.reduce(
+    (total, r) => total + r.before,
+    0,
+  );
   const views = new Map([
+    [
+      "#deferred",
+      [
+        deferred,
+        `두 모델 합계 · 시간 초과 ${confirmed - before}건을 다시 접수하지 않고 한 번씩 조회했습니다.`,
+      ],
+    ],
     [
       "#reconcile",
       [
@@ -261,9 +279,16 @@ async function start() {
     const checking = current === "#preflight";
     const reserving = current === "#reservation";
     const recovering = current === "#reconcile";
+    const following = current === "#deferred";
+    followupNav.hidden = !(following || recovering);
+    for (const link of followupNav.children)
+      link.setAttribute(
+        "aria-current",
+        link.hash === current ? "page" : "false",
+      );
     period.setAttribute(
       "aria-label",
-      reserving || recovering
+      reserving || recovering || following
         ? "두 모델의 전체 실험 규모"
         : checking
           ? "기한 내 거절 처리 방식"
@@ -273,29 +298,43 @@ async function start() {
               ? "신선식품 품질 문제의 기준 판정"
               : "정책 변경",
     );
-    const labels = recovering
-      ? ["응답이 없어도 접수됐을까?", "재시도", "66회", "저장", "33건"]
-      : reserving
-        ? [
-            "다시 보내도 한 번만 접수될까?",
-            "시나리오",
-            "165개",
-            "시도",
-            "209회",
-          ]
-        : checking
+    const labels = following
+      ? [
+          "시간 초과 뒤, 접수를 확인할 수 있을까?",
+          "기존 확정",
+          before + "건",
+          "재확인 후",
+          confirmed + "건",
+        ]
+      : recovering
+        ? ["응답이 없어도 접수됐을까?", "재시도", "66회", "저장", "33건"]
+        : reserving
           ? [
-              "다시 묻기 전에 원장을 확인하면?",
-              "기존",
-              "재질의",
-              "후보",
-              "조회",
+              "다시 보내도 한 번만 접수될까?",
+              "시나리오",
+              "165개",
+              "시도",
+              "209회",
             ]
-          : comparing
-            ? ["모델을 바꾸면 정답이 늘어날까?", "기준", "0.5B", "후보", "1.5B"]
-            : deadline
-              ? boundaryLabels
-              : defaults;
+          : checking
+            ? [
+                "다시 묻기 전에 원장을 확인하면?",
+                "기존",
+                "재질의",
+                "후보",
+                "조회",
+              ]
+            : comparing
+              ? [
+                  "모델을 바꾸면 정답이 늘어날까?",
+                  "기준",
+                  "0.5B",
+                  "후보",
+                  "1.5B",
+                ]
+              : deadline
+                ? boundaryLabels
+                : defaults;
     periodLabels.forEach((el, i) => {
       el.textContent = labels[i];
     });
@@ -306,7 +345,11 @@ async function start() {
     for (const link of byId("views").children)
       link.setAttribute(
         "aria-current",
-        link.hash === current ? "page" : "false",
+        link.hash === current
+          ? "page"
+          : following && link.hash === "#reconcile"
+            ? "location"
+            : "false",
       );
   };
   switchView();

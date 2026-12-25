@@ -1958,12 +1958,23 @@ uv run --frozen python -m rule_replay.experiments.reconcile_report
 
 ## 실습 66 · 시간 초과 접수의 읽기 전용 재확인
 
-[실습 환경](../labs/66_deferred/)에서 실습 65의 11개 입력과 14개 조건을 다시 실행한다. 이전 검토 중 조회 시간 초과 22건에만 12가지 대조 조건을 추가했다. 오프라인과 일회용 PostgreSQL 17의 환경 검사에서 기본 154건에 조회 22회, 대조 264건에 조회 220회를 재현했다. 환경 검사는 사전에 지정된 조회만 실행한다. 제출 함수의 성능이나 추가 확정 건수는 아직 측정하지 않았다.
+[제출한 함수](../src/rule_replay/experiments/deferred.py)를 오프라인과 일회용 PostgreSQL 17에서 실행했다. 실습 65의 합성 주문 11개에 14개 조건을 적용했다. 첫 조회와 마지막 조회에서 각각 11건이 시간 초과로 남았다. 재확인 단계에서 접수를 다시 보내지 않고 이 22건만 한 번씩 읽었다. 두 환경의 집계와 조건별 판정이 일치했다.
+
+| 고정 입력 출처 | 기본 사례 | 기존 확정 | 추가 확정 | 최종 확정 | 남은 검토 | 별도 대조 사례 | 대조 오확정 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.5B | 14 | 4 | 2 | 6 | 8 | 24 | 0 |
+| 1.5B | 140 | 40 | 20 | 60 | 80 | 240 | 0 |
+| 합계 | 154 | 44 | 22 | 66 | 88 | 264 | 0 |
+
+재확인 결과 132건은 기존 판정을 유지했다. 별도 대조는 시간 초과마다 12가지 조건을 적용해 총 264건 중 대기 22건, 검토 242건, 조회 시도 220회였다. 대조 사례는 새 주문으로 세지 않았다. 조회 시작과 관측 시각을 따로 검사해 5,000ms에 시작해도 5,001ms에 도착한 응답은 검토로 남겼다. 복제본 응답도 같은 키와 버전만으로는 확정하지 않았다.
+
+[공개 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#deferred)과 `GET /v1/experiments/return-deferred`는 고정 입력을 오프라인으로 재생한 결과만 제공한다. 이전 복구 기록 및 재확인 결과를 검증하지 못하면 API는 503으로 응답한다. 새 모델 호출은 없으며 운영 배포 근거에서 제외한다.
 
 PostgreSQL에서는 재확인 트랜잭션의 읽기 전용 설정과 기준 원장 여부를 확인한다. 별도 연결에서 각 조건 전후에 대상 행의 revision, owner, xmin, ctid를 비교한다. 시간과 복제본·잠금·시간 초과 등은 고정된 대조 조건이므로 실제 지연이나 복제 장애에 대한 측정에는 사용할 수 없다.
 
 ```bash
-uv run --frozen pytest -q labs/66_deferred/test_deferred_setup.py
-uv run --frozen python labs/66_deferred/deferred_demo.py --replay
-uv run --frozen python labs/66_deferred/deferred_demo.py --postgres --replay
+uv run --frozen pytest -q labs/66_deferred tests/test_deferred_report.py
+uv run --frozen python labs/66_deferred/deferred_demo.py --replay --check
+uv run --frozen python labs/66_deferred/deferred_demo.py --postgres --replay --check
+uv run --frozen python -m rule_replay.experiments.deferred_report
 ```

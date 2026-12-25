@@ -55,6 +55,7 @@ class Observation:
     previous: Decision
     result: Result | None
     reads: int
+    observed_ms: int | None
     errors: tuple[str, ...]
 
 
@@ -128,16 +129,19 @@ def observe(
 ) -> Observation:
     item = ticket.intent
     attempts = 0
+    observed_ms = None
 
     def read():
-        nonlocal attempts
+        nonlocal attempts, observed_ms
         attempts += 1
         if attempts > 1:
             raise ValueError("조회는 한 번만 허용됩니다.")
         raw = _read(db, item)
         if raw != receipt(ticket):
             raise ValueError("실습 65의 접수 상태가 다릅니다.")
-        return inject(raw, condition, item)
+        evidence = inject(raw, condition, item)
+        observed_ms = evidence.observed_ms
+        return evidence
 
     result = None
     if verify is not None:
@@ -161,7 +165,9 @@ def observe(
         errors.append("reads")
     if verify is not None and result != condition.expected:
         errors.append("result")
-    return Observation(scenario, condition.name, ticket.prior, result, attempts, tuple(errors))
+    return Observation(
+        scenario, condition.name, ticket.prior, result, attempts, observed_ms, tuple(errors)
+    )
 
 
 def run(
@@ -193,8 +199,11 @@ def run(
 
 def requests(model: Model) -> tuple[Intent, ...]:
     report = reconcile_report.report()
-    items = prior.requests(model)
-    source = next(r for r in report.runs if r.model == model)
+    return source_requests(next(r for r in report.runs if r.model == model))
+
+
+def source_requests(source: reconcile_report.Result) -> tuple[Intent, ...]:
+    items = prior.requests(source.model)
     if len(items) != source.orders or len(items) * len(TARGETS) != source.saved_in_review:
         raise ValueError("고정된 실습 65 입력이 아닙니다.")
     return items

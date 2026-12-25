@@ -1,11 +1,25 @@
-"""실습 66. 두 테스트를 직접 작성하고 필요한 import를 추가하세요."""
+"""접수 키가 일치해도 확정할 수 없는 관측 조건을 검증한다."""
+
+from dataclasses import replace
+from unittest.mock import Mock
+
+from deferred import verify_later
+
+from rule_replay.experiments.deferred_inputs import Result
+from rule_replay.experiments.deferred_trial import example, receipt
 
 
 def test_last_millisecond_response_arrives_late():
-    """5,000ms에 조회했지만 5,001ms에 관측한 내 접수를 확정하지 않는다."""
-    raise NotImplementedError("첫 번째 테스트를 작성하세요.")
+    ticket = example()
+    read = Mock(return_value=receipt(ticket, observed_ms=5001))
+
+    assert verify_later(ticket, 5000, read) == Result("review", "out_of_window")
+    read.assert_called_once_with()
 
 
 def test_matching_key_from_replica_cannot_confirm():
-    """주문, 키, 버전, 시각이 맞아도 복제본만으로는 확정하지 않는다."""
-    raise NotImplementedError("두 번째 테스트를 작성하세요.")
+    ticket = example()
+    read = Mock(return_value=replace(receipt(ticket), source="replica"))
+
+    assert verify_later(ticket, 1000, read) == Result("review", "not_primary")
+    read.assert_called_once_with()

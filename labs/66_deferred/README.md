@@ -12,7 +12,7 @@ uv run --frozen pytest -q labs/66_deferred/test_deferred_setup.py
 uv run --frozen python labs/66_deferred/deferred_demo.py --replay
 ```
 
-환경 검사 35개가 통과하고 두 모델의 기본 및 대조 사례 수가 출력돼야 한다. 여기까지는 제출 함수를 실행하지 않는다. 직접 수정할 파일은 [deferred.py](deferred.py)와 [test_deferred_custom.py](test_deferred_custom.py)뿐이다. 필요한 import는 추가한다. 전체 검사와 `--check`는 작성 전에는 `NotImplementedError`로 실패한다.
+환경 검사 35개를 포함해 총 126개 테스트가 있다. 아래는 최초 과제의 요구사항이다. 제출한 [두 함수](../../src/rule_replay/experiments/deferred.py)는 패키지로 옮겼고 [deferred.py](deferred.py)에서 같은 함수를 불러온다. [직접 작성한 테스트](test_deferred_custom.py)와 함께 기본 CI에서 실행한다. 데모 명령은 `--check`를 붙여야 제출 함수를 실행한다. [검증 결과](../../docs/verification.md#실습-66-시간-초과-접수의-읽기-전용-재확인)
 
 ## 1. 조회 계획
 
