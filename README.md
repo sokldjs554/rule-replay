@@ -293,7 +293,7 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 [실습 64](labs/64_reservation/)에서 두 연결이 같은 주문에 접근할 때 응답과 실제 변경을 대조했다. 209회 시도 중 신규 접수 22회, 기존 접수 확인 22회, 검토 165회였다. 별도로 동시 접수 200회를 반복해 매번 한 건만 저장되는 것을 확인했다. [중복 방지 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#reservation) · [검증 결과](docs/verification.md#실습-64-접수-검증-결과)
 
-[실습 65](labs/65_reconcile/)는 접수 응답을 잃었을 때 원장을 조회하고 같은 키로 최대 한 번 재시도하는 복구 실습이다. 11건에 14가지 조건을 적용해 오프라인과 PostgreSQL 17에서 판정과 실제 저장 결과를 대조한다. [재현 조건](docs/verification.md#실습-65--응답이-끊긴-접수의-복구)
+[실습 65](labs/65_reconcile/)에서 접수 응답을 잃은 154개 사례를 오프라인과 PostgreSQL 17에서 재생했다. 두 환경 모두 44건을 확정하고 110건을 검토로 남겼다. 이 중 22건은 실제로 저장됐지만 에이전트가 조회 시간 초과로 접수를 확인하지 못했다. [접수 복구 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#reconcile) · [검증 결과](docs/verification.md#실습-65-복구-검증-결과)
 
 ### 실험 비용 미리 계산
 
