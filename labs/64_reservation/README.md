@@ -13,7 +13,7 @@ uv run --frozen python labs/64_reservation/reservation_demo.py
 uv run --frozen python labs/64_reservation/reservation_demo.py --replay
 ```
 
-작성할 파일은 [reservation.py](reservation.py)와 [test_reservation_custom.py](test_reservation_custom.py) 두 개다. 필요한 import와 보조 함수는 직접 추가한다. [자료형과 입력 검증](../../src/rule_replay/experiments/reservation_inputs.py), [실행기](../../src/rule_replay/experiments/reservation_trial.py), [제공 테스트](test_reservation_contract.py)를 참고한다.
+제출 파일은 [reservation.py](reservation.py)와 [test_reservation_custom.py](test_reservation_custom.py)다. [자료형과 입력 검증](../../src/rule_replay/experiments/reservation_inputs.py), [실행기](../../src/rule_replay/experiments/reservation_trial.py), [제공 테스트](test_reservation_contract.py)를 참고한다.
 
 ## 1. reserve(db, intent) → Status
 
@@ -100,7 +100,7 @@ uv run --frozen ruff check labs/64_reservation
 uv run --frozen ruff format --check labs/64_reservation
 ```
 
-기본 CI에는 준비 검사 36개가 들어간다. 제출 목표는 준비 36개, 제공 54개, 직접 작성 2개로 **92개 통과**다. 작성 전에는 전체 테스트와 --check에서 NotImplementedError가 발생한다. 함수별 검사 뒤 전체 테스트를 실행해야 두 모델 재생과 직접 작성한 테스트도 실행된다.
+준비 36개, 제공 54개, 직접 작성 2개로 **92개** 모두 기본 CI에 포함한다. 함수별 검사 뒤 전체 테스트를 실행하면 두 모델 재생과 직접 작성한 테스트도 실행된다.
 
 | 고정 입력 | 시나리오 | 시도 | created 기대 | replayed 기대 | review 기대 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -108,3 +108,14 @@ uv run --frozen ruff format --check labs/64_reservation
 | 1.5B | 150 | 190 | 20 | 20 | 150 |
 
 한 신청마다 두 경쟁 순서에서 각각 세 번 시도한다. 버전 변경, 기존 접수, 주문 누락, 쓰기 잠금, 오래된 키에 한 번씩, 실습 63의 여덟 검토 사유에 한 번씩 시도한다. 시나리오마다 원장을 초기화한다. 별도 스레드 동시 실행 검사는 이 표에서 제외한다. 수치는 합성 시나리오의 기대값이다. 실제 환불이나 운영 DB의 동시성 보장으로 확대 해석하지 않는다.
+
+## 통합 결과
+
+[제출한 두 함수와 직접 작성한 테스트](https://github.com/sokldjs554/rule-replay/commit/54d0b4151568a61ca50209fb34a1a1d5b4df4368)를 그대로 반영했다. [프로젝트 모듈](../../src/rule_replay/experiments/reservation.py)과 실습에서 같은 코드를 사용한다. [검증 기록](../../docs/verification.md#실습-64-접수-검증-결과) · [중복 방지 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#reservation)
+
+실제 두 스레드가 같은 버전에서 출발하는 실험은 아래 명령으로 재현한다. 다른 키와 같은 키로 각각 100회 진행한다. 매 회차에 저장 한 건과 잠금 해제 후 재전송의 추가 쓰기 0건을 확인한다. 같은 키로 동시에 접수하면 처리 순서에 따라 나중 요청이 검토 또는 기존 접수 확인으로 끝날 수 있다.
+
+```bash
+uv run --frozen python labs/64_reservation/reservation_race.py --rounds 100
+uv run --frozen python -m rule_replay.experiments.reservation_report
+```

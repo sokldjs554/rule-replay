@@ -291,7 +291,7 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 [실습 63](labs/63_preflight/)에서 재질의 전에 합성 주문 원장을 한 번 조회하면 두 모델 모두 32건의 정답을 유지했다. 고정 응답을 재생한 결과 0.5B는 1회(249토큰), 1.5B는 10회(2,437토큰)의 재질의를 생략할 수 있었다. 원장 오류 88건은 모두 검토로 남겼다. 실제 비용과 응답 시간은 측정하지 않았다. [원장 확인 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#preflight) · [검증 결과](docs/verification.md#실습-63-재생-결과)
 
-[실습 64](labs/64_reservation/)는 원장 확인과 접수 사이에 같은 주문이 바뀌는 상황을 다룬다. 임시 SQLite 원장에 두 연결로 접수를 시도하고, 응답 유실 후 재전송했을 때 반환값과 저장 상태, 변경 횟수를 대조한다. [실행 조건](docs/verification.md#실습-64--원장-확인-후-중복-접수-방지)
+[실습 64](labs/64_reservation/)에서 두 연결이 같은 주문에 접근할 때 응답과 실제 변경을 대조했다. 209회 시도 중 신규 접수 22회, 기존 접수 확인 22회, 검토 165회였다. 별도로 동시 접수 200회를 반복해 매번 한 건만 저장되는 것을 확인했다. [중복 방지 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#reservation) · [검증 결과](docs/verification.md#실습-64-접수-검증-결과)
 
 ### 실험 비용 미리 계산
 

@@ -1894,3 +1894,24 @@ uv run --frozen python -m rule_replay.experiments.preflight_report
 uv run --frozen pytest -q labs/64_reservation/test_reservation_setup.py
 uv run --frozen python labs/64_reservation/reservation_demo.py --replay
 ```
+
+### 실습 64 접수 검증 결과
+
+실습 63에서 재질의를 생략할 수 있었던 11건으로 접수 순서와 실패 조건을 고정했다. 최초 버전과 현재 버전이 같고 접수가 없을 때만 조건부 UPDATE가 한 행을 변경한다. 변경된 행이 없으면 같은 주문에서 접수 키와 직후 버전이 모두 일치할 때만 기존 접수로 인정한다. SQLite 쓰기 잠금은 검토로 남긴다.
+
+| 입력 출처 | 시도 | 신규 접수 | 기존 접수 확인 | 검토 | 변경 행 | 불일치 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.5B | 19 | 2 | 2 | 15 | 2 | 0 |
+| 1.5B | 190 | 20 | 20 | 150 | 20 | 0 |
+
+모델 이름은 이전 실험의 입력 출처다. 이 단계에서 모델을 호출하지 않았다. 시나리오마다 원장을 초기화하므로 신규 접수 22회에는 각 주문에서 경쟁 순서를 바꾼 두 경우가 포함된다. 209개 이벤트의 변경 수를 한 번에 하나씩 1만큼 늘리면 매번 해당 이벤트만 위반으로 잡히고 감사가 중단됐다. 최종 상태가 바뀌지 않은 중복 쓰기도 포함한다.
+
+별도 스레드 실험에서 다른 키로 100회, 같은 키로 100회 두 요청을 동시에 출발시켰다. 200회 모두 첫 접수 한 건만 저장됐고 잠금 해제 후 성공한 요청을 재전송해도 추가 쓰기는 없었다. 잠금 중에는 같은 키라도 검토가 가능하다. 합성 원장과 정해진 조건에 한정된 관측으로, 운영 시스템의 처리량이나 모든 동시 실행 순서에 대한 보장은 없다.
+
+[중복 방지 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#reservation)과 `GET /v1/experiments/return-reservation`은 모든 주문의 전이가 같은지 검사한 뒤 대표 기록을 보여 준다. 원본 식별자를 제외하고 요청 키를 A와 B로 표시한다. 배포 승인 근거에서 제외한다.
+
+```bash
+uv run --frozen pytest -q labs/64_reservation tests/test_reservation_report.py
+uv run --frozen python labs/64_reservation/reservation_demo.py --replay --check
+uv run --frozen python labs/64_reservation/reservation_race.py --rounds 100
+```
