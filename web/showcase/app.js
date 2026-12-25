@@ -151,7 +151,7 @@ async function start() {
       "#deferred",
       [
         deferred,
-        "접수를 다시 보내지 않고 시간 초과로 남은 사례만 한 번 더 조회합니다.",
+        `두 모델 합계 · 시간 초과 ${confirmed - before}건을 다시 접수하지 않고 한 번씩 조회했습니다.`,
       ],
     ],
     [
