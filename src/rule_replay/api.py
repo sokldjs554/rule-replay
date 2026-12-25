@@ -25,6 +25,7 @@ from rule_replay.experiments import (
     contrast_report,
     corroboration_report,
     deadline_report,
+    deferred_report,
     followup_report,
     guard_results,
     load_capture,
@@ -315,6 +316,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return safeguard_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "정책 대조 기록을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/return-deferred")
+    def deferred_summary() -> deferred_report.Report:
+        """Return verified synthetic follow-up results without touching the configured ledger."""
+        try:
+            return deferred_report.report()
+        except (ValueError, OSError) as error:
+            raise HTTPException(503, "접수 재확인 기록을 검증할 수 없습니다.") from error
 
     @api.get("/v1/experiments/return-reconcile")
     def reconcile_summary() -> reconcile_report.Report:

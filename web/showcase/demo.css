@@ -379,6 +379,7 @@ a {
   border-bottom: 3px solid transparent;
   margin-bottom: -1px;
 }
+#views a[aria-current="location"],
 #views a[aria-current="page"] {
   border-color: var(--accent);
   color: var(--accent);

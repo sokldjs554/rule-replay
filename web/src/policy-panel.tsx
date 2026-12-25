@@ -27,6 +27,8 @@ import { mountReservation } from "../showcase/reservation-panel.js";
 import "../showcase/reservation-panel.css";
 import { mountReconcile } from "../showcase/reconcile-panel.js";
 import "../showcase/reconcile-panel.css";
+import { mountDeferred } from "../showcase/deferred-panel.js";
+import "../showcase/deferred-panel.css";
 import { Experiment } from "./evidence";
 
 const views = [
@@ -134,6 +136,13 @@ const views = [
     label: "응답 유실 후 접수 복구",
     cls: "ho-panel rc-panel",
     mount: mountReconcile,
+  },
+  {
+    name: "return-deferred",
+    title: "시간 초과 재확인",
+    label: "시간 초과 접수 재확인",
+    cls: "ho-panel rc-panel df-panel",
+    mount: mountDeferred,
   },
 ] as const;
 type View = (typeof views)[number];

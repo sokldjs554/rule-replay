@@ -295,7 +295,7 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 [실습 65](labs/65_reconcile/)에서 접수 응답을 잃은 154개 사례를 오프라인과 PostgreSQL 17에서 재생했다. 두 환경 모두 44건을 확정하고 110건을 검토로 남겼다. 이 중 22건은 실제로 저장됐지만 에이전트가 조회 시간 초과로 접수를 확인하지 못했다. [접수 복구 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#reconcile) · [검증 결과](docs/verification.md#실습-65-복구-검증-결과)
 
-[실습 66](labs/66_deferred/)에서는 시간 초과 22건을 원장 조회 한 번으로 재확인한다. 기본 154건과 잘못된 확정을 탐지할 대조 사례 264건을 분리해 검증한다. 현재는 실습 환경만 준비했다.
+[실습 66](labs/66_deferred/)에서 접수를 다시 보내지 않고 조회 시간 초과 22건을 각각 한 번 더 읽었다. 합성 사례 154건 중 확정은 44건에서 66건으로 늘고 검토는 110건에서 88건으로 줄었다. 별도 대조 사례 264건에서 오확정은 없었다. [재확인 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#deferred) · [검증 결과](docs/verification.md#실습-66-시간-초과-접수의-읽기-전용-재확인)
 
 ### 실험 비용 미리 계산
 

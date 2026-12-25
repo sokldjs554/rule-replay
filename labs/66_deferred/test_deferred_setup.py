@@ -9,6 +9,7 @@ import pytest
 
 from rule_replay.experiments import deferred_trial as trial
 from rule_replay.experiments import reconcile_pg, reconcile_report
+from rule_replay.experiments.deferred import verify_later
 from rule_replay.experiments.deferred_inputs import (
     Evidence,
     Result,
@@ -43,6 +44,9 @@ def test_frozen_inputs_and_separate_denominators(model, n):
         with reconcile_pg.sandbox(int(match[1])) as pg:
             assert pg.first.info.server_version // 10000 == 17
             assert trial.run(batch, pg) == rows
+            submitted = trial.run(batch, pg, verify_later)
+            assert submitted == trial.run(batch, Script(), verify_later)
+            assert all(not row.errors for row in submitted)
 
 
 def test_no_grading_label_in_inputs():
