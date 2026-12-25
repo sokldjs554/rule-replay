@@ -38,6 +38,7 @@ from rule_replay.experiments import (
     recovery,
     repair_report,
     repeats,
+    reservation_report,
     residual_report,
     retest_report,
     retry_report,
@@ -313,6 +314,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return safeguard_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "정책 대조 기록을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/return-reservation")
+    def reservation_summary() -> reservation_report.Report:
+        """Expose only a fixed replay in a temporary isolated ledger."""
+        try:
+            return reservation_report.report()
+        except (ValueError, OSError, sqlite3.Error) as error:
+            raise HTTPException(503, "접수 기록을 검증할 수 없습니다.") from error
 
     @api.get("/v1/experiments/ledger-preflight")
     def preflight_summary() -> preflight_report.Report:

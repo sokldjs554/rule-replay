@@ -23,6 +23,8 @@ import { mountSwitch } from "../showcase/switch-panel.js";
 import "../showcase/switch-panel.css";
 import { mountPreflight } from "../showcase/preflight-panel.js";
 import "../showcase/preflight-panel.css";
+import { mountReservation } from "../showcase/reservation-panel.js";
+import "../showcase/reservation-panel.css";
 import { Experiment } from "./evidence";
 
 const views = [
@@ -116,6 +118,13 @@ const views = [
     label: "재질의 전 원장 확인",
     cls: "ho-panel pf-panel",
     mount: mountPreflight,
+  },
+  {
+    name: "return-reservation",
+    title: "중복 방지",
+    label: "중복 접수 검증",
+    cls: "ho-panel rv-panel",
+    mount: mountReservation,
   },
 ] as const;
 type View = (typeof views)[number];

@@ -1,0 +1,150 @@
+.rv-panel .ho-tile:last-child {
+  color: #075f52;
+  background: #eef9f6;
+  border-color: #c5e9df;
+}
+.rv-panel .ho-tile:last-child strong,
+.rv-foot strong {
+  color: #08725f;
+}
+.rv-panel .pf-order {
+  max-width: 100%;
+}
+.rv-bar {
+  margin: 20px 0 12px;
+}
+.rv-log {
+  border: 1px solid #dde4f3;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.rv-explain {
+  background: #f4f6ff;
+  color: #344978;
+  padding: 15px 18px;
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+}
+.rv-explain b {
+  flex: none;
+  color: #344ac6;
+}
+.rv-events {
+  list-style: none;
+  padding: 0 18px;
+  margin: 0;
+}
+.rv-row {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 0;
+}
+.rv-row + .rv-row,
+.rv-foot {
+  border-top: 1px solid #e4eaf3;
+}
+.rv-action,
+.rv-path {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rv-seq {
+  border-radius: 50%;
+  background: #edf1fc;
+  color: #3e5394;
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.rv-path {
+  color: #4f6080;
+}
+.rv-path strong {
+  color: #172744;
+}
+.rv-arrow {
+  color: #687da4;
+}
+.rv-status {
+  justify-self: start;
+  font-size: 13px;
+  border-radius: 6px;
+  padding: 4px 9px;
+}
+.rv-created {
+  background: #e2f7ef;
+  color: #096750;
+}
+.rv-review {
+  background: #fff0d5;
+  color: #965000;
+}
+.rv-replayed {
+  background: #ebefff;
+  color: #3543bb;
+}
+.rv-write {
+  color: #455578;
+}
+.rv-foot {
+  padding: 12px 18px;
+  background: #fbfcff;
+}
+@container (max-width:750px) {
+  .rv-explain {
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px;
+  }
+  .rv-events {
+    padding: 0 12px;
+  }
+  .rv-row {
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+  .rv-status {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .rv-path {
+    gap: 6px;
+  }
+  .rv-path,
+  .rv-write {
+    font-size: 13px;
+  }
+  .rv-write {
+    justify-self: end;
+  }
+  .rv-foot {
+    padding: 12px;
+    gap: 4px;
+  }
+}
+@container (max-width:350px) {
+  .rv-row {
+    grid-template-columns: 1fr auto;
+  }
+  .rv-path {
+    grid-column: span 2;
+  }
+  .rv-write {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  .rv-panel .ho-tile .ho-muted {
+    font-size: 12px;
+  }
+  .rv-panel .pf-order {
+    width: 100%;
+  }
+}

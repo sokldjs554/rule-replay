@@ -16,6 +16,7 @@ from rule_replay.experiments import (
     deadline_report,
     preflight_report,
     probe_report,
+    reservation_report,
     residual_report,
     retest_report,
     retry_report,
@@ -83,6 +84,7 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
         "return_retry",
         "return_residual",
         "return_corroboration",
+        "return_reservation",
         "ledger_preflight",
         "model_switch",
         "return_boundary",
@@ -95,6 +97,13 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
     preflight = data["ledger_preflight"]
     assert preflight == preflight_report.report().model_dump(mode="json")
     assert preflight["release_evidence"] is False
+    reservations = data["return_reservation"]
+    assert reservations == reservation_report.report().model_dump(mode="json")
+    assert reservations["release_evidence"] is False
+    for run, original in zip(reservations["runs"], preflight["runs"], strict=True):
+        assert run["model"] == original["model"]
+        assert run["orders"] == original["audit"]["avoided"]
+        assert run["audit"]["release_evidence"] is False
     switch = data["model_switch"]
     for run, side in zip(preflight["runs"], ("reference", "challenger"), strict=True):
         assert run["audit"]["release_evidence"] is False
