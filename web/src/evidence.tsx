@@ -59,6 +59,7 @@ export function Experiment<T>({
     | "return-retest"
     | "return-boundary"
     | "model-switch"
+    | "ledger-preflight"
     | "trace-comparison"
     | "trace-prompts"
     | "trace-guard"

@@ -174,6 +174,11 @@ def execute(rule: Router, first: First, fetch: Callable[[], Snapshot | None]) ->
 
 
 def replay(model: Model, rule: Router) -> tuple[Trial, ...]:
+    return tuple(row for _, row in replay_details(model, rule))
+
+
+def replay_details(model: Model, rule: Router) -> tuple[tuple[Case, Trial], ...]:
+    """Retain the case associated with each result for the public projection."""
     batch = cases(model)
     with ledger(batch) as db:
 
@@ -190,4 +195,4 @@ def replay(model: Model, rule: Router) -> tuple[Trial, ...]:
         for c, item, checks in zip(batch, observed, controls, strict=True)
     )
     validate_trials(rows)
-    return rows
+    return tuple(zip(batch, rows, strict=True))

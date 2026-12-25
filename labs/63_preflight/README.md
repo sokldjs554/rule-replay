@@ -133,4 +133,4 @@ uv run --frozen ruff check labs/63_preflight
 uv run --frozen ruff format --check labs/63_preflight
 ```
 
-구현 전에는 준비 검사 49개만 기본 CI에 포함한다. 전체 실습이나 --check 실행 시 아직 작성하지 않은 함수에서 NotImplementedError가 발생한다. 제출 목표는 준비 49개, 제공 69개, 직접 작성 2개로 **120개 통과**다.
+[제출한 함수와 직접 작성한 테스트](https://github.com/sokldjs554/rule-replay/commit/777ecfb94b46ca37b51dee03e592e1b94d1bf804)를 통합했다. 준비 49개, 제공 69개, 직접 작성 2개를 합친 **120개**를 기본 CI에서 검사한다. 실습 파일은 [통합 함수](../../src/rule_replay/experiments/preflight.py)를 불러온다. [재생 결과](../../docs/verification.md#실습-63-재생-결과)
