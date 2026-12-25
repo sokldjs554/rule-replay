@@ -1,3 +1,4 @@
+import sqlite3
 from contextlib import asynccontextmanager
 from typing import Annotated
 from uuid import uuid4
@@ -30,6 +31,7 @@ from rule_replay.experiments import (
     load_profile,
     margins,
     policy_report,
+    preflight_report,
     probe_report,
     quote,
     recheck_results,
@@ -311,6 +313,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return safeguard_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "정책 대조 기록을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/ledger-preflight")
+    def preflight_summary() -> preflight_report.Report:
+        """Replay both frozen model runs against the isolated ledger."""
+        try:
+            return preflight_report.report()
+        except (ValueError, OSError, sqlite3.Error) as error:
+            raise HTTPException(503, "원장 확인 기록을 검증할 수 없습니다.") from error
 
     @api.get("/v1/experiments/model-switch")
     def switch_summary() -> switch_report.Report:

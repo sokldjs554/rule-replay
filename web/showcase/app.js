@@ -129,7 +129,16 @@ async function start() {
   mountBoundary(boundary, data.return_boundary);
   const modelSwitch = byId("switch-panel");
   mountSwitch(modelSwitch, data.model_switch);
+  const preflight = byId("preflight-panel");
+  mountPreflight(preflight, data.ledger_preflight);
   const views = new Map([
+    [
+      "#preflight",
+      [
+        preflight,
+        "기한 안의 반품 신청을 모델이 거절했을 때 주문 원장을 조회해 기존 판정과 비교합니다.",
+      ],
+    ],
     [
       "#switch",
       [
@@ -231,19 +240,24 @@ async function start() {
     const current = views.has(location.hash) ? location.hash : "#replay";
     const deadline = current === "#boundary";
     const comparing = current === "#switch";
+    const checking = current === "#preflight";
     period.setAttribute(
       "aria-label",
-      comparing
-        ? "비교 모델"
-        : deadline
-          ? "신선식품 품질 문제의 기준 판정"
-          : "정책 변경",
+      checking
+        ? "기한 내 거절 처리 방식"
+        : comparing
+          ? "비교 모델"
+          : deadline
+            ? "신선식품 품질 문제의 기준 판정"
+            : "정책 변경",
     );
-    const labels = comparing
-      ? ["모델을 바꾸면 정답이 늘어날까?", "기준", "0.5B", "후보", "1.5B"]
-      : deadline
-        ? boundaryLabels
-        : defaults;
+    const labels = checking
+      ? ["다시 묻기 전에 원장을 확인하면?", "기존", "재질의", "후보", "조회"]
+      : comparing
+        ? ["모델을 바꾸면 정답이 늘어날까?", "기준", "0.5B", "후보", "1.5B"]
+        : deadline
+          ? boundaryLabels
+          : defaults;
     periodLabels.forEach((el, i) => {
       el.textContent = labels[i];
     });

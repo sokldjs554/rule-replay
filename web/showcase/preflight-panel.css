@@ -1,0 +1,115 @@
+.pf-order {
+  padding: 8px 12px;
+  font: inherit;
+  font-weight: 600;
+  border-radius: 8px;
+  border: 1px solid #d4ddef;
+  background: white;
+  color: #293b73;
+  min-height: 40px;
+}
+.pf-order:disabled {
+  opacity: 1;
+  background: #f4f7fd;
+}
+.pf-order:focus-visible {
+  outline: 3px solid #6072ff;
+}
+.pf-panel .ho-tile:last-child {
+  background: #f4f7ff;
+  color: #32449b;
+  border-color: #d6dff8;
+}
+.pf-flow {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1.2fr;
+  padding: 16px 0;
+  margin: 10px 0 24px;
+  border: 1px solid #dfe6f2;
+  background: #f7f9fc;
+  border-radius: 12px;
+}
+.pf-flow > div {
+  display: grid;
+  padding: 0 16px;
+  gap: 3px;
+}
+.pf-flow > div + div {
+  border-left: 1px solid #dfe6f2;
+}
+.pf-flow strong {
+  font-size: 16px;
+}
+.pf-flow > div:nth-child(3) strong {
+  color: #07715d;
+}
+.pf-grid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: 1.12fr 1fr;
+  margin: 12px 0 22px;
+}
+.pf-faults {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(2, 1fr);
+}
+.pf-panel .pf-faults button {
+  justify-content: center;
+  border-color: #dce3ee;
+  min-height: 40px;
+}
+.pf-panel .pf-faults button[aria-pressed="true"] {
+  border-color: #6072da;
+  background: #eff2ff;
+}
+.pf-detail {
+  padding: 20px;
+  border: 1px solid #e5dfce;
+  border-radius: 12px;
+  background: #fffcf5;
+  align-content: center;
+}
+.pf-detail b {
+  font-size: 16px;
+}
+.pf-detail p {
+  margin: 12px 0;
+}
+.pf-detail code {
+  font-size: 13px;
+  color: #4c5267;
+}
+.pf-review {
+  border-radius: 6px;
+  background: #ffedcc;
+  color: #824608;
+  padding: 3px 10px;
+}
+@container (max-width:720px) {
+  .pf-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .pf-flow {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px 0;
+    padding: 12px 0;
+  }
+  .pf-flow > div:nth-child(3) {
+    border: 0;
+  }
+  .pf-flow > div {
+    padding: 0 9px;
+  }
+  .pf-flow strong {
+    font-size: 14px;
+  }
+  .pf-detail {
+    padding: 14px;
+  }
+  .pf-panel .pf-faults button {
+    font-size: 13px;
+    padding: 7px 4px;
+  }
+}

@@ -21,6 +21,8 @@ import { mountBoundary } from "../showcase/boundary-panel.js";
 import "../showcase/boundary-panel.css";
 import { mountSwitch } from "../showcase/switch-panel.js";
 import "../showcase/switch-panel.css";
+import { mountPreflight } from "../showcase/preflight-panel.js";
+import "../showcase/preflight-panel.css";
 import { Experiment } from "./evidence";
 
 const views = [
@@ -107,6 +109,13 @@ const views = [
     label: "모델 교체 비교",
     cls: "ho-panel ms-panel",
     mount: mountSwitch,
+  },
+  {
+    name: "ledger-preflight",
+    title: "원장 확인",
+    label: "재질의 전 원장 확인",
+    cls: "ho-panel pf-panel",
+    mount: mountPreflight,
   },
 ] as const;
 type View = (typeof views)[number];

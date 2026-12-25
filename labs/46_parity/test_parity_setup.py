@@ -14,6 +14,7 @@ from rule_replay.experiments import (
     boundary_report,
     corroboration_report,
     deadline_report,
+    preflight_report,
     probe_report,
     residual_report,
     retest_report,
@@ -82,6 +83,7 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
         "return_retry",
         "return_residual",
         "return_corroboration",
+        "ledger_preflight",
         "model_switch",
         "return_boundary",
         "return_retest",
@@ -90,7 +92,15 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
     assert data["policy_pairs"]["release_evidence"] is False
     assert data["policy_repairs"]["release_evidence"] is False
     assert data["policy_safeguards"]["release_evidence"] is False
+    preflight = data["ledger_preflight"]
+    assert preflight == preflight_report.report().model_dump(mode="json")
+    assert preflight["release_evidence"] is False
     switch = data["model_switch"]
+    for run, side in zip(preflight["runs"], ("reference", "challenger"), strict=True):
+        assert run["audit"]["release_evidence"] is False
+        assert [item["seconds_before"] for item in run["retries"]] == [
+            pair["seconds"] for pair in switch["comparisons"] if pair[side]["inside"]["called"]
+        ]
     assert switch == switch_report.report().model_dump(mode="json")
     assert switch["release_evidence"] is switch["audit"]["release_evidence"] is False
     boundary = data["return_boundary"]
