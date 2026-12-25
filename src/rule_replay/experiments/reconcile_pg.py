@@ -71,6 +71,31 @@ class Postgres:
         except psycopg.errors.LockNotAvailable as exc:
             raise BlockingIOError("진행 중인 트랜잭션") from exc
 
+    def guarded_claim(self, *, rollback: bool) -> bool:
+        """Lab 67. Hold the row lock through the original conditional UPDATE."""
+        with self.actor.transaction(force_rollback=rollback):
+            self.probe()  # FOR UPDATE NOWAIT, with lock contention translated to BlockingIOError
+            return self._claim(self.actor, self.item.key) == 1
+
+    def receipt(self) -> tuple[str, State | None]:
+        """Read the committed row on the actor connection, apart from the final observer."""
+        with self.actor.transaction():
+            self.actor.execute("SET TRANSACTION READ ONLY")
+            row = self.actor.execute(
+                self.query(
+                    "SELECT binding, revision, owner, pg_is_in_recovery() FROM {} WHERE binding=%s"
+                ),
+                (self.item.binding,),
+            ).fetchone()
+            if row is None:
+                return self.item.binding, None
+            if row[3]:
+                raise ValueError("기준 원장 연결이 필요합니다.")
+            return row[0], State(row[1], row[2])
+
+    def observed_state(self) -> State | None:
+        return self._read(self.observer, lock=False)
+
     def retry(self) -> None:
         effect = self.case.effect
         if effect == "none":
