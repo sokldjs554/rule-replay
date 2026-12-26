@@ -2030,3 +2030,17 @@ uv run --frozen python labs/68_handoff/handoff_demo.py --replay --check
 uv run --frozen python labs/68_handoff/handoff_demo.py --postgres --replay --check
 uv run --frozen python -m rule_replay.experiments.handoff_report
 ```
+
+## 실습 69 · 접수 복구 결과로 배포 심사하기
+
+[실습 환경](../labs/69_recovery_gate/)에서 실습 65의 14개 기본 시나리오를 고정 입력 주문 11건에 적용했다. 재확인, 조건부 복구와 이관을 순서대로 실행했다. 실습 68의 대조 보고 187건은 제외했다. 최초 이관과 같은 내용의 재전달만 수행하고 이관표 원본 수를 관측했다.
+
+오프라인 원장과 SQLite 대기열의 결과를 일회용 PostgreSQL 17.12에서 재현했다. 두 환경의 154건 모두 사건 번호, 최종 확정, 주문 원장 일치 여부, 이관표 수가 같았다. 0.5B 입력에서 14건 중 7건 확정, 7건 이관이었고 1.5B 입력에서 140건 중 70건 확정, 70건 이관이었다. 합성 시나리오를 반복한 결과로 실제 고객의 처리율을 추정할 수 없다.
+
+배포 심사에는 고정 정답표로 검증한 별도 시험 입력을 사용했다. 기본과 미회복은 보류, 판정 맞바꿈·원장 근거 상실·이관표 누락·중복은 차단이었다. 이는 기존 심사 함수와 실습 환경의 점검 결과다. 학습자가 구현할 판정 함수의 성능은 제출 후 측정한다. 독립 승인과 배포 표본을 제공하지 않으며 실제 배포를 실행하지 않는다.
+
+```bash
+uv run --frozen pytest -q labs/69_recovery_gate/test_recovery_gate_setup.py
+uv run --frozen python labs/69_recovery_gate/recovery_gate_demo.py
+uv run --frozen python labs/69_recovery_gate/recovery_gate_demo.py --postgres
+```
