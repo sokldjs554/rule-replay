@@ -1,0 +1,68 @@
+.wa-summary {
+  font-weight: 650;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e0e6f1;
+}
+.wa-panel .ho-tile:nth-child(2) strong {
+  color: #3548bc;
+}
+.wa-panel .ho-tile:last-child {
+  background: white;
+  border-color: #e0e6f1;
+  color: inherit;
+}
+.wa-detail {
+  border: 1px solid #dce3ef;
+  background: #f6f8ff;
+  border-radius: 12px;
+  padding: 16px;
+}
+.wa-log {
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.wa-log li {
+  background: white;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  border: 1px solid #e0e6f1;
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+.wa-log b {
+  min-width: 105px;
+  color: #3647ac;
+}
+.wa-log li span:last-child {
+  margin-left: auto;
+}
+.wa-detail p + p {
+  margin-top: 6px;
+}
+.wa-panel .wa-note {
+  margin-top: 14px;
+}
+@container (max-width:520px) {
+  .wa-panel .ho-tabs button {
+    padding: 5px 8px;
+    font-size: 13px;
+  }
+  .wa-panel .ho-tile {
+    padding: 10px;
+  }
+  .wa-log li {
+    gap: 4px 8px;
+  }
+  .wa-log b {
+    min-width: 0;
+  }
+  .wa-log li span:first-of-type {
+    order: 1;
+    width: 100%;
+  }
+}

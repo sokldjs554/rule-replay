@@ -27,6 +27,7 @@ from rule_replay.experiments import (
     return_report,
     switch_report,
     triage_report,
+    write_audit_report,
 )
 from rule_replay.showcase.build import build
 from rule_replay.showcase.inputs import FILES, MAX_BYTES, Asset, Manifest, observe
@@ -92,6 +93,7 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
         "return_triage",
         "return_handoff",
         "return_recovery_gate",
+        "return_write_audit",
         "return_deferred",
         "return_reconcile",
         "return_reservation",
@@ -314,3 +316,21 @@ def test_recovery_gate_matches_prior_stages(published):
         assert run["base"]["confirmed"] == previous["confirmed"]
         assert run["base"]["tickets"] == upstream["tickets"]
         assert run["base"]["decision"]["status"] == "hold"
+
+
+def test_write_audit_matches_recovery(published):
+    folder, _ = published
+    data = json.loads((folder / "site" / "evidence.json").read_bytes())
+    audit = data["return_write_audit"]
+    assert audit == write_audit_report.report().model_dump(mode="json")
+    assert audit["release_evidence"] is False
+    for run, previous in zip(audit["runs"], data["return_recovery_gate"]["runs"], strict=True):
+        assert run["model"] == previous["model"]
+        assert run["base"]["summary"]["cases"] == previous["cases"]
+        decision = run["base"]["decision"]
+        assert decision["status"] == previous["base"]["decision"]["status"] == "hold"
+        assert set(decision["reasons"]) == set(previous["base"]["decision"]["reasons"]) - {
+            "forbidden_write"
+        }
+    assert audit["controls"]["summary"]["cases"] == 13
+    assert audit["controls"]["decision"]["status"] == "block"

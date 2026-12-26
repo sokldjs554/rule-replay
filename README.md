@@ -303,7 +303,7 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 [실습 69](labs/69_recovery_gate/)에서 기본 154건 중 44건은 기존 확정을 유지했고 33건을 추가 확정했다. 나머지 77건은 이관을 유지했다. [복구 심사 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#recovery-gate)에서 확정·저장·이관표 합계가 모두 같아도 두 사건의 판정이 뒤바뀌면 배포가 차단되는 이유를 확인할 수 있다.
 
-[실습 70](labs/70_write_audit/)은 복구 중 커밋된 주문 원장 변경을 감사한다. 최종 상태가 같은 롤백, 같은 값 저장, 원상복구를 구분하고 에이전트와 다른 요청의 변경을 따로 센다.
+[실습 70](labs/70_write_audit/)에서 기본 154건의 커밋된 원장 변경 66건을 에이전트 44건과 다른 요청 22건으로 구분했다. 기본 두 그룹은 배포 보류, 별도 대조 13건은 위반 8건과 미확인 2건으로 배포 차단이다. [변경 감사 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#write-audit)에서 최종 상태가 같은 롤백, 같은 값 저장, 원상복구의 이력을 비교할 수 있다.
 
 ### 실험 비용 미리 계산
 

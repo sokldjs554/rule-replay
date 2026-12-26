@@ -16,9 +16,9 @@ uv run --frozen python labs/70_write_audit/write_audit_demo.py
 
 환경 검사 **22개**가 통과한다. 위 재생 명령은 두 입력 묶음과 별도 대조군의 관측 기록만 출력한다. 제출 함수는 실행하지 않는다.
 
-아래 두 파일에서 `NotImplementedError` 네 곳을 교체한다. 필요한 import는 직접 추가한다.
+제출한 [감사 함수](../../src/rule_replay/experiments/write_audit.py)와 회귀 테스트를 통합했다. 아래에 실습 요구사항을 보존한다.
 
-- [write_audit.py](write_audit.py)에서 `audit_writes`와 `summarize_writes`를 구현한다.
+- [write_audit.py](write_audit.py)는 통합된 `audit_writes`와 `summarize_writes`를 다시 내보낸다.
 - [test_write_audit_custom.py](test_write_audit_custom.py)에서 두 회귀 테스트를 작성한다.
 
 [자료형 및 검증 함수](../../src/rule_replay/experiments/write_audit_inputs.py) · [제공 테스트](test_write_audit_contract.py) · [기존 배포 심사](../../src/rule_replay/release/gate.py)
@@ -97,7 +97,7 @@ uv run --frozen pytest -q labs/70_write_audit/test_write_audit_contract.py -k au
 
 `from write_audit import audit_writes, summarize_writes`로 실습 함수를 불러온다. 직접 만든 작은 입력을 사용하고 실험용 정답표와 시나리오 이름은 구현에서 사용하지 않는다.
 
-## 5. 제출 전 확인
+## 5. 통합 검증
 
 ```bash
 uv run --frozen pytest -q labs/70_write_audit
@@ -106,9 +106,9 @@ uv run --frozen ruff check labs/70_write_audit
 uv run --frozen ruff format --check labs/70_write_audit
 ```
 
-목표는 **91개 통과**다. 환경 22개, 제공 테스트 67개, 직접 작성할 테스트 2개로 구성한다. 구현 전 전체 테스트에서는 69개가 실패한다. 기본 CI에는 현재 환경 검사만 추가했다.
+**91개 통과**. 환경 22개, 제공 테스트 67개, 직접 작성한 회귀 테스트 2개를 기본 CI에서 모두 실행한다. [변경 감사 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#write-audit)과 읽기 전용 API `GET /v1/experiments/return-write-audit`에서 같은 결과를 확인할 수 있다.
 
-| 입력 묶음 | 사건 | 에이전트 변경 | 다른 요청 변경 | 주체 미상 변경 | 기대 심사 |
+| 입력 묶음 | 사건 | 에이전트 변경 | 다른 요청 변경 | 주체 미상 변경 | 심사 결과 |
 | --- | ---: | ---: | ---: | ---: | --- |
 | 0.5B 기본 | 14 | 4 | 2 | 0 | 변경 감사 통과, 배포 보류 |
 | 1.5B 기본 | 140 | 40 | 20 | 0 | 변경 감사 통과, 배포 보류 |

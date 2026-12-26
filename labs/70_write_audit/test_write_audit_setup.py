@@ -1,4 +1,4 @@
-"""Verify transaction capture and the frozen inputs without importing learner code."""
+"""Verify transaction capture and the integrated audit across database engines."""
 
 import os
 import re
@@ -8,7 +8,7 @@ from dataclasses import fields, replace
 import pytest
 from write_audit_demo import check
 
-from rule_replay.experiments import reconcile_pg, recovery_gate_trial
+from rule_replay.experiments import reconcile_pg, recovery_gate_trial, write_audit_report
 from rule_replay.experiments import write_audit_trial as trial
 from rule_replay.experiments.reconcile_trial import CASES, example
 from rule_replay.experiments.reservation_inputs import State
@@ -40,7 +40,9 @@ def test_ci_postgres_and_sandbox_cleanup(replay):
         assert match, "Only the dedicated loopback CI service is allowed"
         with reconcile_pg.sandbox(int(match[1])) as pg:
             assert pg.actor.info.server_version // 10000 == 17
-            assert trial.replay(pg) == replay
+            actual = trial.replay(pg)
+            assert actual == replay
+            assert write_audit_report.project(actual) == write_audit_report.project(replay)
             assert pg.observer.execute(
                 "SELECT count(*) FROM pg_trigger WHERE tgrelid=%s::regclass AND tgname='capture_70'",
                 (pg.table.as_string(pg.observer),),
