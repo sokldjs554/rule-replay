@@ -1,50 +1,16 @@
-"""Preview only observation counts until --check loads the learner's code."""
+"""Preview observation counts or verify the integrated handoff replay."""
 
 import argparse
 from contextlib import nullcontext
-from dataclasses import astuple
 
 from rule_replay.experiments import handoff_closure_trial as trial
-from rule_replay.experiments.handoff_closure_inputs import Finding, Outcome, Summary
+from rule_replay.experiments.handoff_closure_report import measure
 from rule_replay.experiments.reconcile_pg import local_postgres
 
 
-def _reader(proof, calls):
-    def read():
-        calls.append(1)
-        if len(calls) > 1:
-            raise ValueError("한 사건에서 원장을 두 번 조회했습니다.")
-        return proof
-
-    return read
-
-
 def check(batch, condition, resolve, summarize):
-    rows = []
-    for sample in batch.groups[condition]:
-        expected, reads = trial.expected(condition, sample.scenario)
-        calls = []
-
-        actual = resolve(sample.history, _reader(sample.proof, calls))
-        if not isinstance(actual, Finding) or actual != expected or len(calls) != reads:
-            raise ValueError(
-                f"{condition} / {sample.scenario} 기대 판정 {expected}, 조회 {reads}회"
-            )
-        rows.append(Outcome(sample.history.event.incident, sample.claimed, actual.status))
-    result = summarize(batch.roster, tuple(rows))
-    target = trial.totals(batch.orders)[condition]
-    if (
-        not isinstance(result, Summary)
-        or result != target
-        or any(type(n) is not int for n in astuple(result)[:6])
-        or type(result.complete) is not bool
-    ):
-        raise ValueError(f"{condition} 집계 불일치. 기대값 {target}")
-    decision = trial.review(batch, result)
-    status = "block" if condition in ("reopened", "reported") else "hold"
-    if decision.status != status or "approval" not in decision.reasons:
-        raise ValueError("합성 심사 결과가 다릅니다.")
-    return result, decision
+    group = measure(batch, condition, resolve, summarize)
+    return group.summary, group.decision
 
 
 def run(batches, grade):

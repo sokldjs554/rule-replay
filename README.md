@@ -307,7 +307,7 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 [실습 71](labs/71_disclosure/)에서 이관 77건의 최초 전송, 재전송, DB 저장본 총 231개를 대조했다. 기본 두 그룹은 위반 없이 배포 보류, 별도 대조 14건은 위반 9건과 미확인 3건으로 차단됐다. [이관 정보 검사 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#disclosure)에서 저장본이 정상이어도 재전송 중 접수 키 노출을 발견하는 사례를 볼 수 있다.
 
-[실습 72](labs/72_closure/)는 완료 뒤 보류로 바뀐 이관 사건에 예전 완료 보고가 중복 도착하는 상황을 다룬다. 원본 순번과 원장 상태를 확인하고 고정 명단 77건에서 근거 없는 완료 표시를 검사한다.
+[실습 72](labs/72_closure/)에서 기본 이관 77건은 대기를 유지했다. 추가 저장을 재현한 대조에서는 11건을 해결했지만 같은 저장본에서 최신 보고가 보류인 경우 근거 없는 완료 표시 11건을 찾아 배포를 차단했다. [이관 종결 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff-closure)에서 수신 순서, 원본 순번과 원장 조회 횟수를 비교할 수 있다.
 
 ### 실험 비용 미리 계산
 

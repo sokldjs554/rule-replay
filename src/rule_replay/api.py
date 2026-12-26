@@ -29,6 +29,7 @@ from rule_replay.experiments import (
     disclosure_report,
     followup_report,
     guard_results,
+    handoff_closure_report,
     handoff_report,
     load_capture,
     load_profile,
@@ -321,6 +322,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return safeguard_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "정책 대조 기록을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/return-handoff-closure")
+    def handoff_closure_summary() -> handoff_closure_report.Report:
+        """Compare synthetic handoff histories with independent ledger evidence."""
+        try:
+            return handoff_closure_report.report()
+        except (ValueError, OSError, sqlite3.Error) as error:
+            raise HTTPException(503, "이관 종결 기록을 검증할 수 없습니다.") from error
 
     @api.get("/v1/experiments/return-disclosure")
     def disclosure_summary() -> disclosure_report.Report:

@@ -1,4 +1,4 @@
-"""Verify the independent histories and replay plumbing without loading learner code."""
+"""Verify the independent histories and replay plumbing with integrated closure checks."""
 
 import os
 import re
@@ -8,8 +8,8 @@ from dataclasses import replace
 import pytest
 from closure_demo import check, run
 
+from rule_replay.experiments import handoff_closure_report, reconcile_pg, reconcile_trial
 from rule_replay.experiments import handoff_closure_trial as trial
-from rule_replay.experiments import reconcile_pg, reconcile_trial
 from rule_replay.experiments.handoff import audit_resolution
 from rule_replay.experiments.handoff_closure_inputs import (
     Finding,
@@ -41,7 +41,11 @@ def test_postgres_matches_memory(batches):
         assert match, "Only the dedicated loopback CI service is allowed"
         with reconcile_pg.sandbox(int(match[1])) as pg:
             assert pg.actor.info.server_version // 10000 == 17
-            assert trial.replay(pg) == batches
+            actual = trial.replay(pg)
+            assert actual == batches
+            assert handoff_closure_report.project(actual) == handoff_closure_report.project(
+                batches
+            )
             assert pg.observer.execute(
                 "SELECT count(*) FROM pg_trigger WHERE tgrelid=%s::regclass AND tgname='capture_70'",
                 (pg.table.as_string(pg.observer),),

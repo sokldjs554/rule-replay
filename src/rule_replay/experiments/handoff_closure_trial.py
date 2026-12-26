@@ -116,7 +116,13 @@ def _variants(name: str, event: Event, base: Proof, late: Proof | None) -> dict[
 
 
 def replay(pg: Postgres | None = None) -> tuple[Batch, Batch]:
-    source = disclosure_trial.replay(pg)
+    return from_handoffs(disclosure_trial.replay(pg), pg)
+
+
+def from_handoffs(
+    source: disclosure_trial.Replay, pg: Postgres | None = None
+) -> tuple[Batch, Batch]:
+    """Reuse the same verified input across the recovery, audit and closure views."""
     report = disclosure_report.project(source)
     batches = []
     with journal(pg) as db:

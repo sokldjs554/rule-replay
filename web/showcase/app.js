@@ -145,6 +145,12 @@ async function start() {
   mountRecoveryGate(gate, data.return_recovery_gate);
   const ledger = byId("write-audit-panel");
   mountWriteAudit(ledger, data.return_write_audit);
+  const closure = byId("handoff-closure-panel");
+  mountHandoffClosure(closure, data.return_handoff_closure);
+  const lateResolved = data.return_handoff_closure.runs.reduce(
+    (n, r) => n + r.groups.find((g) => g.condition === "late").summary.resolved,
+    0,
+  );
   const disclosure = byId("disclosure-panel");
   mountDisclosure(disclosure, data.return_disclosure);
   const observations = data.return_disclosure.runs.reduce(
@@ -171,6 +177,13 @@ async function start() {
     0,
   );
   const views = new Map([
+    [
+      "#handoff-closure",
+      [
+        closure,
+        `기본 이관 ${tickets}건은 모두 대기 중입니다. 같은 명단에서 추가 저장과 보고 순서를 바꾼 대조 실험 5종을 비교합니다.`,
+      ],
+    ],
     [
       "#disclosure",
       [
@@ -344,7 +357,9 @@ async function start() {
     const reviewingRecovery = current === "#recovery-gate";
     const inspectingWrites = current === "#write-audit";
     const inspectingDisclosure = current === "#disclosure";
+    const inspectingClosure = current === "#handoff-closure";
     const recoveryView =
+      inspectingClosure ||
       inspectingDisclosure ||
       inspectingWrites ||
       following ||
@@ -445,7 +460,7 @@ async function start() {
                       : deadline
                         ? boundaryLabels
                         : defaults;
-    const labels = inspectingDisclosure
+    const auditLabels = inspectingDisclosure
       ? [
           "저장본이 정상이면 전송도 안전할까?",
           "기본 이관",
@@ -454,6 +469,15 @@ async function start() {
           observations + "개",
         ]
       : recoveryLabels;
+    const labels = inspectingClosure
+      ? [
+          "마지막에 도착한 보고가 최신일까?",
+          "기본 이관",
+          tickets + "건",
+          "추가 저장 대조 해결",
+          lateResolved + "건",
+        ]
+      : auditLabels;
     periodLabels.forEach((el, i) => {
       el.textContent = labels[i];
     });

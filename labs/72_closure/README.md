@@ -16,7 +16,7 @@ uv run --frozen python labs/72_closure/closure_demo.py
 
 환경 검사 23개가 통과한다. 기본 재생은 SQLite 메모리 DB를 사용하며 제출 함수 없이 관측 수만 보여 준다. 선택 사항인 `--postgres`는 Docker의 일회용 PostgreSQL 17을 사용한다. 실제 주문, 외부 API, 담당자에게 요청을 보내지 않는다.
 
-수정할 파일은 [closure.py](closure.py)와 [test_closure_custom.py](test_closure_custom.py) 두 개다. 필요한 import를 추가하고 네 곳의 `NotImplementedError`를 교체한다. [자료형과 검증 도구](../../src/rule_replay/experiments/handoff_closure_inputs.py), [실습 68의 검증 함수](../../src/rule_replay/experiments/handoff.py), [계약 테스트](test_closure_contract.py)를 참고한다. 정답표와 시나리오명을 구현에 사용하지 않는다.
+[제출한 두 함수](../../src/rule_replay/experiments/handoff_closure.py)와 [직접 작성한 회귀 테스트](test_closure_custom.py)를 통합했다. [실습 모듈](closure.py)은 동일한 함수를 다시 내보낸다. 아래에 실습 요구사항을 보존한다. [자료형과 검증 도구](../../src/rule_replay/experiments/handoff_closure_inputs.py), [실습 68의 검증 함수](../../src/rule_replay/experiments/handoff.py), [계약 테스트](test_closure_contract.py)를 참고한다. 정답표와 시나리오명을 구현에 사용하지 않는다.
 
 ## 2. 사건 하나의 최신 상태 확인
 
@@ -80,14 +80,14 @@ history = History(event, 2, (hold, done, done))
 
 예를 들어 명단 두 건 중 한 건만 결과가 있고 그 사건이 `claimed=True, status="pending"`이면 `Summary(2, 0, 1, 0, 1, 1, False, "violation")`이다.
 
-## 4. 직접 작성할 회귀 테스트
+## 4. 직접 작성한 회귀 테스트
 
 `from closure import resolve_history, summarize_closures`로 함수를 가져온다. 대조군 정답표 없이 작은 입력을 만든다.
 
 1. 완료 뒤 보류로 재개한 사건에 과거 완료가 중복 도착해도 보류가 유지되는지 확인한다. 조회가 호출되면 실패하도록 한다.
 2. 고정 명단 중 한 사건의 결과는 누락하고 다른 사건에는 근거 없는 완료 표시를 넣는다. 명단 크기, 상태별 건수, 근거 없는 표시 수, 완료 조건과 심사 항목을 검증한다.
 
-## 5. 제출 전 검증
+## 5. 통합 검증
 
 ```bash
 uv run --frozen pytest -q labs/72_closure
@@ -96,9 +96,9 @@ uv run --frozen ruff check labs/72_closure
 uv run --frozen ruff format --check labs/72_closure
 ```
 
-목표는 **120개 통과**다. 환경 검사 23개, 제공 테스트 95개, 직접 작성할 테스트 2개다. 구현 전에는 97개가 실패한다. 제출 전까지 기본 CI에는 환경 검사만 포함한다.
+**120개 통과**. 환경 검사 23개, 제공 테스트 95개와 직접 작성한 회귀 테스트 2개를 기본 CI에서 실행한다. [이관 종결 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff-closure)과 읽기 전용 API `GET /v1/experiments/return-handoff-closure`가 같은 검증 결과를 사용한다.
 
-### 고정 대조 조건과 기대값
+### 고정 대조 조건과 측정 결과
 
 기본 이관은 0.5B 7건과 1.5B 70건이다. 아래 각 행은 같은 77건에 적용하는 독립 조건이다. 서로 더하지 않는다.
 
