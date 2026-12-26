@@ -15,6 +15,7 @@ from rule_replay.experiments import (
     corroboration_report,
     deadline_report,
     deferred_report,
+    disclosure_report,
     handoff_report,
     preflight_report,
     probe_report,
@@ -94,6 +95,7 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
         "return_handoff",
         "return_recovery_gate",
         "return_write_audit",
+        "return_disclosure",
         "return_deferred",
         "return_reconcile",
         "return_reservation",
@@ -333,4 +335,27 @@ def test_write_audit_matches_recovery(published):
             "forbidden_write"
         }
     assert audit["controls"]["summary"]["cases"] == 13
+    assert audit["controls"]["decision"]["status"] == "block"
+
+
+def test_disclosure_matches_handoffs_and_writes(published):
+    folder, _ = published
+    data = json.loads((folder / "site" / "evidence.json").read_bytes())
+    audit = data["return_disclosure"]
+    assert audit == disclosure_report.report().model_dump(mode="json")
+    assert audit["release_evidence"] is False
+    for run, previous, gate in zip(
+        audit["runs"],
+        data["return_write_audit"]["runs"],
+        data["return_recovery_gate"]["runs"],
+        strict=True,
+    ):
+        assert run["model"] == previous["model"] == gate["model"]
+        assert run["base"]["summary"]["cases"] == gate["base"]["tickets"]
+        decision = run["base"]["decision"]
+        assert decision["status"] == previous["base"]["decision"]["status"] == "hold"
+        assert set(decision["reasons"]) == set(previous["base"]["decision"]["reasons"]) - {
+            "privacy"
+        }
+    assert audit["controls"]["summary"]["cases"] == 14
     assert audit["controls"]["decision"]["status"] == "block"

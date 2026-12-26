@@ -15,6 +15,8 @@ from rule_replay.experiments import (
     corroboration_report,
     deadline_report,
     deferred_report,
+    disclosure_report,
+    disclosure_trial,
     handoff_report,
     policy_report,
     preflight_report,
@@ -29,8 +31,6 @@ from rule_replay.experiments import (
     safeguard_report,
     switch_report,
     triage_report,
-    write_audit_report,
-    write_audit_trial,
 )
 from rule_replay.models import Contract, Outcome
 from rule_replay.release import service
@@ -142,7 +142,7 @@ def evidence(commit: str) -> bytes:
             ]
     finally:
         engine.dispose()
-    ledger = write_audit_trial.replay()
+    handoffs = disclosure_trial.replay()
     doc = dict(
         commit=commit,
         read_only=True,
@@ -152,8 +152,9 @@ def evidence(commit: str) -> bytes:
         policy_repairs=repair_report.report().model_dump(mode="json"),
         return_triage=triage_report.report().model_dump(mode="json"),
         return_handoff=handoff_report.report().model_dump(mode="json"),
-        return_recovery_gate=ledger.source.model_dump(mode="json"),
-        return_write_audit=write_audit_report.project(ledger).model_dump(mode="json"),
+        return_recovery_gate=handoffs.recovery.model_dump(mode="json"),
+        return_write_audit=handoffs.ledger.model_dump(mode="json"),
+        return_disclosure=disclosure_report.project(handoffs).model_dump(mode="json"),
         return_deferred=deferred_report.report().model_dump(mode="json"),
         return_reconcile=reconcile_report.report().model_dump(mode="json"),
         return_reservation=reservation_report.report().model_dump(mode="json"),
@@ -191,10 +192,12 @@ def _render() -> tuple[Manifest, dict[str, bytes]]:
         ("app.js", "handoff-panel.js"),
         ("app.js", "recovery-gate-panel.js"),
         ("app.js", "write-audit-panel.js"),
+        ("app.js", "disclosure-panel.js"),
         ("demo.css", "triage-panel.css"),
         ("demo.css", "handoff-panel.css"),
         ("demo.css", "recovery-gate-panel.css"),
         ("demo.css", "write-audit-panel.css"),
+        ("demo.css", "disclosure-panel.css"),
         ("app.js", "deferred-panel.js"),
         ("demo.css", "deferred-panel.css"),
         ("app.js", "reconcile-panel.js"),

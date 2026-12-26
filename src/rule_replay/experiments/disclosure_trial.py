@@ -2,7 +2,12 @@
 
 from dataclasses import dataclass, replace
 
-from rule_replay.experiments import recovery_gate_trial, write_audit_report, write_audit_trial
+from rule_replay.experiments import (
+    recovery_gate_report,
+    recovery_gate_trial,
+    write_audit_report,
+    write_audit_trial,
+)
 from rule_replay.experiments.disclosure_inputs import (
     Audit,
     Summary,
@@ -52,6 +57,8 @@ class Batch:
 class Replay:
     batches: tuple[Batch, Batch]
     controls: tuple[Trace, ...]
+    recovery: recovery_gate_report.Report
+    ledger: write_audit_report.Report
 
 
 def _controls(traces: tuple[Trace, ...]) -> tuple[Trace, ...]:
@@ -150,4 +157,4 @@ def replay(pg: Postgres | None = None) -> Replay:
     controls = _controls(large.traces[: len(CONTROLS)])
     for trace in (*small.traces, *large.traces, *controls):
         validate_trace(trace)
-    return Replay((small, large), controls)
+    return Replay((small, large), controls, source.source, ledger)

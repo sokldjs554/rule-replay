@@ -2082,10 +2082,15 @@ uv run --frozen python -m rule_replay.experiments.write_audit_report
 
 SQLite와 PostgreSQL 17.12에서 원본 관측과 대조 복사본이 일치했다. 대조 14건에는 정상 2건과 재전송 때만 잘못된 값이 보이는 사례, 다른 사건의 저장본, 일부 관측 누락 등이 포함된다. 대조군은 37개 지점이 관측됐고 변형된 값은 외부로 보내거나 DB에 저장하지 않았다. 기본 출력에는 사건 식별자나 원본 값이 없다.
 
-이번 실습은 합성 이관표의 네 필드와 사건별 허용값에 한정한다. 운영 환경의 개인정보 보호, 사용자 인증이나 다른 전송 경로는 검증하지 않는다. 심사 연결 테스트는 사전에 정한 상태를 주입한다. 제출 함수의 실제 판정과 심사 결과는 구현 후 측정한다.
+이번 실습은 합성 이관표의 네 필드와 사건별 허용값에 한정한다. 운영 환경의 개인정보 보호, 사용자 인증이나 다른 전송 경로는 검증하지 않는다. 제출 함수의 사건별 판정, 집계, 공개 결과와 합성 배포 심사는 두 DB에서 일치했다.
+
+기본 77건의 관측 지점 231개에서 위반과 미확인은 없었다. 실습 70의 변경 감사 결과를 유지한 채 이관 범위의 `privacy` 검사를 통과해도 미완료, 정책, 표본, 신뢰구간, 독립 승인 조건이 남아 배포는 보류된다. 별도 대조 14건은 위반 9건, 미확인 3건, 정상 2건으로 배포가 차단됐다. 위반 지점은 12개다. 재전송에만 접수 키가 들어간 사례는 DB 저장본이 정상이어도 위반으로 잡혔다. 재전송이 관측되지 않은 사례는 다른 위반 증거가 없으면 미확인이다.
+
+[이관 정보 검사](https://rule-replay-showcase.ykh13571.chatgpt.site/#disclosure)와 `GET /v1/experiments/return-disclosure`에서는 사건 번호, 원본 필드, 접수 키를 제외하고 지점별 상태와 판정만 제공한다. 고정 입력 및 공개 결과를 검증하고 기본 그룹은 모든 경로가 같은 경우에만 하나로 요약한다. 이 실험은 운영 승인을 생성하지 않는다.
 
 ```bash
-uv run --frozen pytest -q labs/71_disclosure/test_disclosure_setup.py
-uv run --frozen python labs/71_disclosure/disclosure_demo.py
-uv run --frozen python labs/71_disclosure/disclosure_demo.py --postgres
+uv run --frozen pytest -q labs/71_disclosure tests/test_disclosure_report.py
+uv run --frozen python labs/71_disclosure/disclosure_demo.py --check
+uv run --frozen python labs/71_disclosure/disclosure_demo.py --check --postgres
+uv run --frozen python -m rule_replay.experiments.disclosure_report
 ```

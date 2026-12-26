@@ -305,7 +305,7 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 [실습 70](labs/70_write_audit/)에서 기본 154건의 커밋된 원장 변경 66건을 에이전트 44건과 다른 요청 22건으로 구분했다. 기본 두 그룹은 배포 보류, 별도 대조 13건은 위반 8건과 미확인 2건으로 배포 차단이다. [변경 감사 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#write-audit)에서 최종 상태가 같은 롤백, 같은 값 저장, 원상복구의 이력을 비교할 수 있다.
 
-[실습 71](labs/71_disclosure/)에서 담당자 이관 77건의 최초 전송, 재전송, DB 저장본을 대조한다. 재전송에서만 접수 키가 노출되거나 기록이 누락된 경우를 별도 관측 복사본으로 재현한다.
+[실습 71](labs/71_disclosure/)에서 이관 77건의 최초 전송, 재전송, DB 저장본 총 231개를 대조했다. 기본 두 그룹은 위반 없이 배포 보류, 별도 대조 14건은 위반 9건과 미확인 3건으로 차단됐다. [이관 정보 검사 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#disclosure)에서 저장본이 정상이어도 재전송 중 접수 키 노출을 발견하는 사례를 볼 수 있다.
 
 ### 실험 비용 미리 계산
 

@@ -145,6 +145,12 @@ async function start() {
   mountRecoveryGate(gate, data.return_recovery_gate);
   const ledger = byId("write-audit-panel");
   mountWriteAudit(ledger, data.return_write_audit);
+  const disclosure = byId("disclosure-panel");
+  mountDisclosure(disclosure, data.return_disclosure);
+  const observations = data.return_disclosure.runs.reduce(
+    (n, r) => n + r.base.summary.observed,
+    0,
+  );
   const writes = data.return_write_audit.runs.map((r) => r.base.summary);
   const agents = writes.reduce((n, s) => n + s.agent_writes, 0);
   const others = writes.reduce((n, s) => n + s.other_writes, 0);
@@ -165,6 +171,13 @@ async function start() {
     0,
   );
   const views = new Map([
+    [
+      "#disclosure",
+      [
+        disclosure,
+        `기본 이관 ${tickets}건의 최초 전송, 재전송, DB 저장본을 대조했습니다. 별도 대조에서는 전송 중에만 발생한 노출도 확인할 수 있습니다.`,
+      ],
+    ],
     [
       "#write-audit",
       [
@@ -330,7 +343,9 @@ async function start() {
     const auditing = current === "#handoff";
     const reviewingRecovery = current === "#recovery-gate";
     const inspectingWrites = current === "#write-audit";
+    const inspectingDisclosure = current === "#disclosure";
     const recoveryView =
+      inspectingDisclosure ||
       inspectingWrites ||
       following ||
       recovering ||
@@ -355,7 +370,7 @@ async function start() {
               ? "신선식품 품질 문제의 기준 판정"
               : "정책 변경",
     );
-    const labels = inspectingWrites
+    const recoveryLabels = inspectingWrites
       ? [
           "원상복구한 변경도 찾을 수 있을까?",
           "기본 사건",
@@ -430,6 +445,15 @@ async function start() {
                       : deadline
                         ? boundaryLabels
                         : defaults;
+    const labels = inspectingDisclosure
+      ? [
+          "저장본이 정상이면 전송도 안전할까?",
+          "기본 이관",
+          tickets + "건",
+          "관측 지점",
+          observations + "개",
+        ]
+      : recoveryLabels;
     periodLabels.forEach((el, i) => {
       el.textContent = labels[i];
     });
