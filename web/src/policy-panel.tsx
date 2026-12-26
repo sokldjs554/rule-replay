@@ -31,6 +31,8 @@ import { mountDeferred } from "../showcase/deferred-panel.js";
 import "../showcase/deferred-panel.css";
 import { mountTriage } from "../showcase/triage-panel.js";
 import "../showcase/triage-panel.css";
+import { mountHandoff } from "../showcase/handoff-panel.js";
+import "../showcase/handoff-panel.css";
 import { Experiment } from "./evidence";
 
 const views = [
@@ -152,6 +154,13 @@ const views = [
     label: "조건부 복구와 담당자 이관",
     cls: "ho-panel rc-panel tg-panel",
     mount: mountTriage,
+  },
+  {
+    name: "return-handoff",
+    title: "이관 검증",
+    label: "이관표와 완료 보고 검증",
+    cls: "ho-panel rc-panel tg-panel hf-panel",
+    mount: mountHandoff,
   },
 ] as const;
 type View = (typeof views)[number];

@@ -2010,10 +2010,23 @@ uv run --frozen python -m rule_replay.experiments.triage_report
 
 [실습 환경](../labs/68_handoff/)은 실습 67의 기본 이관 77건만 고정 입력으로 사용한다. 같은 주문의 독립된 실행은 사건 번호로 구분한다. 최초 전달과 같은 내용의 재전달, 같은 번호에 다른 증거를 담은 전달을 재현했다. SQLite 메모리 대기열과 일회용 PostgreSQL 17에서 각각 231회 전달 후 원본 이관표 77개가 유지됐다. 큐에는 사건 번호, 사유, 재시도 횟수와 증거 요약값만 저장한다.
 
-검증용 기본 77건에는 담당자 응답이 없다. 별도 대조 187건 중 77건은 기존 상태에 모의 완료 보고를 붙였다. 나머지 110건은 재시도 소진 사례 11건에 저장 성공, 다른 사건, 오래된 증거, 보류, 복제본, 주문 불일치, 시간 초과, 잠금, 버전 변경, 다른 요청 선접수 조건을 적용했다. 대조 원장의 초기 상태와 장애를 실험에서 지정했다. 조회 전후의 주문 상태를 대조한다. 환경 검사만으로 제출 함수의 성능이나 실제 담당자의 처리율을 측정할 수 없다.
+검증용 기본 77건에는 담당자 응답이 없다. 별도 대조 187건 중 77건은 기존 상태에 모의 완료 보고를 붙였다. 나머지 110건은 재시도 소진 사례 11건에 저장 성공, 다른 사건, 오래된 증거, 보류, 복제본, 주문 불일치, 시간 초과, 잠금, 버전 변경, 다른 요청 선접수 조건을 적용했다. 대조 원장의 초기 상태와 장애를 실험에서 지정했다. 조회 전후의 주문 상태를 대조한다.
+
+제출 함수로 SQLite와 PostgreSQL 17.12를 실행해 전달 순서, 판정 근거, 조회 횟수, 원장 상태를 건별로 비교했다. 두 환경의 결과가 일치했다. 최초 저장, 동일 내용 중복, 다른 증거 충돌은 각각 77건이었다. 응답 유실 직후 재전달과 오래된 증거가 붙은 보류 보고는 별도 회귀 테스트로 검증했다.
+
+| 입력 | 건수 | 조회 시도 | 완료 | 대기 | 불일치 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 기본 · 응답 없음 | 77 | 0 | 0 | 77 | 0 |
+| 대조 · 기존 원장에 완료 보고 | 77 | 66 | 0 | 0 | 77 |
+| 대조 · 재시도 소진 후 10개 조건 | 110 | 77 | 11 | 33 | 66 |
+
+대조 187건에서 잘못된 완료는 0건이었다. 저장이 확인돼도 다른 사건, 오래된 근거, 복제본, 다른 주문은 불일치로 남았다. 보류, 조회 시간 초과, 조회 잠금은 대기로 남겼다. 실제 담당자의 처리율을 측정하지 않았다. 대조 결과는 기본 완료 건수나 배포 승인에 사용하지 않는다.
+
+`GET /v1/experiments/return-handoff`와 [공개 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff)은 모든 주문에서 경로가 같은지 검증한 후 조건별 대표 기록만 제공한다. 사건 번호, 증거 요약값과 접수 키는 공개하지 않는다.
 
 ```bash
-uv run --frozen pytest -q labs/68_handoff/test_handoff_setup.py
-uv run --frozen python labs/68_handoff/handoff_demo.py --replay
-uv run --frozen python labs/68_handoff/handoff_demo.py --postgres --replay
+uv run --frozen pytest -q labs/68_handoff tests/test_handoff_report.py
+uv run --frozen python labs/68_handoff/handoff_demo.py --replay --check
+uv run --frozen python labs/68_handoff/handoff_demo.py --postgres --replay --check
+uv run --frozen python -m rule_replay.experiments.handoff_report
 ```

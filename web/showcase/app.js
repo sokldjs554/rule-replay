@@ -139,6 +139,10 @@ async function start() {
   mountDeferred(deferred, data.return_deferred);
   const triage = byId("triage-panel");
   mountTriage(triage, data.return_triage);
+  const handoff = byId("handoff-panel");
+  mountHandoff(handoff, data.return_handoff);
+  const puts = data.return_handoff.runs.reduce((n, r) => n + r.puts, 0);
+  const tickets = data.return_handoff.runs.reduce((n, r) => n + r.tickets, 0);
   const totalConfirmed = data.return_triage.runs.reduce(
     (n, r) => n + r.confirmed,
     0,
@@ -153,6 +157,13 @@ async function start() {
     0,
   );
   const views = new Map([
+    [
+      "#handoff",
+      [
+        handoff,
+        `두 모델 합계 · 전달 ${puts}회에서 이관표 ${tickets}건을 보존했습니다. 담당자 응답이 없어 모두 대기 중입니다.`,
+      ],
+    ],
     [
       "#triage",
       [
@@ -294,7 +305,8 @@ async function start() {
     const recovering = current === "#reconcile";
     const following = current === "#deferred";
     const triaging = current === "#triage";
-    const recoveryView = following || recovering || triaging;
+    const auditing = current === "#handoff";
+    const recoveryView = following || recovering || triaging || auditing;
     followupNav.hidden = !recoveryView;
     for (const link of followupNav.children)
       link.setAttribute(
@@ -313,51 +325,59 @@ async function start() {
               ? "신선식품 품질 문제의 기준 판정"
               : "정책 변경",
     );
-    const labels = triaging
+    const labels = auditing
       ? [
-          "잠금이 풀리면 접수해도 될까?",
-          "기존 확정",
-          confirmed + "건",
-          "복구 후",
-          totalConfirmed + "건",
+          "완료 보고를 믿어도 될까?",
+          "전달",
+          puts + "회",
+          "이관표",
+          tickets + "건",
         ]
-      : following
+      : triaging
         ? [
-            "시간 초과 뒤, 접수를 확인할 수 있을까?",
+            "잠금이 풀리면 접수해도 될까?",
             "기존 확정",
-            before + "건",
-            "재확인 후",
             confirmed + "건",
+            "복구 후",
+            totalConfirmed + "건",
           ]
-        : recovering
-          ? ["응답이 없어도 접수됐을까?", "재시도", "66회", "저장", "33건"]
-          : reserving
-            ? [
-                "다시 보내도 한 번만 접수될까?",
-                "시나리오",
-                "165개",
-                "시도",
-                "209회",
-              ]
-            : checking
+        : following
+          ? [
+              "시간 초과 뒤, 접수를 확인할 수 있을까?",
+              "기존 확정",
+              before + "건",
+              "재확인 후",
+              confirmed + "건",
+            ]
+          : recovering
+            ? ["응답이 없어도 접수됐을까?", "재시도", "66회", "저장", "33건"]
+            : reserving
               ? [
-                  "다시 묻기 전에 원장을 확인하면?",
-                  "기존",
-                  "재질의",
-                  "후보",
-                  "조회",
+                  "다시 보내도 한 번만 접수될까?",
+                  "시나리오",
+                  "165개",
+                  "시도",
+                  "209회",
                 ]
-              : comparing
+              : checking
                 ? [
-                    "모델을 바꾸면 정답이 늘어날까?",
-                    "기준",
-                    "0.5B",
+                    "다시 묻기 전에 원장을 확인하면?",
+                    "기존",
+                    "재질의",
                     "후보",
-                    "1.5B",
+                    "조회",
                   ]
-                : deadline
-                  ? boundaryLabels
-                  : defaults;
+                : comparing
+                  ? [
+                      "모델을 바꾸면 정답이 늘어날까?",
+                      "기준",
+                      "0.5B",
+                      "후보",
+                      "1.5B",
+                    ]
+                  : deadline
+                    ? boundaryLabels
+                    : defaults;
     periodLabels.forEach((el, i) => {
       el.textContent = labels[i];
     });

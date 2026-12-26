@@ -1,4 +1,4 @@
-"""Verify the predecessor, insert-only queue and isolated fixtures without learner logic."""
+"""Verify the predecessor, insert-only queue and submitted replay against isolated fixtures."""
 
 import os
 import re
@@ -9,6 +9,7 @@ import pytest
 
 from rule_replay.experiments import handoff_trial as trial
 from rule_replay.experiments import reconcile_pg, triage_report
+from rule_replay.experiments.handoff import audit_resolution, submit_handoff
 from rule_replay.experiments.handoff_inputs import (
     Event,
     Notice,
@@ -51,6 +52,9 @@ def test_separate_queue_and_resolution_counts(model, n):
         with reconcile_pg.sandbox(int(match[1])) as pg:
             assert pg.first.info.server_version // 10000 == 17
             assert trial.run(model, pg) == replay
+            submitted = trial.run(model, pg, submit_handoff, audit_resolution)
+            assert submitted == trial.run(model, Script(), submit_handoff, audit_resolution)
+            assert all(not row.errors for row in submitted.rows)
 
 
 def test_predecessor_integrity(monkeypatch):
