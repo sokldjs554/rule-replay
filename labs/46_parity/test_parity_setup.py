@@ -15,6 +15,7 @@ from rule_replay.experiments import (
     corroboration_report,
     deadline_report,
     deferred_report,
+    handoff_report,
     preflight_report,
     probe_report,
     reconcile_report,
@@ -88,6 +89,7 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
         "return_residual",
         "return_corroboration",
         "return_triage",
+        "return_handoff",
         "return_deferred",
         "return_reconcile",
         "return_reservation",
@@ -121,6 +123,13 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
         assert run["before"] == source["confirmed"]
         assert run["base"]["cases"] == source["review"]
         assert run["confirmed"] + run["base"]["handoffs"] == source["attempts"]
+    handoff = data["return_handoff"]
+    assert handoff == handoff_report.report().model_dump(mode="json")
+    assert handoff["release_evidence"] is False
+    for run, source in zip(handoff["runs"], triage["runs"], strict=True):
+        assert run["model"] == source["model"]
+        assert run["tickets"] == run["base"]["cases"] == source["base"]["handoffs"]
+        assert run["puts"] == run["created"] + run["duplicates"] + run["conflicts"]
     recovery = data["return_reconcile"]
     for run, source in zip(followup["runs"], recovery["runs"], strict=True):
         assert run["model"] == source["model"]

@@ -14,9 +14,9 @@ uv run --frozen pytest -q labs/68_handoff/test_handoff_setup.py
 uv run --frozen python labs/68_handoff/handoff_demo.py --replay
 ```
 
-환경 검사 37개가 통과한다. `--check`가 없으면 고정 입력과 저장소만 확인한다. 이때 출력되는 조회 횟수는 제출 함수가 결정한 값이 아니다. 전체 테스트 및 `--check`는 구현 전에는 `NotImplementedError`로 실패한다.
+환경 검사 37개가 통과한다. `--check`가 없으면 고정 입력과 저장소만 확인한다. 이때 출력되는 조회 횟수는 제출 함수가 결정한 값이 아니다. 제출 함수까지 재현하려면 아래의 `--check` 명령을 실행한다.
 
-수정할 파일은 [handoff.py](handoff.py)와 [test_handoff_custom.py](test_handoff_custom.py) 두 개다. 필요한 import는 직접 추가한다.
+[제출 함수](../../src/rule_replay/experiments/handoff.py)를 패키지에 통합했다. [실습 모듈](handoff.py)과 API가 같은 구현을 사용하며 [직접 작성한 테스트](test_handoff_custom.py)를 CI에 포함했다.
 
 | 모듈 | 제공 항목 |
 | --- | --- |
@@ -96,12 +96,12 @@ uv run --frozen pytest -q labs/68_handoff/test_handoff_contract.py -k test_submi
 | 같은 보고에 `State(7, None)` 관측 | disputed / empty |
 | 같은 보고에서 조회 응답 유실 | pending / timeout |
 
-## 3. 직접 작성할 회귀 테스트
+## 3. 직접 작성한 회귀 테스트
 
 - `test_retry_after_lost_ack_preserves_original_ticket`에서 `with temporary_queue() as queue`를 사용한다. 첫 콜백은 `queue.put`으로 저장한 직후 `TimeoutError`를 발생시킨다. 다음 호출에는 정상 콜백을 전달한다. 순서대로 unknown, duplicate가 반환되고, 큐 호출은 총 2회이며 원본 한 건만 남았는지 확인한다. `queue.puts`와 `queue.tickets()`를 쓸 수 있다.
 - `test_hold_with_stale_evidence_is_disputed_without_read`에서 같은 사건의 evidence만 다른 유효한 64자리 소문자 16진 문자열로 바꾼다. hold 보고라도 disputed / stale이고 콜백 호출이 없는지 검사한다.
 
-## 제출 전 확인
+## 통합 결과 재현
 
 ```bash
 uv run --frozen pytest -q labs/68_handoff
@@ -110,7 +110,7 @@ uv run --frozen ruff check labs/68_handoff
 uv run --frozen ruff format --check labs/68_handoff
 ```
 
-목표는 환경 37개, 제공한 계약 100개, 직접 작성하는 테스트 2개를 합친 **139개 통과**와 재생 불일치 0건이다.
+환경 검사 37개, 계약 테스트 100개, 직접 작성한 테스트 2개가 **모두 통과**했다. [이관 검증 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff)에서 모의 보고와 기준 원장을 비교할 수 있다.
 
 | 고정 입력 출처 | 전달 기대값 | 기본 기대값 | 모의 대조 기대값 |
 | --- | --- | --- | --- |

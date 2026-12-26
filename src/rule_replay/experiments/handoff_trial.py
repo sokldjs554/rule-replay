@@ -194,7 +194,13 @@ def _inspect(
 def run(
     model: Model, db: Ledger, submit: Submit | None = None, audit: Audit | None = None
 ) -> Replay:
-    frozen = source(model)
+    return run_source(source(model), db, submit, audit)
+
+
+def run_source(
+    frozen: triage_report.Run, db: Ledger, submit: Submit | None, audit: Audit | None
+) -> Replay:
+    model = frozen.model
     batch = prior.requests(model)
     by_name = {c.name: c for c in prior.CASES}
     selected = [t for t in frozen.base.traces if t.result.action == "handoff"]

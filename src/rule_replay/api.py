@@ -28,6 +28,7 @@ from rule_replay.experiments import (
     deferred_report,
     followup_report,
     guard_results,
+    handoff_report,
     load_capture,
     load_profile,
     margins,
@@ -317,6 +318,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return safeguard_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "정책 대조 기록을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/return-handoff")
+    def handoff_summary() -> handoff_report.Report:
+        """Check reports against a synthetic ledger without contacting reviewers."""
+        try:
+            return handoff_report.report()
+        except (ValueError, OSError) as error:
+            raise HTTPException(503, "이관 검증 기록을 확인할 수 없습니다.") from error
 
     @api.get("/v1/experiments/return-triage")
     def triage_summary() -> triage_report.Report:

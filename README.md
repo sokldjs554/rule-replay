@@ -299,7 +299,7 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 [실습 67](labs/67_triage/)에서 남은 검토 88건 중 잠금이 풀린 11건을 조건부 접수로 확정하고 77건을 담당자 이관으로 분류했다. 합성 기본 사례 154건 중 누적 확정은 66건에서 77건으로 늘었다. 별도 대조 132건에서는 저장됐지만 근거가 부족한 44건을 이관했다. [복구와 이관 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#triage) · [검증 결과](docs/verification.md#실습-67-남은-검토의-자동-복구와-담당자-이관)
 
-[실습 68](labs/68_handoff/)은 이관 사건 77건에 대해 최초 전달, 동일 내용 재전달, 증거가 다른 재전달을 재현한다. 담당자 보고와 주문 원장을 대조하는 실습 환경을 준비했다.
+[실습 68](labs/68_handoff/)에서 전달 231회 후 원본 이관표 77건을 보존했다. [이관 검증 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff)에서 응답이 없는 기본 77건과 모의 보고 187건을 분리해 확인할 수 있다.
 
 ### 실험 비용 미리 계산
 
