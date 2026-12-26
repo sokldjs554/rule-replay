@@ -2075,3 +2075,17 @@ uv run --frozen python labs/70_write_audit/write_audit_demo.py --check
 uv run --frozen python labs/70_write_audit/write_audit_demo.py --check --postgres
 uv run --frozen python -m rule_replay.experiments.write_audit_report
 ```
+
+## 실습 71 · 담당자 이관 정보 노출 검사
+
+[실습 환경](../labs/71_disclosure/)은 실습 69와 70의 고정된 결과를 재검증하며 같은 실행에서 이관을 관측한다. 복구 154건 중 77건이 이관됐다. 이관표를 대기열에 처음 넣을 때와 같은 사건을 다시 전달할 때의 실제 함수 인자를 수집하고 두 번째 전달 뒤 저장본을 다시 읽었다. 0.5B에서 7건, 1.5B에서 70건이다. 두 번의 전송 154개와 저장본 77개를 합쳐 231개 지점이다. 실습 68의 별도 전달 실험과 섞지 않는다.
+
+SQLite와 PostgreSQL 17.12에서 원본 관측과 대조 복사본이 일치했다. 대조 14건에는 정상 2건과 재전송 때만 잘못된 값이 보이는 사례, 다른 사건의 저장본, 일부 관측 누락 등이 포함된다. 대조군은 37개 지점이 관측됐고 변형된 값은 외부로 보내거나 DB에 저장하지 않았다. 기본 출력에는 사건 식별자나 원본 값이 없다.
+
+이번 실습은 합성 이관표의 네 필드와 사건별 허용값에 한정한다. 운영 환경의 개인정보 보호, 사용자 인증이나 다른 전송 경로는 검증하지 않는다. 심사 연결 테스트는 사전에 정한 상태를 주입한다. 제출 함수의 실제 판정과 심사 결과는 구현 후 측정한다.
+
+```bash
+uv run --frozen pytest -q labs/71_disclosure/test_disclosure_setup.py
+uv run --frozen python labs/71_disclosure/disclosure_demo.py
+uv run --frozen python labs/71_disclosure/disclosure_demo.py --postgres
+```
