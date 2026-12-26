@@ -132,15 +132,6 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
         assert run["model"] == source["model"]
         assert run["tickets"] == run["base"]["cases"] == source["base"]["handoffs"]
         assert run["puts"] == run["created"] + run["duplicates"] + run["conflicts"]
-    gate = data["return_recovery_gate"]
-    assert gate == recovery_gate_report.report().model_dump(mode="json")
-    assert gate["release_evidence"] is False
-    for run, previous, tickets in zip(gate["runs"], triage["runs"], handoff["runs"], strict=True):
-        assert run["model"] == previous["model"] == tickets["model"]
-        assert run["cases"] == previous["attempts"]
-        assert run["base"]["confirmed"] == previous["confirmed"]
-        assert run["base"]["tickets"] == tickets["tickets"]
-        assert run["base"]["decision"]["status"] == "hold"
     recovery = data["return_reconcile"]
     for run, source in zip(followup["runs"], recovery["runs"], strict=True):
         assert run["model"] == source["model"]
@@ -307,3 +298,19 @@ def test_preview_does_not_invoke_student_code_or_modify_supplied_files(
     output = json.loads(capsys.readouterr().out)
     assert output["expected"] == manifest.model_dump(mode="json")
     assert "check" not in output and observe(site) == before
+
+
+def test_recovery_gate_matches_prior_stages(published):
+    folder, _ = published
+    data = json.loads((folder / "site" / "evidence.json").read_bytes())
+    triage = data["return_triage"]
+    handoff = data["return_handoff"]
+    gate = data["return_recovery_gate"]
+    assert gate == recovery_gate_report.report().model_dump(mode="json")
+    assert gate["release_evidence"] is False
+    for run, previous, upstream in zip(gate["runs"], triage["runs"], handoff["runs"], strict=True):
+        assert run["model"] == previous["model"] == upstream["model"]
+        assert run["cases"] == previous["attempts"]
+        assert run["base"]["confirmed"] == previous["confirmed"]
+        assert run["base"]["tickets"] == upstream["tickets"]
+        assert run["base"]["decision"]["status"] == "hold"

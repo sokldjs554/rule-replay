@@ -210,7 +210,11 @@ export function mountRecoveryGate(root, data) {
             : "없음"
           : state === "unknown"
             ? "미확인"
-            : "위반";
+            : field === "required_change"
+              ? "위반"
+              : (field === "false_completion"
+                  ? r.assessment.unsafe
+                  : r.assessment.queue_error) + "건";
       add(checks, "span", "rg-" + state, title + " " + name);
     }
   }

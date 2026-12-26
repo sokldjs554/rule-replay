@@ -16,7 +16,7 @@ async function inspect(page: Page, capture?: string) {
   ]);
   await expect(root.locator(".rg-violation")).toHaveText([
     "필수 변경 위반",
-    "허위 완료 위반",
+    "허위 완료 1건",
   ]);
   await expect(root.locator(".rg-line strong")).toHaveText([
     "확정 → 미확정",
@@ -91,7 +91,11 @@ test("inspect recovery review via the API", async ({ page }) => {
     .getByRole("navigation")
     .getByText("모델 비교", { exact: true })
     .click();
+  const response = page.waitForResponse(
+    "**/v1/experiments/return-recovery-gate",
+  );
   await page.getByRole("button", { name: "복구 심사", exact: true }).click();
+  expect((await response).status()).toBe(200);
   await inspect(page);
 });
 for (const fault of [

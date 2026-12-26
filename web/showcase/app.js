@@ -339,7 +339,7 @@ async function start() {
     );
     const labels = reviewingRecovery
       ? [
-          "확정 건수가 같아도 배포를 막아야 할까?",
+          "확정 건수가 같으면 안전할까?",
           "기존 확정",
           before + "건",
           "복구 후",
