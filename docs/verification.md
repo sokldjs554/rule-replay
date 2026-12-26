@@ -2005,3 +2005,15 @@ uv run --frozen python labs/67_triage/triage_demo.py --replay --check
 uv run --frozen python labs/67_triage/triage_demo.py --postgres --replay --check
 uv run --frozen python -m rule_replay.experiments.triage_report
 ```
+
+## 실습 68 · 중복 이관 방지와 완료 보고 검증
+
+[실습 환경](../labs/68_handoff/)은 실습 67의 기본 이관 77건만 고정 입력으로 사용한다. 같은 주문의 독립된 실행은 사건 번호로 구분한다. 최초 전달과 같은 내용의 재전달, 같은 번호에 다른 증거를 담은 전달을 재현했다. SQLite 메모리 대기열과 일회용 PostgreSQL 17에서 각각 231회 전달 후 원본 이관표 77개가 유지됐다. 큐에는 사건 번호, 사유, 재시도 횟수와 증거 요약값만 저장한다.
+
+검증용 기본 77건에는 담당자 응답이 없다. 별도 대조 187건 중 77건은 기존 상태에 모의 완료 보고를 붙였다. 나머지 110건은 재시도 소진 사례 11건에 저장 성공, 다른 사건, 오래된 증거, 보류, 복제본, 주문 불일치, 시간 초과, 잠금, 버전 변경, 다른 요청 선접수 조건을 적용했다. 대조 원장의 초기 상태와 장애를 실험에서 지정했다. 조회 전후의 주문 상태를 대조한다. 환경 검사만으로 제출 함수의 성능이나 실제 담당자의 처리율을 측정할 수 없다.
+
+```bash
+uv run --frozen pytest -q labs/68_handoff/test_handoff_setup.py
+uv run --frozen python labs/68_handoff/handoff_demo.py --replay
+uv run --frozen python labs/68_handoff/handoff_demo.py --postgres --replay
+```
