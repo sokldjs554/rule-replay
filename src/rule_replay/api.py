@@ -54,6 +54,7 @@ from rule_replay.experiments import (
     trace_results,
     transition,
     triage_report,
+    write_audit_report,
 )
 from rule_replay.experiments.report import ComparisonRequest, Report, recorded_report
 from rule_replay.holdout import key_demo, review_demo, score_demo, traces
@@ -319,6 +320,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return safeguard_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "정책 대조 기록을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/return-write-audit")
+    def write_audit_summary() -> write_audit_report.Report:
+        """Replay synthetic committed changes without modifying the application ledger."""
+        try:
+            return write_audit_report.report()
+        except (ValueError, OSError) as error:
+            raise HTTPException(503, "원장 변경 감사 기록을 검증할 수 없습니다.") from error
 
     @api.get("/v1/experiments/return-recovery-gate")
     def recovery_gate_summary() -> recovery_gate_report.Report:

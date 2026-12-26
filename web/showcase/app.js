@@ -143,6 +143,11 @@ async function start() {
   mountHandoff(handoff, data.return_handoff);
   const gate = byId("recovery-gate-panel");
   mountRecoveryGate(gate, data.return_recovery_gate);
+  const ledger = byId("write-audit-panel");
+  mountWriteAudit(ledger, data.return_write_audit);
+  const writes = data.return_write_audit.runs.map((r) => r.base.summary);
+  const agents = writes.reduce((n, s) => n + s.agent_writes, 0);
+  const others = writes.reduce((n, s) => n + s.other_writes, 0);
   const cases = data.return_recovery_gate.runs.reduce((n, r) => n + r.cases, 0);
   const puts = data.return_handoff.runs.reduce((n, r) => n + r.puts, 0);
   const tickets = data.return_handoff.runs.reduce((n, r) => n + r.tickets, 0);
@@ -160,6 +165,13 @@ async function start() {
     0,
   );
   const views = new Map([
+    [
+      "#write-audit",
+      [
+        ledger,
+        `두 모델의 기본 ${cases}건에서 에이전트가 ${agents}건, 다른 요청이 ${others}건을 변경했습니다. 별도 대조는 이 집계에서 제외했습니다.`,
+      ],
+    ],
     [
       "#recovery-gate",
       [
@@ -317,8 +329,14 @@ async function start() {
     const triaging = current === "#triage";
     const auditing = current === "#handoff";
     const reviewingRecovery = current === "#recovery-gate";
+    const inspectingWrites = current === "#write-audit";
     const recoveryView =
-      following || recovering || triaging || auditing || reviewingRecovery;
+      inspectingWrites ||
+      following ||
+      recovering ||
+      triaging ||
+      auditing ||
+      reviewingRecovery;
     followupNav.hidden = !recoveryView;
     for (const link of followupNav.children)
       link.setAttribute(
@@ -337,67 +355,81 @@ async function start() {
               ? "신선식품 품질 문제의 기준 판정"
               : "정책 변경",
     );
-    const labels = reviewingRecovery
+    const labels = inspectingWrites
       ? [
-          "확정 건수가 같으면 안전할까?",
-          "기존 확정",
-          before + "건",
-          "복구 후",
-          totalConfirmed + "건",
+          "원상복구한 변경도 찾을 수 있을까?",
+          "기본 사건",
+          cases + "건",
+          "행 변경",
+          agents + others + "건",
         ]
-      : auditing
+      : reviewingRecovery
         ? [
-            "완료 보고를 믿어도 될까?",
-            "전달",
-            puts + "회",
-            "이관표",
-            tickets + "건",
+            "확정 건수가 같으면 안전할까?",
+            "기존 확정",
+            before + "건",
+            "복구 후",
+            totalConfirmed + "건",
           ]
-        : triaging
+        : auditing
           ? [
-              "잠금이 풀리면 접수해도 될까?",
-              "기존 확정",
-              confirmed + "건",
-              "복구 후",
-              totalConfirmed + "건",
+              "완료 보고를 믿어도 될까?",
+              "전달",
+              puts + "회",
+              "이관표",
+              tickets + "건",
             ]
-          : following
+          : triaging
             ? [
-                "시간 초과 뒤, 접수를 확인할 수 있을까?",
+                "잠금이 풀리면 접수해도 될까?",
                 "기존 확정",
-                before + "건",
-                "재확인 후",
                 confirmed + "건",
+                "복구 후",
+                totalConfirmed + "건",
               ]
-            : recovering
-              ? ["응답이 없어도 접수됐을까?", "재시도", "66회", "저장", "33건"]
-              : reserving
+            : following
+              ? [
+                  "시간 초과 뒤, 접수를 확인할 수 있을까?",
+                  "기존 확정",
+                  before + "건",
+                  "재확인 후",
+                  confirmed + "건",
+                ]
+              : recovering
                 ? [
-                    "다시 보내도 한 번만 접수될까?",
-                    "시나리오",
-                    "165개",
-                    "시도",
-                    "209회",
+                    "응답이 없어도 접수됐을까?",
+                    "재시도",
+                    "66회",
+                    "저장",
+                    "33건",
                   ]
-                : checking
+                : reserving
                   ? [
-                      "다시 묻기 전에 원장을 확인하면?",
-                      "기존",
-                      "재질의",
-                      "후보",
-                      "조회",
+                      "다시 보내도 한 번만 접수될까?",
+                      "시나리오",
+                      "165개",
+                      "시도",
+                      "209회",
                     ]
-                  : comparing
+                  : checking
                     ? [
-                        "모델을 바꾸면 정답이 늘어날까?",
-                        "기준",
-                        "0.5B",
+                        "다시 묻기 전에 원장을 확인하면?",
+                        "기존",
+                        "재질의",
                         "후보",
-                        "1.5B",
+                        "조회",
                       ]
-                    : deadline
-                      ? boundaryLabels
-                      : defaults;
+                    : comparing
+                      ? [
+                          "모델을 바꾸면 정답이 늘어날까?",
+                          "기준",
+                          "0.5B",
+                          "후보",
+                          "1.5B",
+                        ]
+                      : deadline
+                        ? boundaryLabels
+                        : defaults;
     periodLabels.forEach((el, i) => {
       el.textContent = labels[i];
     });

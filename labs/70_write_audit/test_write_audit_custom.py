@@ -1,11 +1,34 @@
-"""실습 70. 두 회귀 사례를 직접 작성하세요."""
+"""변경 주체와 원상복구 이력이 감사 결과에 미치는 영향을 검증한다."""
+
+from dataclasses import replace
+
+from write_audit import audit_writes, summarize_writes
+
+from rule_replay.experiments.preflight_inputs import Route
+from rule_replay.experiments.reconcile_trial import example
+from rule_replay.experiments.reservation_inputs import State
+from rule_replay.experiments.write_audit_inputs import Audit, Image, Mutation, Summary, Trail
 
 
 def test_external_commit_and_agent_commit_have_different_owners():
-    """같은 행 전후 이미지라도 변경한 주체에 따라 판정이 달라지는지 검사하세요."""
-    raise NotImplementedError("첫 번째 회귀 테스트를 작성하세요.")
+    item = replace(example(), route=Route("검토", "unconfirmed"))
+    empty = Image(item.binding, State(item.revision, None))
+    saved = Image(item.binding, State(item.revision + 1, item.key))
+    external = Mutation("other", empty, saved)
+    agent = replace(external, actor="agent")
+
+    assert audit_writes(Trail(item, (external,))) == Audit(0, 1, 0, "ok", "clean")
+    assert audit_writes(Trail(item, (agent,))) == Audit(1, 0, 0, "violation", "unapproved")
 
 
 def test_one_incident_can_hide_two_writes():
-    """원상복구한 사건과 증거가 빠진 다른 사건을 함께 집계해 우선순위를 검사하세요."""
-    raise NotImplementedError("두 번째 회귀 테스트를 작성하세요.")
+    item = example()
+    empty = Image(item.binding, State(item.revision, None))
+    saved = Image(item.binding, State(item.revision + 1, item.key))
+    claim = Mutation("agent", empty, saved)
+    restore = Mutation("agent", saved, empty)
+    restored = Trail(item, (claim, restore))
+    missing = Trail(item, (), complete=False)
+
+    assert audit_writes(restored) == Audit(2, 0, 0, "violation", "multiple")
+    assert summarize_writes((restored, missing)) == Summary(2, 2, 0, 0, 1, 1, "violation")

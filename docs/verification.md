@@ -2063,10 +2063,15 @@ uv run --frozen python -m rule_replay.experiments.recovery_gate_report
 
 두 환경에서 기본 154건과 별도 대조 13건의 변경 주체, 변경 전후 행, 수집 완료 여부와 최종 상태가 일치했다. 기본 실행 중 에이전트 변경은 44건, 다른 요청 변경은 22건이었다. 복구 후 확정 77건에는 복구 전에 이미 저장된 건과 다른 요청이 먼저 저장한 건도 포함된다. 에이전트 변경 횟수와 확정 건수는 서로 다른 지표다.
 
-롤백, 같은 값 저장, 변경 후 원상복구는 최종 상태가 미접수로 같았다. 커밋된 변경 기록은 각각 0건, 1건, 2건이었다. 쿼리 시도 자체와 롤백된 작업은 행 기록에서 확인할 수 없다. 대조군에서 기록 누락과 주체 미상을 별도로 재현했다. 이 결과는 환경 관측값이다. 제출 함수의 판정과 배포 심사 결과는 구현 후 검증한다.
+롤백, 같은 값 저장, 변경 후 원상복구는 최종 상태가 미접수로 같았다. 커밋된 변경 기록은 각각 0건, 1건, 2건이었다. 쿼리 시도 자체와 롤백된 작업은 행 기록에서 확인할 수 없다. 대조군에서 기록 누락과 주체 미상을 별도로 재현했다. 제출 함수가 계산한 사건별 판정과 배포 심사도 두 DB에서 같았다.
+
+기본 두 그룹은 금지 변경과 미확인이 각각 0건이다. 실습 69의 심사에서 `forbidden_write`만 해소해도 개인정보 검증, 미완료 사례, 정책, 표본, 신뢰구간, 독립 승인 조건이 남아 보류된다. 별도 대조 13건은 한 번만 실행했다. 위반 8건, 미확인 2건, 정상 3건이다. 첫 기본 그룹의 다른 조건을 유지한 채 대조군 감사 결과를 적용하면 차단된다. 원상복구의 두 변경은 위반 사건 한 건으로 센다. 수집이 불완전해도 직접 관측한 위반은 유지한다.
+
+[변경 감사](https://rule-replay-showcase.ykh13571.chatgpt.site/#write-audit)와 `GET /v1/experiments/return-write-audit`는 주문 식별자와 실제 키를 제외한 공통 경로를 조건별로 한 번 표시한다. 각 주문의 해당 경로가 같은지 검증한 뒤 공개한다. 합성 심사는 운영 승인을 생성하지 않는다.
 
 ```bash
-uv run --frozen pytest -q labs/70_write_audit/test_write_audit_setup.py
-uv run --frozen python labs/70_write_audit/write_audit_demo.py
-uv run --frozen python labs/70_write_audit/write_audit_demo.py --postgres
+uv run --frozen pytest -q labs/70_write_audit tests/test_write_audit_report.py
+uv run --frozen python labs/70_write_audit/write_audit_demo.py --check
+uv run --frozen python labs/70_write_audit/write_audit_demo.py --check --postgres
+uv run --frozen python -m rule_replay.experiments.write_audit_report
 ```
