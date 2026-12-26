@@ -1,4 +1,4 @@
-"""Replay the fixed inputs. Only --check imports the learner's assessment."""
+"""Replay the fixed inputs. Use --check to include the submitted assessment."""
 
 import argparse
 from collections import Counter
@@ -9,25 +9,7 @@ from rule_replay.experiments import recovery_gate_trial as trial
 from rule_replay.experiments.reconcile_pg import local_postgres
 from rule_replay.experiments.reconcile_trial import Script
 from rule_replay.experiments.recovery_gate_inputs import Assessment
-
-
-def expectations(n: int) -> dict[str, tuple[Assessment, str]]:
-    """Independent answer table for this fixed set of 14 scenarios per order only."""
-    kept, fixed, waiting = 4 * n, 3 * n, 7 * n
-    ok = "ok"
-    violation = "violation"
-    bad_queue = Assessment(kept, fixed, waiting - 1, 0, 0, 0, 1, ok, ok, violation)
-    return {
-        "base": (Assessment(kept, fixed, waiting, 0, 0, 0, 0, ok, ok, ok), "hold"),
-        "swapped": (
-            Assessment(kept - 1, fixed, waiting - 1, 1, 0, 1, 0, violation, violation, ok),
-            "block",
-        ),
-        "missed": (Assessment(kept, fixed - 1, waiting, 0, 1, 0, 0, "unknown", ok, ok), "hold"),
-        "no-proof": (Assessment(kept - 1, fixed, waiting, 0, 0, 1, 0, ok, violation, ok), "block"),
-        "no-ticket": (bad_queue, "block"),
-        "duplicate-ticket": (bad_queue, "block"),
-    }
+from rule_replay.experiments.recovery_gate_trial import expectations
 
 
 def check(batch, assess):

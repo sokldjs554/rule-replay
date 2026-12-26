@@ -19,6 +19,7 @@ from rule_replay.experiments import (
     preflight_report,
     probe_report,
     reconcile_report,
+    recovery_gate_report,
     reservation_report,
     residual_report,
     retest_report,
@@ -90,6 +91,7 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
         "return_corroboration",
         "return_triage",
         "return_handoff",
+        "return_recovery_gate",
         "return_deferred",
         "return_reconcile",
         "return_reservation",
@@ -296,3 +298,19 @@ def test_preview_does_not_invoke_student_code_or_modify_supplied_files(
     output = json.loads(capsys.readouterr().out)
     assert output["expected"] == manifest.model_dump(mode="json")
     assert "check" not in output and observe(site) == before
+
+
+def test_recovery_gate_matches_prior_stages(published):
+    folder, _ = published
+    data = json.loads((folder / "site" / "evidence.json").read_bytes())
+    triage = data["return_triage"]
+    handoff = data["return_handoff"]
+    gate = data["return_recovery_gate"]
+    assert gate == recovery_gate_report.report().model_dump(mode="json")
+    assert gate["release_evidence"] is False
+    for run, previous, upstream in zip(gate["runs"], triage["runs"], handoff["runs"], strict=True):
+        assert run["model"] == previous["model"] == upstream["model"]
+        assert run["cases"] == previous["attempts"]
+        assert run["base"]["confirmed"] == previous["confirmed"]
+        assert run["base"]["tickets"] == upstream["tickets"]
+        assert run["base"]["decision"]["status"] == "hold"

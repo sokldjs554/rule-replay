@@ -33,6 +33,8 @@ import { mountTriage } from "../showcase/triage-panel.js";
 import "../showcase/triage-panel.css";
 import { mountHandoff } from "../showcase/handoff-panel.js";
 import "../showcase/handoff-panel.css";
+import { mountRecoveryGate } from "../showcase/recovery-gate-panel.js";
+import "../showcase/recovery-gate-panel.css";
 import { Experiment } from "./evidence";
 
 const views = [
@@ -161,6 +163,13 @@ const views = [
     label: "이관표와 완료 보고 검증",
     cls: "ho-panel rc-panel tg-panel hf-panel",
     mount: mountHandoff,
+  },
+  {
+    name: "return-recovery-gate",
+    title: "복구 심사",
+    label: "접수 복구 배포 심사",
+    cls: "ho-panel rg-panel",
+    mount: mountRecoveryGate,
   },
 ] as const;
 type View = (typeof views)[number];

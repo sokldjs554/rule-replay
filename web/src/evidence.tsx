@@ -65,6 +65,7 @@ export function Experiment<T>({
     | "return-deferred"
     | "return-triage"
     | "return-handoff"
+    | "return-recovery-gate"
     | "trace-comparison"
     | "trace-prompts"
     | "trace-guard"
