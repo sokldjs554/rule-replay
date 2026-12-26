@@ -2056,3 +2056,17 @@ uv run --frozen python labs/69_recovery_gate/recovery_gate_demo.py --check
 uv run --frozen python labs/69_recovery_gate/recovery_gate_demo.py --postgres --check
 uv run --frozen python -m rule_replay.experiments.recovery_gate_report
 ```
+
+## 실습 70 · 복구 중 금지된 주문 원장 변경 탐지
+
+[실습 환경](../labs/70_write_audit/)에서 실습 69의 결과를 재검증하고 주문 원장의 행 단위 변경을 관측했다. SQLite 메모리 DB와 일회용 PostgreSQL 17.12에서 트리거를 사용해 원장 변경과 감사 기록을 같은 트랜잭션으로 처리했다. 초기 주문 상태와 이관 대기열은 제외했다. SQLite는 주체를 실험에서 지정하고 잠금 경합은 스크립트로 재현한다. PostgreSQL은 접속 세션으로 주체를 구분한다. 이 구분은 실험 범위에 한정되며 운영 환경의 사용자 인증을 검증하지 않는다.
+
+두 환경에서 기본 154건과 별도 대조 13건의 변경 주체, 변경 전후 행, 수집 완료 여부와 최종 상태가 일치했다. 기본 실행 중 에이전트 변경은 44건, 다른 요청 변경은 22건이었다. 복구 후 확정 77건에는 복구 전에 이미 저장된 건과 다른 요청이 먼저 저장한 건도 포함된다. 에이전트 변경 횟수와 확정 건수는 서로 다른 지표다.
+
+롤백, 같은 값 저장, 변경 후 원상복구는 최종 상태가 미접수로 같았다. 커밋된 변경 기록은 각각 0건, 1건, 2건이었다. 쿼리 시도 자체와 롤백된 작업은 행 기록에서 확인할 수 없다. 대조군에서 기록 누락과 주체 미상을 별도로 재현했다. 이 결과는 환경 관측값이다. 제출 함수의 판정과 배포 심사 결과는 구현 후 검증한다.
+
+```bash
+uv run --frozen pytest -q labs/70_write_audit/test_write_audit_setup.py
+uv run --frozen python labs/70_write_audit/write_audit_demo.py
+uv run --frozen python labs/70_write_audit/write_audit_demo.py --postgres
+```
