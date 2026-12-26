@@ -2101,10 +2101,15 @@ uv run --frozen python -m rule_replay.experiments.disclosure_report
 
 같은 추가 저장을 공유하는 대조 네 가지에서 수신한 보고는 각각 역순·중복 33개, 완료 뒤 재개 33개, 누락 22개, 충돌 33개였다. 별도의 대조에서는 추가 저장 없이 기존 이관 사건 77건 모두에 완료 보고와 표시를 넣었다. 대조군끼리 또는 기본 이관 건수와 합산하지 않는다. 이력과 완료 표시는 합성 조건이며 실제 담당자의 처리 성과를 측정하지 않는다.
 
-실습 68의 단일 보고 검사와 실습 70·71의 심사 결과를 유지한다. 조건별 예상 판정은 독립된 고정 표에 있다. 준비 단계에서는 사전 기대값을 심사에 주입해 다른 보류 조건이 유지되는지 확인한다. 제출 함수의 판정과 조회 횟수는 구현 후 검증한다.
+실습 68의 단일 보고 검사와 실습 70·71의 심사 결과를 유지한다. 제출 함수의 사건별 판정, 원장 조회 횟수와 합성 배포 심사 결과는 두 DB에서 일치했다. [실습 결과 표](../labs/72_closure/#5-통합-검증)는 각 조건에 같은 명단을 사용한다.
+
+기본 이관 77건은 모두 대기다. 추가 저장 대조에서는 완료 보고를 중복 수신해도 11회 조회로 11건만 해결했다. 같은 저장본에서 최신 보고를 보류로 바꾸면 원장 재조회 없이 11건의 근거 없는 완료 표시를 발견해 배포를 차단했다. 중간 보고 누락 11건은 미확인, 순번 충돌 11건은 이의 있음으로 남았다. 추가 저장 없이 전체를 완료로 표시한 대조에서는 승인 미확인 11건을 제외한 66건의 원장을 조회했고 77건 모두 근거가 부족해 배포가 차단됐다. 조회 수는 제출 함수에 전달한 원장 콜백 호출 횟수다.
+
+[이관 종결 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff-closure)과 `GET /v1/experiments/return-handoff-closure`는 각 모델의 모든 판정을 검증한 뒤 같은 사유의 공통 경로를 표시한다. 주문과 사건 식별자, 원장 키와 이관표 원문은 공개하지 않는다. 실험 결과는 실제 주문을 변경하거나 운영 승인을 생성하지 않는다.
 
 ```bash
-uv run --frozen pytest -q labs/72_closure/test_closure_setup.py
-uv run --frozen python labs/72_closure/closure_demo.py
-uv run --frozen python labs/72_closure/closure_demo.py --postgres
+uv run --frozen pytest -q labs/72_closure tests/test_handoff_closure_report.py
+uv run --frozen python labs/72_closure/closure_demo.py --check
+uv run --frozen python labs/72_closure/closure_demo.py --check --postgres
+uv run --frozen python -m rule_replay.experiments.handoff_closure_report
 ```

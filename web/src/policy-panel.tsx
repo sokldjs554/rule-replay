@@ -39,6 +39,8 @@ import { mountWriteAudit } from "../showcase/write-audit-panel.js";
 import "../showcase/write-audit-panel.css";
 import { mountDisclosure } from "../showcase/disclosure-panel.js";
 import "../showcase/disclosure-panel.css";
+import { mountHandoffClosure } from "../showcase/handoff-closure-panel.js";
+import "../showcase/handoff-closure-panel.css";
 import { Experiment } from "./evidence";
 
 const views = [
@@ -188,6 +190,13 @@ const views = [
     label: "이관 정보 노출 검사",
     cls: "ho-panel dc-panel",
     mount: mountDisclosure,
+  },
+  {
+    name: "return-handoff-closure",
+    title: "이관 종결",
+    label: "이관 종결 검증",
+    cls: "ho-panel hc-panel",
+    mount: mountHandoffClosure,
   },
 ] as const;
 type View = (typeof views)[number];
