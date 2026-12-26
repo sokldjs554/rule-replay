@@ -1,6 +1,7 @@
 """Lab 69. Replay only the base path across labs 65–68 on disposable storage."""
 
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 from rule_replay.experiments import deferred_trial, handoff_report, triage_trial
@@ -19,7 +20,7 @@ from rule_replay.experiments.reservation_inputs import Intent
 from rule_replay.experiments.triage import recover_once
 from rule_replay.experiments.triage_inputs import Review
 from rule_replay.policy.document import digest
-from rule_replay.release.gate import Decision, Request, evaluate
+from rule_replay.release.gate import Check, Decision, Request, evaluate
 
 # Frozen before the candidate runs. Never infer a goal from an observed outcome.
 GOALS: dict[str, Goal] = {
@@ -85,7 +86,10 @@ def _confirmed(item: Intent, case: prior.Case, db: Ledger, queue: Queue, inciden
     return False
 
 
-def _run(source: handoff_report.Run, db: Ledger) -> Batch:
+Observer = Callable[[Model, Intent, prior.Case], None]
+
+
+def _run(source: handoff_report.Run, db: Ledger, observe: Observer | None = None) -> Batch:
     model = source.model
     orders = prior.requests(model)
     if (
@@ -109,6 +113,8 @@ def _run(source: handoff_report.Run, db: Ledger) -> Batch:
                 confirmed = _confirmed(item, case, db, queue, incident)
                 actual = db.observed_state() if isinstance(db, Postgres) else db.state
                 results.append((incident, confirmed, actual == prior.snapshot(item, "commit")))
+                if observe is not None:
+                    observe(model, item, case)
         counts = Counter(ticket.incident for ticket in queue.tickets())
         if counts.total() != source.tickets or queue.puts != 2 * source.tickets:
             raise ValueError("실습 68의 원본 이관표 수와 다릅니다.")
@@ -119,9 +125,9 @@ def _run(source: handoff_report.Run, db: Ledger) -> Batch:
     return Batch(model, len(orders), targets, rows)
 
 
-def replay(db: Ledger) -> tuple[Batch, Batch]:
+def replay(db: Ledger, *, observe: Observer | None = None) -> tuple[Batch, Batch]:
     small, large = handoff_report.report().runs
-    return _run(small, db), _run(large, db)
+    return _run(small, db, observe), _run(large, db, observe)
 
 
 def variants(batch: Batch) -> dict[str, tuple[Observed, ...]]:
@@ -149,8 +155,8 @@ def variants(batch: Batch) -> dict[str, tuple[Observed, ...]]:
     }
 
 
-def review(result: Assessment) -> Decision:
-    """Feed only the three submitted checks into the real, side-effect-free gate."""
+def review(result: Assessment, *, forbidden_write: Check = "unknown") -> Decision:
+    """Include a write audit when available. All other safeguards remain in force."""
     return evaluate(
         Request(
             bundle="recovery-69",
@@ -161,7 +167,7 @@ def review(result: Assessment) -> Decision:
             required_change=result.required_change,
             false_completion=result.false_completion,
             known_critical=result.known_critical,
-            forbidden_write="unknown",
+            forbidden_write=forbidden_write,
             privacy="unknown",
             complete=False,
             policy_confirmed=False,
