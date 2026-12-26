@@ -1,11 +1,30 @@
-"""실습 67. 두 테스트를 직접 작성하고 필요한 import를 추가하세요."""
+"""재시도 한도와 경쟁 요청의 접수 결과를 검증한다."""
+
+from dataclasses import replace
+from unittest.mock import Mock, call
+
+from triage import recover_once
+
+from rule_replay.experiments.reservation_inputs import State
+from rule_replay.experiments.triage_inputs import Outcome, Proof
+from rule_replay.experiments.triage_trial import example
 
 
 def test_lock_after_a_retry_must_not_reset_budget():
-    """이미 한 번 재시도한 잠금 사례에서 접수와 조회가 모두 없어야 한다."""
-    raise NotImplementedError("첫 번째 테스트를 작성하세요.")
+    review = replace(example(), retries=1)
+    claim, read = Mock(), Mock()
+
+    assert recover_once(review, claim, read) == Outcome("handoff", "exhausted")
+    claim.assert_not_called()
+    read.assert_not_called()
 
 
 def test_lost_reply_with_other_owner_is_not_my_receipt():
-    """응답 유실 뒤 다른 키가 보이면 내 접수로 확정하거나 다시 보내지 않는다."""
-    raise NotImplementedError("두 번째 테스트를 작성하세요.")
+    review = example()
+    other_key = "f" * 64 if review.intent.key != "f" * 64 else "0" * 64
+    ledger = Mock()
+    ledger.claim.side_effect = TimeoutError
+    ledger.read.return_value = Proof(review.intent.binding, "primary", State(8, other_key))
+
+    assert recover_once(review, ledger.claim, ledger.read) == Outcome("handoff", "occupied")
+    assert ledger.mock_calls == [call.claim(), call.read()]
