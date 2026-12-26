@@ -184,7 +184,11 @@ def variants(batch: Batch) -> dict[str, tuple[Observed, ...]]:
 
 
 def review(
-    result: Assessment, *, forbidden_write: Check = "unknown", privacy: Check = "unknown"
+    result: Assessment,
+    *,
+    forbidden_write: Check = "unknown",
+    privacy: Check = "unknown",
+    complete: bool = False,
 ) -> Decision:
     """Include scoped audit results when available. All other safeguards remain in force."""
     return evaluate(
@@ -199,7 +203,7 @@ def review(
             known_critical=result.known_critical,
             forbidden_write=forbidden_write,
             privacy=privacy,
-            complete=False,
+            complete=complete,
             policy_confirmed=False,
             sufficient_sample=False,
             lower_bound=None,

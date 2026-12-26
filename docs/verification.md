@@ -2094,3 +2094,17 @@ uv run --frozen python labs/71_disclosure/disclosure_demo.py --check
 uv run --frozen python labs/71_disclosure/disclosure_demo.py --check --postgres
 uv run --frozen python -m rule_replay.experiments.disclosure_report
 ```
+
+## 실습 72 · 이관 완료 보고의 순서와 재개 검증
+
+[실습 환경](../labs/72_closure/)은 실습 71의 고정 입력과 공개 판정을 다시 검증하고 두 모델의 이관 명단 7건과 70건을 유지한다. 원래 이관 시점의 원장 상태를 일회용 DB에서 재현한다. 추가 확인 구간에서 최초 재시도 후 롤백된 11개 사건에만 별도 요청으로 조건부 저장을 실행했다. 트리거에서 사건당 다른 요청의 커밋 한 건을 관측했다. SQLite 메모리 DB와 PostgreSQL 17.12에서 명단, 원장 관측, 보고 순번과 시스템 완료 표시가 일치했다. 기본 명단 77건에는 새 보고가 없다.
+
+같은 추가 저장을 공유하는 대조 네 가지에서 수신한 보고는 각각 역순·중복 33개, 완료 뒤 재개 33개, 누락 22개, 충돌 33개였다. 별도의 대조에서는 추가 저장 없이 기존 이관 사건 77건 모두에 완료 보고와 표시를 넣었다. 대조군끼리 또는 기본 이관 건수와 합산하지 않는다. 이력과 완료 표시는 합성 조건이며 실제 담당자의 처리 성과를 측정하지 않는다.
+
+실습 68의 단일 보고 검사와 실습 70·71의 심사 결과를 유지한다. 조건별 예상 판정은 독립된 고정 표에 있다. 준비 단계에서는 사전 기대값을 심사에 주입해 다른 보류 조건이 유지되는지 확인한다. 제출 함수의 판정과 조회 횟수는 구현 후 검증한다.
+
+```bash
+uv run --frozen pytest -q labs/72_closure/test_closure_setup.py
+uv run --frozen python labs/72_closure/closure_demo.py
+uv run --frozen python labs/72_closure/closure_demo.py --postgres
+```
