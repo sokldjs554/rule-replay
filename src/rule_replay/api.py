@@ -26,6 +26,7 @@ from rule_replay.experiments import (
     corroboration_report,
     deadline_report,
     deferred_report,
+    disclosure_report,
     followup_report,
     guard_results,
     handoff_report,
@@ -320,6 +321,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return safeguard_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "정책 대조 기록을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/return-disclosure")
+    def disclosure_summary() -> disclosure_report.Report:
+        """Inspect synthetic handoff observations without returning any ticket values."""
+        try:
+            return disclosure_report.report()
+        except (ValueError, OSError, sqlite3.Error) as error:
+            raise HTTPException(503, "이관 정보 노출 검사 기록을 검증할 수 없습니다.") from error
 
     @api.get("/v1/experiments/return-write-audit")
     def write_audit_summary() -> write_audit_report.Report:

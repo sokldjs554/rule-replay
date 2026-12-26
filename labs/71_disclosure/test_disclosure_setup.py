@@ -1,4 +1,4 @@
-"""Verify captured observations, control mutations and release wiring without a solution."""
+"""Verify captured observations, control mutations and integrated release decisions."""
 
 import os
 import re
@@ -8,8 +8,8 @@ from dataclasses import fields, replace
 import pytest
 from disclosure_demo import check, run
 
+from rule_replay.experiments import disclosure_report, reconcile_pg, recovery_gate_trial
 from rule_replay.experiments import disclosure_trial as trial
-from rule_replay.experiments import reconcile_pg, recovery_gate_trial
 from rule_replay.experiments.disclosure_inputs import Frame, Trace, snapshot, validate_trace
 from rule_replay.experiments.handoff_inputs import Event, ticket_for
 from rule_replay.experiments.reconcile_trial import example
@@ -28,7 +28,9 @@ def test_database_parity(replay):
         assert match, "Only the dedicated loopback CI service is allowed"
         with reconcile_pg.sandbox(int(match[1])) as pg:
             assert pg.actor.info.server_version // 10000 == 17
-            assert trial.replay(pg) == replay
+            actual = trial.replay(pg)
+            assert actual == replay
+            assert disclosure_report.project(actual) == disclosure_report.project(replay)
             assert pg.actor.execute("SELECT to_regclass('pg_temp.handoff_68')").fetchone() == (
                 None,
             )

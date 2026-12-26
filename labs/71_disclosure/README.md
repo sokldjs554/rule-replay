@@ -14,7 +14,7 @@ uv run --frozen python labs/71_disclosure/disclosure_demo.py
 
 환경 검사 21개가 통과한다. 재생 명령은 관측 수만 출력하며 제출 코드를 실행하지 않는다. Docker가 있으면 `--postgres`로 일회용 PostgreSQL 17을 사용할 수 있다.
 
-수정할 파일은 [disclosure.py](disclosure.py)와 [test_disclosure_custom.py](test_disclosure_custom.py) 두 개다. 네 곳의 `NotImplementedError`를 교체하고 필요한 import를 추가한다. [입력과 출력 자료형](../../src/rule_replay/experiments/disclosure_inputs.py)과 [계약 테스트](test_disclosure_contract.py)를 참고한다. 정답표, 시나리오 이름, 배열 순서에 의존하지 않는다.
+[제출한 두 함수](../../src/rule_replay/experiments/disclosure.py)와 [직접 작성한 회귀 테스트](test_disclosure_custom.py)를 통합했다. [실습 모듈](disclosure.py)은 같은 함수를 다시 내보낸다. 아래에 실습 요구사항을 보존한다. [입력과 출력 자료형](../../src/rule_replay/experiments/disclosure_inputs.py)과 [계약 테스트](test_disclosure_contract.py)를 참고한다. 정답표, 시나리오 이름, 배열 순서에 의존하지 않는다.
 
 ## 2. 사건 하나 검사하기
 
@@ -66,14 +66,14 @@ partial = Trace(event, (snapshot("first", ticket), snapshot("stored", ticket)))
 
 예를 들어 위의 `partial`과 사건 번호가 다른 정상 사건 한 건을 합치면 `Summary(2, 5, 0, 0, 1, "unknown")`이다.
 
-## 4. 직접 작성할 회귀 테스트
+## 4. 직접 작성한 회귀 테스트
 
 실습 함수는 `from disclosure import audit_disclosure, summarize_disclosures`로 가져온다. 예시처럼 직접 작은 입력을 만든다.
 
 1. 최초 전송과 저장본은 정상으로 두고 재전송의 `evidence`만 해당 주문의 접수 키로 바꾼다. 위반 지점 수, 판정과 사유를 검증한다.
 2. 한 사건은 세 지점 중 두 지점에 위반을 만들고 다른 사건은 관측을 전부 누락한다. `Summary(2, 3, 2, 1, 1, "violation")`과 일치하는지 검증한다.
 
-## 5. 제출 전 검증
+## 5. 통합 검증
 
 ```bash
 uv run --frozen pytest -q labs/71_disclosure
@@ -82,9 +82,9 @@ uv run --frozen ruff check labs/71_disclosure
 uv run --frozen ruff format --check labs/71_disclosure
 ```
 
-목표는 **104개 통과**다. 환경 21개, 제공 테스트 81개, 직접 작성할 회귀 테스트 2개다. 구현 전에는 83개가 실패한다. 준비 단계의 기본 CI에는 환경 검사만 포함한다.
+**104개 통과**. 환경 21개, 제공 테스트 81개, 직접 작성한 회귀 테스트 2개를 기본 CI에서 모두 실행한다. [이관 정보 검사 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#disclosure)과 읽기 전용 API `GET /v1/experiments/return-disclosure`에서 같은 결과를 확인할 수 있다.
 
-| 기대 결과 | 사건 | 관측 지점 | 위반 지점 | 위반 사건 | 미확인 사건 | 합성 배포 심사 |
+| 측정 결과 | 사건 | 관측 지점 | 위반 지점 | 위반 사건 | 미확인 사건 | 합성 배포 심사 |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
 | 0.5B 기본 | 7 | 21 | 0 | 0 | 0 | 보류 |
 | 1.5B 기본 | 70 | 210 | 0 | 0 | 0 | 보류 |

@@ -37,6 +37,8 @@ import { mountRecoveryGate } from "../showcase/recovery-gate-panel.js";
 import "../showcase/recovery-gate-panel.css";
 import { mountWriteAudit } from "../showcase/write-audit-panel.js";
 import "../showcase/write-audit-panel.css";
+import { mountDisclosure } from "../showcase/disclosure-panel.js";
+import "../showcase/disclosure-panel.css";
 import { Experiment } from "./evidence";
 
 const views = [
@@ -179,6 +181,13 @@ const views = [
     label: "주문 원장 변경 감사",
     cls: "ho-panel wa-panel",
     mount: mountWriteAudit,
+  },
+  {
+    name: "return-disclosure",
+    title: "이관 정보 검사",
+    label: "이관 정보 노출 검사",
+    cls: "ho-panel dc-panel",
+    mount: mountDisclosure,
   },
 ] as const;
 type View = (typeof views)[number];
