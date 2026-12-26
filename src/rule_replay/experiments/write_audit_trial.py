@@ -116,7 +116,9 @@ def _control(db: Store, name: str) -> Sample:
     )
 
 
-def replay(pg: Postgres | None = None) -> Replay:
+def replay(
+    pg: Postgres | None = None, *, handoff: recovery_gate_trial.HandoffObserver | None = None
+) -> Replay:
     samples = {"0.5B": [], "1.5B": []}
     with journal(pg) as db:
 
@@ -125,7 +127,9 @@ def replay(pg: Postgres | None = None) -> Replay:
                 item = replace(item, route=Route("검토", "unconfirmed"))
             samples[model].append(_sample(db, case.name, item))
 
-        source = recovery_gate_report.project(recovery_gate_trial.replay(db, observe=capture))
+        source = recovery_gate_report.project(
+            recovery_gate_trial.replay(db, observe=capture, handoff=handoff)
+        )
         controls = tuple(_control(db, name) for name in CONTROLS)
     batches = []
     for run in source.runs:

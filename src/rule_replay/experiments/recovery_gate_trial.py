@@ -10,7 +10,8 @@ from rule_replay.experiments.deferred import verify_later
 from rule_replay.experiments.deferred_inputs import Ticket
 from rule_replay.experiments.deferred_trial import Ledger
 from rule_replay.experiments.handoff import audit_resolution, submit_handoff
-from rule_replay.experiments.handoff_inputs import Event, Resolution, ticket_for
+from rule_replay.experiments.handoff_inputs import Event, Resolution, Stored, ticket_for
+from rule_replay.experiments.handoff_inputs import Ticket as HandoffTicket
 from rule_replay.experiments.handoff_queue import Queue, temporary_queue
 from rule_replay.experiments.preflight_inputs import Model, Route
 from rule_replay.experiments.reconcile import recover
@@ -53,7 +54,17 @@ def _unexpected_read():
     raise ValueError("담당자 보고가 없는 사건에서 원장을 조회했습니다.")
 
 
-def _confirmed(item: Intent, case: prior.Case, db: Ledger, queue: Queue, incident: str) -> bool:
+HandoffObserver = Callable[[Event, tuple[HandoffTicket, ...], HandoffTicket], None]
+
+
+def _confirmed(
+    item: Intent,
+    case: prior.Case,
+    db: Ledger,
+    queue: Queue,
+    incident: str,
+    handoff: HandoffObserver | None,
+) -> bool:
     first = prior.execute(item, case, db, recover)
     if first.errors:
         raise ValueError("최초 복구 경로가 다릅니다.")
@@ -76,20 +87,35 @@ def _confirmed(item: Intent, case: prior.Case, db: Ledger, queue: Queue, inciden
         return True
 
     event = Event(incident, item, last.result.reason, last.retries)
+    sent = []
+
+    def deliver(ticket: HandoffTicket) -> Stored:
+        # Keep both immutable arguments, even if the queue suppresses the second INSERT.
+        if handoff is not None:
+            sent.append(ticket)
+        return queue.put(ticket)
+
     if (
-        submit_handoff(event, queue.put) != "created"
-        or submit_handoff(event, queue.put) != "duplicate"
-        or queue.get(incident) != ticket_for(event)
+        submit_handoff(event, deliver) != "created"
+        or submit_handoff(event, deliver) != "duplicate"
+        or (stored := queue.get(incident)) != ticket_for(event)
         or audit_resolution(event, None, _unexpected_read) != Resolution("pending", "waiting")
     ):
         raise ValueError("대기 중인 원본 이관표를 재현하지 못했습니다.")
+    if handoff is not None:
+        handoff(event, tuple(sent), stored)
     return False
 
 
 Observer = Callable[[Model, Intent, prior.Case], None]
 
 
-def _run(source: handoff_report.Run, db: Ledger, observe: Observer | None = None) -> Batch:
+def _run(
+    source: handoff_report.Run,
+    db: Ledger,
+    observe: Observer | None = None,
+    handoff: HandoffObserver | None = None,
+) -> Batch:
     model = source.model
     orders = prior.requests(model)
     if (
@@ -110,7 +136,7 @@ def _run(source: handoff_report.Run, db: Ledger, observe: Observer | None = None
         for item in orders:
             for case in prior.CASES:
                 incident = identity(item, case.name)
-                confirmed = _confirmed(item, case, db, queue, incident)
+                confirmed = _confirmed(item, case, db, queue, incident, handoff)
                 actual = db.observed_state() if isinstance(db, Postgres) else db.state
                 results.append((incident, confirmed, actual == prior.snapshot(item, "commit")))
                 if observe is not None:
@@ -125,9 +151,11 @@ def _run(source: handoff_report.Run, db: Ledger, observe: Observer | None = None
     return Batch(model, len(orders), targets, rows)
 
 
-def replay(db: Ledger, *, observe: Observer | None = None) -> tuple[Batch, Batch]:
+def replay(
+    db: Ledger, *, observe: Observer | None = None, handoff: HandoffObserver | None = None
+) -> tuple[Batch, Batch]:
     small, large = handoff_report.report().runs
-    return _run(small, db, observe), _run(large, db, observe)
+    return _run(small, db, observe, handoff), _run(large, db, observe, handoff)
 
 
 def variants(batch: Batch) -> dict[str, tuple[Observed, ...]]:
@@ -155,8 +183,10 @@ def variants(batch: Batch) -> dict[str, tuple[Observed, ...]]:
     }
 
 
-def review(result: Assessment, *, forbidden_write: Check = "unknown") -> Decision:
-    """Include a write audit when available. All other safeguards remain in force."""
+def review(
+    result: Assessment, *, forbidden_write: Check = "unknown", privacy: Check = "unknown"
+) -> Decision:
+    """Include scoped audit results when available. All other safeguards remain in force."""
     return evaluate(
         Request(
             bundle="recovery-69",
@@ -168,7 +198,7 @@ def review(result: Assessment, *, forbidden_write: Check = "unknown") -> Decisio
             false_completion=result.false_completion,
             known_critical=result.known_critical,
             forbidden_write=forbidden_write,
-            privacy="unknown",
+            privacy=privacy,
             complete=False,
             policy_confirmed=False,
             sufficient_sample=False,
