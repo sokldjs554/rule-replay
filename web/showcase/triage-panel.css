@@ -1,0 +1,42 @@
+#recovery-nav {
+  flex-wrap: wrap;
+}
+@media (max-width: 500px) {
+  #recovery-nav {
+    padding: 6px;
+    justify-content: space-around;
+    gap: 0;
+  }
+  #recovery-nav a {
+    padding: 8px 4px;
+    font-size: 13px;
+  }
+}
+.tg-panel .tg-filter {
+  margin-top: 20px;
+}
+.tg-panel .tg-group {
+  margin: 10px 0 0;
+}
+.tg-panel .ho-metrics {
+  margin-top: 12px;
+}
+.tg-summary {
+  display: flex;
+  gap: 8px 18px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+@container (max-width: 510px) {
+  .tg-panel .rc-actual {
+    display: flex;
+    align-items: start;
+  }
+  .tg-panel .ho-tile {
+    padding: 11px;
+  }
+  .tg-panel .ho-tabs button {
+    padding-inline: 9px;
+  }
+}

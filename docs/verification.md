@@ -1983,12 +1983,25 @@ uv run --frozen python -m rule_replay.experiments.deferred_report
 
 [실습 환경](../labs/67_triage/)은 실습 65의 호출 기록과 실습 66의 기본 재확인 판정을 다시 실행해 남은 검토만 선택한다. 다른 요청 접수와 버전 변경이 각 22건, 잠금·재시도 소진·주문 누락·승인 미확인이 각 11건이었다. 이전 대조 사례와 확정 건은 제외했다.
 
-환경 검사에서 기본 88건에 조건부 접수 11회와 조회 11회를 실행했다. 잠금 사례마다 별도로 만든 12가지 대조 조건에서는 접수 132회와 조회 121회를 실행했다. 이 값은 미리 지정한 호출 수다. 제출 함수의 복구 건수는 아직 측정하지 않았다.
+[제출한 두 함수](../src/rule_replay/experiments/triage.py)를 오프라인과 PostgreSQL 17.12에서 실행했다. 각 사례의 이전 사유, 재시도 횟수, 호출 순서, 응답, 변경 건수, 저장 여부와 판정이 두 환경에서 모두 일치했다. 이전 검토 88건 중 승인 근거와 재시도 한도가 남은 11건에만 조건부 접수를 시도했다. 나머지 77건은 접수나 조회 없이 기존 이관 사유를 보존했다.
+
+| 고정 입력 | 기본 사례 | 기존 확정 | 추가 확정 | 최종 확정 | 담당자 이관 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0.5B | 14 | 6 | 1 | 7 | 7 |
+| 1.5B | 140 | 60 | 10 | 70 | 70 |
+| 합계 | 154 | 66 | 11 | 77 | 77 |
+
+잠금이 풀린 11건은 실제로 한 행씩 변경했고 기준 원장의 주문과 키, 버전을 확인했다. 합성 기본 사례의 확정 비율은 42.86%에서 50.00%로 증가했다. 나머지 77건의 이관 사유는 다른 요청 선접수 22건, 버전 변경 22건, 재시도 소진·주문 누락·승인 미확인 각각 11건이다.
+
+별도 대조 132건에서는 접수 시도 132회, 조회 121회, 변경 55건을 관측했다. 같은 키로 이미 저장된 11건과 응답 유실 후 커밋이 확인된 11건을 확정하고 110건을 이관했다. 오확정은 0건이었다. 이관 중 44건은 실제로 저장됐지만 조회 시간 초과, 조회 잠금, 복제본 응답, 다른 주문 응답으로 각각 11건씩 근거가 부족했다. 별도 관측자의 사후 확인은 에이전트의 확정 근거로 사용하지 않았다.
+
+[공개 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#triage)과 `GET /v1/experiments/return-triage`는 같은 합성 입력을 오프라인으로 재생한다. 모든 주문의 경로가 일치할 때만 식별자를 제외한 대표 경로를 표시한다. 고정 결과와 다르면 API는 503으로 응답한다. 실제 주문 처리, 담당자 통지, 외부 모델 호출은 없으며 운영 배포 판단에서 제외했다.
 
 PostgreSQL 17에서는 같은 트랜잭션에서 행 잠금과 조건부 변경을 수행한다. 잠금 지속, 커밋과 롤백을 실제로 재현하고 접수 응답 유실과 잘못된 조회 응답은 주입한다. 조회는 읽기 전용이며 별도 연결에서 최종 원장 상태를 검사한다. 최초 오프라인 재생에서는 이전 잠금을 계속 적용한 오류가 있어 현재 조건의 잠금 상태를 사용하도록 수정했다. 잠금 해제와 지속을 나란히 검사하는 회귀 테스트를 추가했다.
 
 ```bash
-uv run --frozen pytest -q labs/67_triage/test_triage_setup.py
-uv run --frozen python labs/67_triage/triage_demo.py --replay
-uv run --frozen python labs/67_triage/triage_demo.py --postgres --replay
+uv run --frozen pytest -q labs/67_triage tests/test_triage_report.py
+uv run --frozen python labs/67_triage/triage_demo.py --replay --check
+uv run --frozen python labs/67_triage/triage_demo.py --postgres --replay --check
+uv run --frozen python -m rule_replay.experiments.triage_report
 ```

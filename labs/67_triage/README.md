@@ -25,7 +25,7 @@ uv run --frozen python labs/67_triage/triage_demo.py --replay
 
 환경 검사 39개가 통과한다. `--check`가 없으면 실행기가 미리 정한 순서로 접수와 조회를 재현한다. 환경 검사 수치는 제출 함수의 성과가 아니다.
 
-수정할 파일은 [triage.py](triage.py)와 [test_triage_custom.py](test_triage_custom.py) 두 개다. 필요한 import는 직접 추가한다. [입력과 반환형](../../src/rule_replay/experiments/triage_inputs.py)에 불변 객체와 유효성 검사 함수가 있다. 실행기 내부의 시나리오 이름, 정답표, 관측 연결은 채점 전용이다.
+아래는 최초 과제의 요구사항이다. [제출한 함수](../../src/rule_replay/experiments/triage.py)를 패키지로 옮겨 [triage.py](triage.py)에서 불러온다. [직접 작성한 회귀 테스트](test_triage_custom.py)까지 모두 기본 CI에서 검사한다. [입력과 반환형](../../src/rule_replay/experiments/triage_inputs.py) · [검증 결과](../../docs/verification.md#실습-67-남은-검토의-자동-복구와-담당자-이관)
 
 ## 1. 자동 복구 대상 분류
 
@@ -107,7 +107,7 @@ uv run --frozen ruff check labs/67_triage
 uv run --frozen ruff format --check labs/67_triage
 ```
 
-전체 기준은 환경 39개, 제공한 계약 104개, 직접 작성하는 테스트 2개를 합한 **145개 통과**와 재생 불일치 0건이다. 구현 전에는 전체 검사와 `--check`에서 `NotImplementedError`가 발생한다.
+환경 39개, 제공한 계약 104개, 직접 작성한 테스트 2개를 합한 **145개**가 통과했다. 아래 기대값과 두 환경의 실제 판정이 일치했다.
 
 | 고정 입력 출처 | 기본 기대값 | 별도 대조 기대값 |
 | --- | --- | --- |

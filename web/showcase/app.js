@@ -137,6 +137,12 @@ async function start() {
   mountReconcile(reconcile, data.return_reconcile);
   const deferred = byId("deferred-panel");
   mountDeferred(deferred, data.return_deferred);
+  const triage = byId("triage-panel");
+  mountTriage(triage, data.return_triage);
+  const totalConfirmed = data.return_triage.runs.reduce(
+    (n, r) => n + r.confirmed,
+    0,
+  );
   const followupNav = byId("recovery-nav");
   const confirmed = data.return_deferred.runs.reduce(
     (total, r) => total + r.confirmed,
@@ -147,6 +153,13 @@ async function start() {
     0,
   );
   const views = new Map([
+    [
+      "#triage",
+      [
+        triage,
+        `두 모델 합계 · 기존 검토 중 ${totalConfirmed - confirmed}건을 추가 확정했습니다. 대조 사례는 합계에서 제외했습니다.`,
+      ],
+    ],
     [
       "#deferred",
       [
@@ -280,7 +293,9 @@ async function start() {
     const reserving = current === "#reservation";
     const recovering = current === "#reconcile";
     const following = current === "#deferred";
-    followupNav.hidden = !(following || recovering);
+    const triaging = current === "#triage";
+    const recoveryView = following || recovering || triaging;
+    followupNav.hidden = !recoveryView;
     for (const link of followupNav.children)
       link.setAttribute(
         "aria-current",
@@ -288,7 +303,7 @@ async function start() {
       );
     period.setAttribute(
       "aria-label",
-      reserving || recovering || following
+      reserving || recoveryView
         ? "두 모델의 전체 실험 규모"
         : checking
           ? "기한 내 거절 처리 방식"
@@ -298,43 +313,51 @@ async function start() {
               ? "신선식품 품질 문제의 기준 판정"
               : "정책 변경",
     );
-    const labels = following
+    const labels = triaging
       ? [
-          "시간 초과 뒤, 접수를 확인할 수 있을까?",
+          "잠금이 풀리면 접수해도 될까?",
           "기존 확정",
-          before + "건",
-          "재확인 후",
           confirmed + "건",
+          "복구 후",
+          totalConfirmed + "건",
         ]
-      : recovering
-        ? ["응답이 없어도 접수됐을까?", "재시도", "66회", "저장", "33건"]
-        : reserving
-          ? [
-              "다시 보내도 한 번만 접수될까?",
-              "시나리오",
-              "165개",
-              "시도",
-              "209회",
-            ]
-          : checking
+      : following
+        ? [
+            "시간 초과 뒤, 접수를 확인할 수 있을까?",
+            "기존 확정",
+            before + "건",
+            "재확인 후",
+            confirmed + "건",
+          ]
+        : recovering
+          ? ["응답이 없어도 접수됐을까?", "재시도", "66회", "저장", "33건"]
+          : reserving
             ? [
-                "다시 묻기 전에 원장을 확인하면?",
-                "기존",
-                "재질의",
-                "후보",
-                "조회",
+                "다시 보내도 한 번만 접수될까?",
+                "시나리오",
+                "165개",
+                "시도",
+                "209회",
               ]
-            : comparing
+            : checking
               ? [
-                  "모델을 바꾸면 정답이 늘어날까?",
-                  "기준",
-                  "0.5B",
+                  "다시 묻기 전에 원장을 확인하면?",
+                  "기존",
+                  "재질의",
                   "후보",
-                  "1.5B",
+                  "조회",
                 ]
-              : deadline
-                ? boundaryLabels
-                : defaults;
+              : comparing
+                ? [
+                    "모델을 바꾸면 정답이 늘어날까?",
+                    "기준",
+                    "0.5B",
+                    "후보",
+                    "1.5B",
+                  ]
+                : deadline
+                  ? boundaryLabels
+                  : defaults;
     periodLabels.forEach((el, i) => {
       el.textContent = labels[i];
     });
@@ -347,7 +370,7 @@ async function start() {
         "aria-current",
         link.hash === current
           ? "page"
-          : following && link.hash === "#reconcile"
+          : recoveryView && link.hash === "#reconcile"
             ? "location"
             : "false",
       );

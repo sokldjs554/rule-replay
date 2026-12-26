@@ -86,7 +86,11 @@ def example() -> Review:
 
 def requests(model: Model) -> tuple[Intent, ...]:
     source = next(r for r in deferred_report.report().runs if r.model == model)
-    items = prior.requests(model)
+    return source_requests(source)
+
+
+def source_requests(source: deferred_report.Run) -> tuple[Intent, ...]:
+    items = prior.requests(source.model)
     if len(items) != source.orders or len(items) * len(BASE) != source.review:
         raise ValueError("실습 66의 잔여 검토 수가 다릅니다.")
     return items

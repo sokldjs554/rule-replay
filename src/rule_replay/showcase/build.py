@@ -27,6 +27,7 @@ from rule_replay.experiments import (
     return_report,
     safeguard_report,
     switch_report,
+    triage_report,
 )
 from rule_replay.models import Contract, Outcome
 from rule_replay.release import service
@@ -145,6 +146,7 @@ def evidence(commit: str) -> bytes:
         samples=rows,
         policy_pairs=policy_report.report().model_dump(mode="json"),
         policy_repairs=repair_report.report().model_dump(mode="json"),
+        return_triage=triage_report.report().model_dump(mode="json"),
         return_deferred=deferred_report.report().model_dump(mode="json"),
         return_reconcile=reconcile_report.report().model_dump(mode="json"),
         return_reservation=reservation_report.report().model_dump(mode="json"),
@@ -178,6 +180,8 @@ def _render() -> tuple[Manifest, dict[str, bytes]]:
     for name, source in (
         ("app.js", "policy-panel.js"),
         ("demo.css", "policy-panel.css"),
+        ("app.js", "triage-panel.js"),
+        ("demo.css", "triage-panel.css"),
         ("app.js", "deferred-panel.js"),
         ("demo.css", "deferred-panel.css"),
         ("app.js", "reconcile-panel.js"),
