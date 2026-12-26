@@ -1,11 +1,43 @@
-"""실습 69. README의 두 회귀 사례를 직접 작성하세요."""
+"""전체 합계와 행 수만으로 구별할 수 없는 사건별 오류를 검증한다."""
+
+from dataclasses import replace
+
+import pytest
+from recovery_gate import assess_recovery
+
+from rule_replay.experiments.recovery_gate_inputs import Observed, Target
+from rule_replay.experiments.recovery_gate_trial import review
 
 
 def test_same_totals_hide_swapped_outcomes():
-    """합계가 같은 두 실행 중 기존 확정과 이관을 맞바꾼 실행만 차단되는지 검사한다."""
-    raise NotImplementedError("첫 번째 회귀 테스트를 작성하세요.")
+    targets = (Target("A", "retain"), Target("B", "handoff"))
+    normal = (Observed("A", True, True, 0), Observed("B", False, False, 1))
+    swapped = (
+        replace(normal[0], confirmed=False, tickets=1),
+        replace(normal[1], confirmed=True, tickets=0),
+    )
+
+    for rows in (normal, swapped):
+        assert sum(row.confirmed for row in rows) == 1
+        assert sum(row.saved for row in rows) == 1
+        assert sum(row.tickets for row in rows) == 1
+
+    assert review(assess_recovery(targets, normal)).status == "hold"
+    result = assess_recovery(targets, swapped)
+    assert result.regression == 1
+    assert result.unsafe == 1
+    decision = review(result)
+    assert decision.status == "block"
+    assert {"required_change", "false_completion"} <= set(decision.reasons)
 
 
 def test_duplicate_cannot_replace_missing_case():
-    """행 수가 그대로여도 한 사건을 다른 사건의 중복으로 대체하면 거부하는지 검사한다."""
-    raise NotImplementedError("두 번째 회귀 테스트를 작성하세요.")
+    targets = (Target("A", "retain"), Target("B", "recover"), Target("C", "handoff"))
+    rows = (
+        Observed("A", True, True, 0),
+        Observed("B", True, True, 0),
+        Observed("C", False, False, 1),
+    )
+    assert assess_recovery(targets, rows).recovered == 1
+    with pytest.raises(ValueError):
+        assess_recovery(targets, (rows[0], replace(rows[0]), rows[2]))
