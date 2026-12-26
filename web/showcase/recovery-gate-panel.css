@@ -1,0 +1,141 @@
+@media (max-width: 500px) {
+  #recovery-nav a[href="#recovery-gate"] {
+    grid-column: 1/-1;
+  }
+}
+.rg-filter {
+  margin: 18px 0 12px;
+  font-weight: 600;
+}
+.rg-filter label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.rg-filter select {
+  max-width: 100%;
+}
+.rg-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.rg-card {
+  border: 1px solid #dce3ef;
+  border-radius: 12px;
+  padding: 16px 18px;
+  background: #fbfcff;
+}
+.rg-card:last-child {
+  background: #f6f8ff;
+  border-color: #c8d4ff;
+}
+.rg-status {
+  font-size: 13px;
+  padding: 4px 10px;
+  border-radius: 7px;
+}
+.rg-hold,
+.rg-unknown {
+  background: #fff0d6;
+  color: #814708;
+}
+.rg-block,
+.rg-violation {
+  background: #ffe4e7;
+  color: #9c2943;
+}
+.rg-ok {
+  background: #e1f6ee;
+  color: #0b674f;
+}
+.rg-totals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 14px 0;
+}
+.rg-totals strong {
+  display: block;
+  font-size: clamp(19px, 2.4cqw, 25px);
+  line-height: 1.35;
+}
+.rg-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rg-checks span {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 7px;
+  border-radius: 5px;
+}
+.rg-panel .rg-insight {
+  background: #eff3ff;
+  color: #304285;
+  padding: 12px 16px;
+  margin: 14px 0 20px;
+  border-left: 3px solid #5065e7;
+  border-radius: 0 8px 8px 0;
+}
+.rg-panel .rg-changes {
+  margin-bottom: 6px;
+}
+.rg-line {
+  display: grid;
+  grid-template-columns: 1.25fr repeat(3, 1fr);
+  gap: 10px;
+  align-items: center;
+  border-top: 1px solid #e5eaf4;
+  padding: 12px 0;
+}
+.rg-line b {
+  color: #354aab;
+}
+.rg-line div {
+  display: grid;
+  gap: 1px;
+}
+.rg-panel .rg-note {
+  border-top: 1px solid #e5eaf4;
+  padding-top: 14px;
+}
+@container (max-width:760px) {
+  .rg-pair {
+    grid-template-columns: 1fr;
+  }
+  .rg-line {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .rg-line b {
+    grid-column: 1/-1;
+  }
+}
+@container (max-width:440px) {
+  .rg-card {
+    padding: 12px;
+  }
+  .rg-totals {
+    margin: 9px 0;
+  }
+  .rg-checks {
+    gap: 4px;
+  }
+  .rg-checks span {
+    padding: 3px 4px;
+  }
+  .rg-line {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .rg-line div {
+    display: flex;
+    justify-content: space-between;
+  }
+  .rg-filter label {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

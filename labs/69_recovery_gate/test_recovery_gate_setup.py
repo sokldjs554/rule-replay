@@ -1,4 +1,4 @@
-"""Run in default CI before submission. No dependency on either learner file."""
+"""Check the fixtures and replay the published assessment on the CI database."""
 
 import os
 import re
@@ -6,9 +6,9 @@ from collections import Counter
 from dataclasses import fields, replace
 
 import pytest
-from recovery_gate_demo import check, expectations
+from recovery_gate_demo import check
 
-from rule_replay.experiments import handoff_report, reconcile_pg
+from rule_replay.experiments import handoff_report, reconcile_pg, recovery_gate_report
 from rule_replay.experiments import recovery_gate_trial as trial
 from rule_replay.experiments.reconcile_trial import Script
 from rule_replay.experiments.recovery_gate_inputs import (
@@ -17,6 +17,7 @@ from rule_replay.experiments.recovery_gate_inputs import (
     validate_observed,
     validate_target,
 )
+from rule_replay.experiments.recovery_gate_trial import expectations
 
 
 @pytest.fixture(scope="module")
@@ -33,7 +34,9 @@ def test_replay_and_ci_parity(replay):
         assert match, "Only the dedicated loopback CI service is allowed"
         with reconcile_pg.sandbox(int(match[1])) as pg:
             assert pg.actor.info.server_version // 10000 == 17
-            assert trial.replay(pg) == replay
+            actual = trial.replay(pg)
+            assert actual == replay
+            assert recovery_gate_report.project(actual) == recovery_gate_report.project(replay)
 
 
 def test_stale_source(monkeypatch):

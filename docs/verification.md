@@ -2037,10 +2037,22 @@ uv run --frozen python -m rule_replay.experiments.handoff_report
 
 오프라인 원장과 SQLite 대기열의 결과를 일회용 PostgreSQL 17.12에서 재현했다. 두 환경의 154건 모두 사건 번호, 최종 확정, 주문 원장 일치 여부, 이관표 수가 같았다. 0.5B 입력에서 14건 중 7건 확정, 7건 이관이었고 1.5B 입력에서 140건 중 70건 확정, 70건 이관이었다. 합성 시나리오를 반복한 결과로 실제 고객의 처리율을 추정할 수 없다.
 
-배포 심사에는 고정 정답표로 검증한 별도 시험 입력을 사용했다. 기본과 미회복은 보류, 판정 맞바꿈·원장 근거 상실·이관표 누락·중복은 차단이었다. 이는 기존 심사 함수와 실습 환경의 점검 결과다. 학습자가 구현할 판정 함수의 성능은 제출 후 측정한다. 독립 승인과 배포 표본을 제공하지 않으며 실제 배포를 실행하지 않는다.
+제출 함수로 기본 154건을 집계했다. 기존 확정 44건을 유지하고 33건을 추가 확정했다. 나머지 77건은 이관 대기다. 두 환경에서 사건별 관측, 심사 항목과 차단 사유가 일치했다. 기본 사건과 아래 장애 주입은 합산하지 않는다. 각 장애는 모델별 첫 주문에 독립적으로 주입했다.
+
+| 조건 | 0.5B 확정 / 원장 일치 / 이관표 | 1.5B 확정 / 원장 일치 / 이관표 | 심사 결과 |
+| --- | --- | --- | --- |
+| 기본 | 7 / 7 / 7 | 70 / 70 / 70 | 보류 · 독립 승인과 배포 표본 부족 |
+| 확정과 이관 맞바꿈 | 7 / 7 / 7 | 70 / 70 / 70 | 차단 · 각 묶음에 회귀 1건과 허위 완료 1건 |
+| 회복 누락 | 6 / 7 / 8 | 69 / 70 / 71 | 보류 · 필수 변경 미확인 |
+| 원장 근거 상실 | 7 / 6 / 7 | 70 / 69 / 70 | 차단 · 허위 완료 |
+| 이관표 누락 | 7 / 7 / 6 | 70 / 70 / 69 | 차단 · 이관 오류 |
+| 이관표 중복 | 7 / 7 / 8 | 70 / 70 / 71 | 차단 · 이관 오류 |
+
+대조 자료 혼입과 사건 번호 중복은 심사 전 입력 단계에서 거부했다. `GET /v1/experiments/return-recovery-gate`와 [공개 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#recovery-gate)은 집계와 판정이 바뀐 사건의 전후 근거를 제공한다. 사건 번호와 접수 키는 제외한다. 기존 배포 심사 함수를 사용하며 실제 승인을 생성하거나 운영 환경에 배포하지 않는다.
 
 ```bash
-uv run --frozen pytest -q labs/69_recovery_gate/test_recovery_gate_setup.py
-uv run --frozen python labs/69_recovery_gate/recovery_gate_demo.py
-uv run --frozen python labs/69_recovery_gate/recovery_gate_demo.py --postgres
+uv run --frozen pytest -q labs/69_recovery_gate tests/test_recovery_gate_report.py
+uv run --frozen python labs/69_recovery_gate/recovery_gate_demo.py --check
+uv run --frozen python labs/69_recovery_gate/recovery_gate_demo.py --postgres --check
+uv run --frozen python -m rule_replay.experiments.recovery_gate_report
 ```

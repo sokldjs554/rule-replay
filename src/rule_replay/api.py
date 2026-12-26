@@ -39,6 +39,7 @@ from rule_replay.experiments import (
     recheck_results,
     reconcile_report,
     recovery,
+    recovery_gate_report,
     repair_report,
     repeats,
     reservation_report,
@@ -318,6 +319,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return safeguard_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "정책 대조 기록을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/return-recovery-gate")
+    def recovery_gate_summary() -> recovery_gate_report.Report:
+        """Replay a synthetic release review without creating an approval or deployment."""
+        try:
+            return recovery_gate_report.report()
+        except (ValueError, OSError) as error:
+            raise HTTPException(503, "복구 심사 기록을 검증할 수 없습니다.") from error
 
     @api.get("/v1/experiments/return-handoff")
     def handoff_summary() -> handoff_report.Report:

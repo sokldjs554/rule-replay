@@ -19,6 +19,7 @@ from rule_replay.experiments import (
     preflight_report,
     probe_report,
     reconcile_report,
+    recovery_gate_report,
     reservation_report,
     residual_report,
     retest_report,
@@ -90,6 +91,7 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
         "return_corroboration",
         "return_triage",
         "return_handoff",
+        "return_recovery_gate",
         "return_deferred",
         "return_reconcile",
         "return_reservation",
@@ -130,6 +132,15 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
         assert run["model"] == source["model"]
         assert run["tickets"] == run["base"]["cases"] == source["base"]["handoffs"]
         assert run["puts"] == run["created"] + run["duplicates"] + run["conflicts"]
+    gate = data["return_recovery_gate"]
+    assert gate == recovery_gate_report.report().model_dump(mode="json")
+    assert gate["release_evidence"] is False
+    for run, previous, tickets in zip(gate["runs"], triage["runs"], handoff["runs"], strict=True):
+        assert run["model"] == previous["model"] == tickets["model"]
+        assert run["cases"] == previous["attempts"]
+        assert run["base"]["confirmed"] == previous["confirmed"]
+        assert run["base"]["tickets"] == tickets["tickets"]
+        assert run["base"]["decision"]["status"] == "hold"
     recovery = data["return_reconcile"]
     for run, source in zip(followup["runs"], recovery["runs"], strict=True):
         assert run["model"] == source["model"]

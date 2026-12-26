@@ -12,10 +12,7 @@ uv run --frozen pytest -q labs/69_recovery_gate/test_recovery_gate_setup.py
 uv run --frozen python labs/69_recovery_gate/recovery_gate_demo.py
 ```
 
-환경 검사 21개와 기본 재생은 구현 전에도 실행된다. 아래 두 파일의 `NotImplementedError` 네 곳을 교체한다. 필요한 import는 직접 추가한다.
-
-- [recovery_gate.py](recovery_gate.py)에서 `classify_case`, `assess_recovery`를 구현한다.
-- [test_recovery_gate_custom.py](test_recovery_gate_custom.py)에서 회귀 테스트 두 개를 작성한다.
+[제출 함수 두 개](../../src/rule_replay/experiments/recovery_gate.py)를 패키지에 통합했다. [실습 모듈](recovery_gate.py)과 API가 같은 구현을 사용한다. [직접 작성한 회귀 테스트](test_recovery_gate_custom.py)도 기본 CI에 포함했다. [복구 심사 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#recovery-gate)에서 판정이 바뀐 사건의 전후 기록을 확인할 수 있다.
 
 [입력 자료형](../../src/rule_replay/experiments/recovery_gate_inputs.py)과 [제공 테스트](test_recovery_gate_contract.py)를 참고한다. 채점용 정답표, 시나리오 이름, 배열 위치, 모델 이름이나 고정 건수에 의존하지 않는다.
 
@@ -78,14 +75,14 @@ Assessment(1, 0, 1, 0, 1, 0, 0, "unknown", "ok", "ok")
 
 `rule_replay.experiments.recovery_gate_trial.review(result)`는 완성된 집계를 기존 배포 심사 함수에 전달한다. 위반은 `block`이 된다. 합성 재생에는 독립 승인과 배포 표본이 없어 세 항목이 모두 정상이어도 `hold`다. 실제 배포 상태를 변경하지 않는다.
 
-## 3. 직접 작성할 회귀 테스트
+## 3. 직접 작성한 회귀 테스트
 
 - `test_same_totals_hide_swapped_outcomes`에서 기존 확정 유지 대상과 이관 유지 대상을 하나씩 만든다. 두 실행의 원장 관측은 고정하고 확정과 이관표만 서로 바꾼다. 확정·저장·이관표 합계는 각각 같아야 한다. 정상 실행에서 `hold`, 바꾼 실행에서 회귀 1건과 위험 확정 1건, `block`과 해당 차단 사유 두 개를 확인한다. 사유에는 다른 보류 항목도 포함될 수 있다.
 - `test_duplicate_cannot_replace_missing_case`에서 서로 다른 세 사건의 정상 목표를 만들고 관측 세 행 중 하나를 다른 행의 복제본으로 바꾼다. 행 수가 같아도 집계 함수가 `ValueError`를 발생시키는지 확인한다.
 
 두 테스트는 직접 만든 작은 입력을 사용한다. `from recovery_gate import assess_recovery`로 실습 함수를 불러온다.
 
-## 4. 제출 전 확인
+## 4. 통합 결과 재현
 
 ```bash
 uv run --frozen pytest -q labs/69_recovery_gate
@@ -94,7 +91,7 @@ uv run --frozen ruff check labs/69_recovery_gate
 uv run --frozen ruff format --check labs/69_recovery_gate
 ```
 
-목표는 **96개 통과**다. 환경 21개, 계약 73개, 직접 작성할 테스트 2개로 구성한다. 구현 전 전체 테스트와 `--check`는 실패한다. 저장소의 기본 CI에는 이 단계에서 환경 검사만 추가했다. Docker가 있으면 재생 명령에 `--postgres`를 추가해 일회용 PostgreSQL 17에서도 확인할 수 있다.
+환경 검사 21개, 계약 테스트 73개, 직접 작성한 테스트 2개가 **모두 통과**했다. Docker가 있으면 재생 명령에 `--postgres`를 추가해 일회용 PostgreSQL 17에서도 확인할 수 있다.
 
 | 고정 입력 출처 | 기본 사건 | 유지 목표 | 회복 목표 | 이관 유지 목표 |
 | --- | ---: | ---: | ---: | ---: |

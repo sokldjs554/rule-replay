@@ -301,7 +301,7 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 [실습 68](labs/68_handoff/)에서 전달 231회 후 원본 이관표 77건을 보존했다. [이관 검증 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff)에서 응답이 없는 기본 77건과 모의 보고 187건을 분리해 확인할 수 있다.
 
-[실습 69](labs/69_recovery_gate/)에서는 확정 건수가 같아도 기존 성공이 사라지거나 허위 완료가 발생한 경우를 사건별로 찾아 배포 심사에 연결한다. 기본 154건과 장애 주입을 분리해 재생할 수 있다.
+[실습 69](labs/69_recovery_gate/)에서 기본 154건 중 44건은 기존 확정을 유지했고 33건을 추가 확정했다. 나머지 77건은 이관을 유지했다. [복구 심사 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#recovery-gate)에서 확정·저장·이관표 합계가 모두 같아도 두 사건의 판정이 뒤바뀌면 배포가 차단되는 이유를 확인할 수 있다.
 
 ### 실험 비용 미리 계산
 

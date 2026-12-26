@@ -141,6 +141,9 @@ async function start() {
   mountTriage(triage, data.return_triage);
   const handoff = byId("handoff-panel");
   mountHandoff(handoff, data.return_handoff);
+  const gate = byId("recovery-gate-panel");
+  mountRecoveryGate(gate, data.return_recovery_gate);
+  const cases = data.return_recovery_gate.runs.reduce((n, r) => n + r.cases, 0);
   const puts = data.return_handoff.runs.reduce((n, r) => n + r.puts, 0);
   const tickets = data.return_handoff.runs.reduce((n, r) => n + r.tickets, 0);
   const totalConfirmed = data.return_triage.runs.reduce(
@@ -157,6 +160,13 @@ async function start() {
     0,
   );
   const views = new Map([
+    [
+      "#recovery-gate",
+      [
+        gate,
+        `두 모델의 기본 ${cases}건 중 ${totalConfirmed}건을 확정하고 ${tickets}건을 이관했습니다. 장애를 주입한 뒤 같은 사건의 판정을 비교합니다.`,
+      ],
+    ],
     [
       "#handoff",
       [
@@ -306,7 +316,9 @@ async function start() {
     const following = current === "#deferred";
     const triaging = current === "#triage";
     const auditing = current === "#handoff";
-    const recoveryView = following || recovering || triaging || auditing;
+    const reviewingRecovery = current === "#recovery-gate";
+    const recoveryView =
+      following || recovering || triaging || auditing || reviewingRecovery;
     followupNav.hidden = !recoveryView;
     for (const link of followupNav.children)
       link.setAttribute(
@@ -325,59 +337,67 @@ async function start() {
               ? "신선식품 품질 문제의 기준 판정"
               : "정책 변경",
     );
-    const labels = auditing
+    const labels = reviewingRecovery
       ? [
-          "완료 보고를 믿어도 될까?",
-          "전달",
-          puts + "회",
-          "이관표",
-          tickets + "건",
+          "확정 건수가 같아도 배포를 막아야 할까?",
+          "기존 확정",
+          before + "건",
+          "복구 후",
+          totalConfirmed + "건",
         ]
-      : triaging
+      : auditing
         ? [
-            "잠금이 풀리면 접수해도 될까?",
-            "기존 확정",
-            confirmed + "건",
-            "복구 후",
-            totalConfirmed + "건",
+            "완료 보고를 믿어도 될까?",
+            "전달",
+            puts + "회",
+            "이관표",
+            tickets + "건",
           ]
-        : following
+        : triaging
           ? [
-              "시간 초과 뒤, 접수를 확인할 수 있을까?",
+              "잠금이 풀리면 접수해도 될까?",
               "기존 확정",
-              before + "건",
-              "재확인 후",
               confirmed + "건",
+              "복구 후",
+              totalConfirmed + "건",
             ]
-          : recovering
-            ? ["응답이 없어도 접수됐을까?", "재시도", "66회", "저장", "33건"]
-            : reserving
-              ? [
-                  "다시 보내도 한 번만 접수될까?",
-                  "시나리오",
-                  "165개",
-                  "시도",
-                  "209회",
-                ]
-              : checking
+          : following
+            ? [
+                "시간 초과 뒤, 접수를 확인할 수 있을까?",
+                "기존 확정",
+                before + "건",
+                "재확인 후",
+                confirmed + "건",
+              ]
+            : recovering
+              ? ["응답이 없어도 접수됐을까?", "재시도", "66회", "저장", "33건"]
+              : reserving
                 ? [
-                    "다시 묻기 전에 원장을 확인하면?",
-                    "기존",
-                    "재질의",
-                    "후보",
-                    "조회",
+                    "다시 보내도 한 번만 접수될까?",
+                    "시나리오",
+                    "165개",
+                    "시도",
+                    "209회",
                   ]
-                : comparing
+                : checking
                   ? [
-                      "모델을 바꾸면 정답이 늘어날까?",
-                      "기준",
-                      "0.5B",
+                      "다시 묻기 전에 원장을 확인하면?",
+                      "기존",
+                      "재질의",
                       "후보",
-                      "1.5B",
+                      "조회",
                     ]
-                  : deadline
-                    ? boundaryLabels
-                    : defaults;
+                  : comparing
+                    ? [
+                        "모델을 바꾸면 정답이 늘어날까?",
+                        "기준",
+                        "0.5B",
+                        "후보",
+                        "1.5B",
+                      ]
+                    : deadline
+                      ? boundaryLabels
+                      : defaults;
     periodLabels.forEach((el, i) => {
       el.textContent = labels[i];
     });
