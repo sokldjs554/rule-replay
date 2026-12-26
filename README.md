@@ -297,7 +297,7 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 [실습 66](labs/66_deferred/)에서 접수를 다시 보내지 않고 조회 시간 초과 22건을 각각 한 번 더 읽었다. 합성 사례 154건 중 확정은 44건에서 66건으로 늘고 검토는 110건에서 88건으로 줄었다. 별도 대조 사례 264건에서 오확정은 없었다. [재확인 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#deferred) · [검증 결과](docs/verification.md#실습-66-시간-초과-접수의-읽기-전용-재확인)
 
-[실습 67](labs/67_triage/)에서는 남은 검토 88건을 여섯 가지 사유로 나눈다. 잠금 11건의 조건부 접수와 담당자 이관을 구분하는 실습 환경을 준비했다.
+[실습 67](labs/67_triage/)에서 남은 검토 88건 중 잠금이 풀린 11건을 조건부 접수로 확정하고 77건을 담당자 이관으로 분류했다. 합성 기본 사례 154건 중 누적 확정은 66건에서 77건으로 늘었다. 별도 대조 132건에서는 저장됐지만 근거가 부족한 44건을 이관했다. [복구와 이관 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#triage) · [검증 결과](docs/verification.md#실습-67-남은-검토의-자동-복구와-담당자-이관)
 
 ### 실험 비용 미리 계산
 

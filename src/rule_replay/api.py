@@ -51,6 +51,7 @@ from rule_replay.experiments import (
     switch_report,
     trace_results,
     transition,
+    triage_report,
 )
 from rule_replay.experiments.report import ComparisonRequest, Report, recorded_report
 from rule_replay.holdout import key_demo, review_demo, score_demo, traces
@@ -316,6 +317,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return safeguard_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "정책 대조 기록을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/return-triage")
+    def triage_summary() -> triage_report.Report:
+        """Replay synthetic reviews without claiming or reading real orders."""
+        try:
+            return triage_report.report()
+        except (ValueError, OSError) as error:
+            raise HTTPException(503, "접수 이관 기록을 검증할 수 없습니다.") from error
 
     @api.get("/v1/experiments/return-deferred")
     def deferred_summary() -> deferred_report.Report:

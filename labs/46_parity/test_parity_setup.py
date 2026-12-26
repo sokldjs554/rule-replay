@@ -24,6 +24,7 @@ from rule_replay.experiments import (
     retry_report,
     return_report,
     switch_report,
+    triage_report,
 )
 from rule_replay.showcase.build import build
 from rule_replay.showcase.inputs import FILES, MAX_BYTES, Asset, Manifest, observe
@@ -86,6 +87,7 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
         "return_retry",
         "return_residual",
         "return_corroboration",
+        "return_triage",
         "return_deferred",
         "return_reconcile",
         "return_reservation",
@@ -111,6 +113,14 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
     followup = data["return_deferred"]
     assert followup == deferred_report.report().model_dump(mode="json")
     assert followup["release_evidence"] is False
+    triage = data["return_triage"]
+    assert triage == triage_report.report().model_dump(mode="json")
+    assert triage["release_evidence"] is False
+    for run, source in zip(triage["runs"], followup["runs"], strict=True):
+        assert run["model"] == source["model"]
+        assert run["before"] == source["confirmed"]
+        assert run["base"]["cases"] == source["review"]
+        assert run["confirmed"] + run["base"]["handoffs"] == source["attempts"]
     recovery = data["return_reconcile"]
     for run, source in zip(followup["runs"], recovery["runs"], strict=True):
         assert run["model"] == source["model"]

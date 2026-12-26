@@ -1,4 +1,4 @@
-"""Exercise real schedules and predeclared I/O without calling the learner."""
+"""Check the fixtures and compare the submitted replay with PostgreSQL in CI."""
 
 import os
 import re
@@ -12,6 +12,7 @@ from rule_replay.experiments import triage_trial as trial
 from rule_replay.experiments.reconcile_inputs import Decision
 from rule_replay.experiments.reconcile_trial import Script
 from rule_replay.experiments.reservation_inputs import State
+from rule_replay.experiments.triage import recover_once
 from rule_replay.experiments.triage_inputs import (
     Outcome,
     Proof,
@@ -55,6 +56,9 @@ def test_only_unresolved_base_rows_and_separate_controls(model, n):
         with reconcile_pg.sandbox(int(match[1])) as pg:
             assert pg.first.info.server_version // 10000 == 17
             assert trial.run(batch, pg) == rows
+            submitted = trial.run(batch, pg, recover_once)
+            assert submitted == trial.run(batch, Script(), recover_once)
+            assert all(not row.errors for row in submitted)
 
 
 @pytest.fixture(scope="module")
