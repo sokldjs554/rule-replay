@@ -33,6 +33,7 @@ from rule_replay.experiments import (
     handoff_closure_report,
     handoff_finalize_report,
     handoff_report,
+    handoff_snapshot_report,
     load_capture,
     load_profile,
     margins,
@@ -324,6 +325,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return safeguard_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "정책 대조 기록을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/return-handoff-snapshot")
+    def handoff_snapshot_summary() -> handoff_snapshot_report.Report:
+        """Replay two isolated stores and publish verified observation windows."""
+        try:
+            return handoff_snapshot_report.report()
+        except (ValueError, OSError, sqlite3.Error) as error:
+            raise HTTPException(503, "시점 대조 기록을 검증할 수 없습니다.") from error
 
     @api.get("/v1/experiments/return-handoff-finalize")
     def handoff_finalize_summary() -> handoff_finalize_report.Report:

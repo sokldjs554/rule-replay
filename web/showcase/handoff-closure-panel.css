@@ -104,3 +104,12 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+@container (max-width: 850px) {
+  .snap-panel .hc-flow {
+    grid-auto-flow: row;
+    gap: 6px;
+  }
+  .snap-panel .hc-flow li {
+    padding: 8px 10px;
+  }
+}

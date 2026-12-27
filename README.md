@@ -313,7 +313,7 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 [실습 74](labs/74_finalize/)에서는 종결 응답이 유실된 뒤 사건마다 한 번씩 재조회했다. 커밋 대조에서는 11건이 해결됐고 롤백 대조에서는 11건 모두 대기했다. 커밋 뒤 새 보류 보고가 들어온 대조에서는 이전 종결 표시 11건의 근거가 사라져 배포를 차단했다. [조건부 종결 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff-finalize)에서 작업자별 저장 건수와 보고 순번을 대조할 수 있다.
 
-[실습 75](labs/75_snapshot/)에서는 이관표와 주문 원장을 별도 연결로 읽는다. 종결 표시가 사라진 동안에만 원장이 일치하는 상황을 포함해 일곱 대조를 준비했다. SQLite와 PostgreSQL을 조합한 네 환경에서 같은 조회 기록을 얻었다. 판정 함수와 회귀 테스트는 실습에서 작성한다.
+[실습 75](labs/75_snapshot/)에서는 이관표와 주문 원장을 별도로 읽었다. 종결 표시가 사라진 동안에만 원장이 일치하는 대조에서 11건 모두 원장 버전 변경을 확인해 합성 배포 심사를 차단했다. SQLite와 PostgreSQL을 조합한 네 환경에서 같은 결과를 얻었다. [시점 대조 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff-snapshot)에서 변경 번호와 원장 조회 순서를 볼 수 있다.
 
 ### 실험 비용 미리 계산
 

@@ -21,7 +21,7 @@ uv run --frozen pytest -q labs/75_snapshot/test_snapshot_setup.py
 uv run --frozen python labs/75_snapshot/snapshot_demo.py
 ```
 
-환경 검사 14개와 관측 기록 미리보기는 구현 전에도 실행된다. [snapshot.py](snapshot.py)의 두 함수와 [test_snapshot_custom.py](test_snapshot_custom.py)의 두 테스트만 작성한다. [계약 테스트](test_snapshot_contract.py) 71개는 제공된다. 통합 전 기본 CI는 이 실습에서 환경 검사만 실행한다.
+[제출 구현](../../src/rule_replay/experiments/handoff_snapshot.py)을 패키지로 옮겨 [snapshot.py](snapshot.py)와 API가 함께 사용한다. 기본 CI는 환경 검사 14개, [계약 테스트](test_snapshot_contract.py) 71개와 [직접 작성한 회귀 테스트](test_snapshot_custom.py) 2개를 실행한다. [공개 데모](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff-snapshot)에서 조회 순서를 확인할 수 있다.
 
 ## 2. 입력 만들기
 
@@ -104,11 +104,11 @@ uv run --frozen ruff check labs/75_snapshot
 uv run --frozen ruff format --check labs/75_snapshot
 ```
 
-목표는 87개 통과다. Docker가 있다면 `--check --layout pg-sqlite`도 실행할 수 있다. 구성은 이관표, 원장 순서이며 sqlite(기본), postgres, sqlite-pg, pg-sqlite 중 선택한다. PostgreSQL은 로컬 일회용 컨테이너를 쓴다.
+통합 시점에 87개가 통과했다. Docker가 있다면 `--check --layout pg-sqlite`도 실행할 수 있다. 구성은 이관표, 원장 순서이며 sqlite(기본), postgres, sqlite-pg, pg-sqlite 중 선택한다. PostgreSQL은 로컬 일회용 컨테이너를 쓴다.
 
 [실행기](../../src/rule_replay/experiments/handoff_snapshot_trial.py)는 두 SQL 연결에서 변경과 조회 순서를 고정해 기록한다. `--check`는 그 응답을 콜백으로 재생해 키, 순서, 횟수, 판정, 합성 배포 심사를 대조한다. 기본 명단 77건은 그대로 두고 각 대조에서 동일한 11건만 검사한다. 66건은 대기하므로 모두 해결된 대조도 배포 승인으로 이어지지 않는다.
 
-| 대조 | 대상 11건의 기대 결과 | 합성 심사 |
+| 대조 | 대상 11건의 관측 결과 | 합성 심사 |
 | --- | --- | --- |
 | stable · 종결 유지 | resolved / closed | hold |
 | open · 종결 표시 없음 | pending / open | hold |

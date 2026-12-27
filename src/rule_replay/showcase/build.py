@@ -25,6 +25,8 @@ from rule_replay.experiments import (
     handoff_finalize_report,
     handoff_finalize_trial,
     handoff_report,
+    handoff_snapshot_report,
+    handoff_snapshot_trial,
     policy_report,
     preflight_report,
     probe_report,
@@ -152,6 +154,10 @@ def evidence(commit: str) -> bytes:
     handoffs = disclosure_trial.replay()
     histories = handoff_closure_trial.from_handoffs(handoffs)
     backfill = handoff_backfill_trial.from_closures(histories)
+    finalized = handoff_finalize_trial.from_backfill(
+        backfill, None, handoff_finalize.finalize_once
+    )
+    snapshots = handoff_snapshot_trial.from_finalized(backfill, finalized)
     doc = dict(
         commit=commit,
         read_only=True,
@@ -166,8 +172,9 @@ def evidence(commit: str) -> bytes:
         return_disclosure=disclosure_report.project(handoffs).model_dump(mode="json"),
         return_handoff_closure=handoff_closure_report.project(histories).model_dump(mode="json"),
         return_handoff_backfill=handoff_backfill_report.project(backfill).model_dump(mode="json"),
-        return_handoff_finalize=handoff_finalize_report.project(
-            handoff_finalize_trial.from_backfill(backfill, None, handoff_finalize.finalize_once)
+        return_handoff_finalize=handoff_finalize_report.project(finalized).model_dump(mode="json"),
+        return_handoff_snapshot=handoff_snapshot_report.project(
+            handoff_snapshot_trial.capture(snapshots)
         ).model_dump(mode="json"),
         return_deferred=deferred_report.report().model_dump(mode="json"),
         return_reconcile=reconcile_report.report().model_dump(mode="json"),
