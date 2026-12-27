@@ -16,7 +16,7 @@ uv run --frozen python labs/73_backfill/backfill_demo.py
 
 환경 검사 24개가 통과해야 한다. 미리보기는 제출 함수 없이 입력만 보여 준다. 기본은 SQLite 메모리 DB다. Docker를 쓰는 경우 미리보기 명령 끝에 `--postgres`를 붙이면 일회용 PostgreSQL 17에서 같은 관측을 수집한다.
 
-[backfill.py](backfill.py)의 두 함수와 [test_backfill_custom.py](test_backfill_custom.py)의 두 테스트를 직접 작성한다. 기존 [자료형](../../src/rule_replay/experiments/handoff_closure_inputs.py), [검증 도구](../../src/rule_replay/experiments/handoff_backfill_inputs.py), [실습 72 판정 함수](../../src/rule_replay/experiments/handoff_closure.py)를 사용한다. 실험용 정답표, 시나리오 이름, DB에 직접 접근하지 않는다.
+[제출한 두 함수](../../src/rule_replay/experiments/handoff_backfill.py)와 [직접 작성한 테스트](test_backfill_custom.py)를 통합했다. [실습 파일](backfill.py)은 같은 함수를 다시 내보낸다. 아래는 실습 요구사항이다. 기존 [자료형](../../src/rule_replay/experiments/handoff_closure_inputs.py), [검증 도구](../../src/rule_replay/experiments/handoff_backfill_inputs.py), [실습 72 판정 함수](../../src/rule_replay/experiments/handoff_closure.py)를 사용한다. 실험용 정답표, 시나리오 이름, DB에 직접 접근하지 않는다.
 
 ## 1. 누락 순번 계산
 
@@ -93,6 +93,6 @@ uv run --frozen ruff check labs/73_backfill
 uv run --frozen ruff format --check labs/73_backfill
 ```
 
-[계약 검사](test_backfill_contract.py) 64개, 환경 검사 24개, 직접 작성한 테스트 2개로 총 90개다. 제출 전까지 기본 CI는 환경 검사만 포함한다. 전체 폴더를 명시해야 제출 코드가 검증된다.
+[계약 검사](test_backfill_contract.py) 64개, 환경 검사 24개, 직접 작성한 테스트 2개로 총 90개다. 통합 후 기본 CI에 90개 모두 포함된다.
 
 미리보기의 기본 이관 77건과 다섯 대조 조건은 같은 사건을 재사용한다. 각 대조에서 11건에만 누락을 넣었다. `stable`은 원본 유지, `moved`는 4번 보류 추가, `missing`은 보관소에도 2번 없음, `hold`는 마지막 보류 누락, `empty`는 주문 원장에 접수 없음이다. `--check`는 DB에서 미리 수집한 응답으로 호출 인자와 순서, 판정, 합성 배포 심사를 확인한다. 두 DB 간의 원자성이나 조회 후 추가 변경까지 보장하지 않는다. 실제 담당자에게 요청을 보내지 않는다.

@@ -309,7 +309,7 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 [실습 72](labs/72_closure/)에서 기본 이관 77건은 대기를 유지했다. 추가 저장을 재현한 대조에서는 11건을 해결했지만 같은 저장본에서 최신 보고가 보류인 경우 근거 없는 완료 표시 11건을 찾아 배포를 차단했다. [이관 종결 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff-closure)에서 수신 순서, 원본 순번과 원장 조회 횟수를 비교할 수 있다.
 
-[실습 73](labs/73_backfill/)에서는 누락된 보고만 한 번에 조회하고 그사이 새 보류 보고가 생겼는지 검사한다. SQLite와 PostgreSQL 17에서 같은 명단을 재생할 수 있다. 현재 실습용 입력과 검증 도구가 준비돼 있다.
+[실습 73](labs/73_backfill/)에서는 같은 2번 보고를 복원해도 원본이 3번에 머물면 11건을 원장과 대조해 해결하고, 4번으로 바뀌면 원장 조회 없이 근거 없는 완료 표시 11건을 차단했다. [누락 복원 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff-backfill)에서 두 대조를 비교할 수 있다. 기본 77건은 모두 대기 상태다.
 
 ### 실험 비용 미리 계산
 

@@ -69,6 +69,7 @@ export function Experiment<T>({
     | "return-write-audit"
     | "return-disclosure"
     | "return-handoff-closure"
+    | "return-handoff-backfill"
     | "trace-comparison"
     | "trace-prompts"
     | "trace-guard"

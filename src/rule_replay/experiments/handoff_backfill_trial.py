@@ -64,7 +64,12 @@ def _capture(db, condition, base, gap):
 
 
 def replay(pg: Postgres | None = None) -> tuple[Batch, Batch]:
-    sources = prior.replay(pg)
+    return from_closures(prior.replay(pg), pg)
+
+
+def from_closures(
+    sources: tuple[prior.Batch, prior.Batch], pg: Postgres | None = None
+) -> tuple[Batch, Batch]:
     handoff_closure_report.project(sources)
     batches = []
     for source in sources:
@@ -80,7 +85,15 @@ def replay(pg: Postgres | None = None) -> tuple[Batch, Batch]:
     return small, large
 
 
-def inspect(case: Case, condition: str, restore: Restore):
+@dataclass(frozen=True)
+class Observation:
+    outcome: Outcome
+    finding: Finding
+    requested: tuple[int, ...]
+    reads: int
+
+
+def inspect(case: Case, condition: str, restore: Restore) -> Observation:
     sample = case.sample
     history = sample.history
     incident = history.event.incident
@@ -112,19 +125,25 @@ def inspect(case: Case, condition: str, restore: Restore):
         raise ValueError(
             f"{condition} / {sample.scenario} 기대 판정 {expected}, 원본 {fetches}회, 원장 {reads}회"
         )
-    return (
+    return Observation(
         Outcome(incident, sample.claimed, finding.status),
-        sum(c[0] == "fetch" for c in calls),
+        finding,
+        next((c[2] for c in calls if c[0] == "fetch"), ()),
         calls.count(("read",)),
     )
 
 
-def check(batch: Batch, condition: str, restore: Restore):
+def measure(batch: Batch, condition: str, restore: Restore):
     checked = tuple(inspect(case, condition, restore) for case in batch.groups[condition])
-    rows = tuple(row for row, _, _ in checked)
+    rows = tuple(o.outcome for o in checked)
     result = summarize_closures(batch.source.roster, rows)
     decision = prior.review(batch.source, result)
     expected = "block" if condition in ("moved", "empty") else "hold"
     if decision.status != expected:
         raise ValueError("잘못된 완료 표시 또는 배포 보류 조건을 확인하세요.")
-    return result, decision, sum(f for _, f, _ in checked), sum(r for _, _, r in checked)
+    return result, decision, checked
+
+
+def check(batch: Batch, condition: str, restore: Restore):
+    result, decision, checked = measure(batch, condition, restore)
+    return result, decision, sum(bool(o.requested) for o in checked), sum(o.reads for o in checked)

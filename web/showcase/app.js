@@ -145,6 +145,13 @@ async function start() {
   mountRecoveryGate(gate, data.return_recovery_gate);
   const ledger = byId("write-audit-panel");
   mountWriteAudit(ledger, data.return_write_audit);
+  const backfill = byId("handoff-backfill-panel");
+  mountHandoffBackfill(backfill, data.return_handoff_backfill);
+  const restored = data.return_handoff_backfill.runs.reduce(
+    (n, r) =>
+      n + r.groups.find((g) => g.condition === "stable").summary.resolved,
+    0,
+  );
   const closure = byId("handoff-closure-panel");
   mountHandoffClosure(closure, data.return_handoff_closure);
   const lateResolved = data.return_handoff_closure.runs.reduce(
@@ -177,6 +184,13 @@ async function start() {
     0,
   );
   const views = new Map([
+    [
+      "#handoff-backfill",
+      [
+        backfill,
+        "2번 보고를 다시 받는 사이에 4번 보고가 생길 수 있습니다. 조회 전후의 마지막 순번과 실제 접수 내역을 비교합니다.",
+      ],
+    ],
     [
       "#handoff-closure",
       [
@@ -358,7 +372,9 @@ async function start() {
     const inspectingWrites = current === "#write-audit";
     const inspectingDisclosure = current === "#disclosure";
     const inspectingClosure = current === "#handoff-closure";
+    const inspectingBackfill = current === "#handoff-backfill";
     const recoveryView =
+      inspectingBackfill ||
       inspectingClosure ||
       inspectingDisclosure ||
       inspectingWrites ||
@@ -469,15 +485,23 @@ async function start() {
           observations + "개",
         ]
       : recoveryLabels;
-    const labels = inspectingClosure
+    const labels = inspectingBackfill
       ? [
-          "마지막에 도착한 보고가 최신일까?",
+          "빠진 보고를 찾으면 사건을 닫아도 될까?",
           "기본 이관",
           tickets + "건",
-          "추가 저장 대조 해결",
-          lateResolved + "건",
+          "원본 유지 시 해결",
+          restored + "건",
         ]
-      : auditLabels;
+      : inspectingClosure
+        ? [
+            "마지막에 도착한 보고가 최신일까?",
+            "기본 이관",
+            tickets + "건",
+            "추가 저장 대조 해결",
+            lateResolved + "건",
+          ]
+        : auditLabels;
     periodLabels.forEach((el, i) => {
       el.textContent = labels[i];
     });
