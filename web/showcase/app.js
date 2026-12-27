@@ -145,6 +145,14 @@ async function start() {
   mountRecoveryGate(gate, data.return_recovery_gate);
   const ledger = byId("write-audit-panel");
   mountWriteAudit(ledger, data.return_write_audit);
+  const finalize = byId("handoff-finalize-panel");
+  mountHandoffFinalize(finalize, data.return_handoff_finalize);
+  const reopenedMarks = data.return_handoff_finalize.runs.reduce(
+    (n, r) =>
+      n +
+      r.groups.find((g) => g.condition === "lost_reopen").summary.unsupported,
+    0,
+  );
   const backfill = byId("handoff-backfill-panel");
   mountHandoffBackfill(backfill, data.return_handoff_backfill);
   const restored = data.return_handoff_backfill.runs.reduce(
@@ -184,6 +192,13 @@ async function start() {
     0,
   );
   const views = new Map([
+    [
+      "#handoff-finalize",
+      [
+        finalize,
+        "종결 요청의 응답이 끊기면 다시 쓰지 않고 저장 상태를 조회합니다. 같은 종결 표시가 남아 있어도 최신 보고에 따라 판정이 달라집니다.",
+      ],
+    ],
     [
       "#handoff-backfill",
       [
@@ -373,7 +388,9 @@ async function start() {
     const inspectingDisclosure = current === "#disclosure";
     const inspectingClosure = current === "#handoff-closure";
     const inspectingBackfill = current === "#handoff-backfill";
+    const inspectingFinalize = current === "#handoff-finalize";
     const recoveryView =
+      inspectingFinalize ||
       inspectingBackfill ||
       inspectingClosure ||
       inspectingDisclosure ||
@@ -485,23 +502,31 @@ async function start() {
           observations + "개",
         ]
       : recoveryLabels;
-    const labels = inspectingBackfill
+    const labels = inspectingFinalize
       ? [
-          "빠진 보고를 찾으면 사건을 닫아도 될까?",
+          "저장된 종결 표시는 아직 유효할까?",
           "기본 이관",
           tickets + "건",
-          "원본 유지 시 해결",
-          restored + "건",
+          "재개 후 근거 부족",
+          reopenedMarks + "건",
         ]
-      : inspectingClosure
+      : inspectingBackfill
         ? [
-            "마지막에 도착한 보고가 최신일까?",
+            "빠진 보고를 찾으면 사건을 닫아도 될까?",
             "기본 이관",
             tickets + "건",
-            "추가 저장 대조 해결",
-            lateResolved + "건",
+            "원본 유지 시 해결",
+            restored + "건",
           ]
-        : auditLabels;
+        : inspectingClosure
+          ? [
+              "마지막에 도착한 보고가 최신일까?",
+              "기본 이관",
+              tickets + "건",
+              "추가 저장 대조 해결",
+              lateResolved + "건",
+            ]
+          : auditLabels;
     periodLabels.forEach((el, i) => {
       el.textContent = labels[i];
     });

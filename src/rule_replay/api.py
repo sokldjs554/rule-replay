@@ -31,6 +31,7 @@ from rule_replay.experiments import (
     guard_results,
     handoff_backfill_report,
     handoff_closure_report,
+    handoff_finalize_report,
     handoff_report,
     load_capture,
     load_profile,
@@ -323,6 +324,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return safeguard_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "정책 대조 기록을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/return-handoff-finalize")
+    def handoff_finalize_summary() -> handoff_finalize_report.Report:
+        """Verify synthetic conditional closures without touching operational data."""
+        try:
+            return handoff_finalize_report.report()
+        except (ValueError, OSError, sqlite3.Error) as error:
+            raise HTTPException(503, "조건부 종결 기록을 검증할 수 없습니다.") from error
 
     @api.get("/v1/experiments/return-handoff-backfill")
     def handoff_backfill_summary() -> handoff_backfill_report.Report:

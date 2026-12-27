@@ -35,6 +35,8 @@ class Trace:
     observed: Receipt = field(repr=False)
     direct: Receipt | None = field(repr=False)
     calls: tuple[str, ...]
+    initial: Receipt = field(repr=False)
+    finding: Finding | None
 
 
 @dataclass(frozen=True)
@@ -60,7 +62,7 @@ class Attempt:
         self.db, self.case, self.condition = db, case, condition
         self.calls = []
         self.worker = self.peer = 0
-        self.direct = None
+        self.direct = self.initial = self.readback = None
         self.history = case.sample.history
         event = self.history.event
         self.incident = event.incident
@@ -83,6 +85,7 @@ class Attempt:
         row = self.db.lookup(self.incident)
         if row is None or row.proof != self.case.sample.proof:
             raise ValueError("종결 전 원장이 다릅니다.")
+        self.initial = row
         return row.proof
 
     def close(self, guard):
@@ -105,22 +108,26 @@ class Attempt:
         self.calls.append("lookup")
         if incident != self.incident or self.condition not in LOST:
             raise ValueError("허용되지 않은 종결 재조회입니다.")
-        return self.db.lookup(incident)
+        self.readback = self.db.lookup(incident)
+        return self.readback
 
-    def observe(self) -> Trace:
+    def observe(self, finding: Finding | None) -> Trace:
         row = self.db.lookup(self.incident)
         expected = ("fetch", "read", "close") + (("lookup",) if self.condition in LOST else ())
         writes = int(self.condition in ("steady", "lost_commit", "lost_reopen"))
         peer = int(self.condition == "peer")
         if (
             tuple(self.calls) != expected
+            or self.initial is None
             or row is None
             or (self.worker, self.peer) != (writes, peer)
             or row.closed_at != (3 if writes + peer else None)
-            or (self.condition not in LOST and self.direct != row)
+            or (self.readback if self.condition in LOST else self.direct) != row
         ):
             raise ValueError(f"{self.condition} 호출 순서와 저장된 종결 표시를 확인하세요.")
-        return Trace(self.worker, self.peer, row, self.direct, tuple(self.calls))
+        return Trace(
+            self.worker, self.peer, row, self.direct, tuple(self.calls), self.initial, finding
+        )
 
 
 def _fixture(attempt: Attempt) -> None:
@@ -157,7 +164,7 @@ def _group(
                     result = finalize(
                         history, 1, attempt.fetch, attempt.read, attempt.close, attempt.lookup
                     )
-                trace = attempt.observe()
+                trace = attempt.observe(result if finalize is not None else None)
                 traces.append(trace)
                 claimed = trace.observed.closed_at is not None
             elif finalize is not None:
@@ -179,7 +186,12 @@ def _group(
 
 
 def replay(pg: Postgres | None = None, finalize: Finalize | None = None) -> tuple[Run, ...]:
-    batches = prior.replay(pg)
+    return from_backfill(prior.replay(pg), pg, finalize)
+
+
+def from_backfill(
+    batches: tuple[prior.Batch, prior.Batch], pg: Postgres | None, finalize: Finalize | None
+) -> tuple[Run, ...]:
     handoff_backfill_report.project(batches)
     return tuple(
         Run(

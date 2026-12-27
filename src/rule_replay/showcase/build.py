@@ -21,6 +21,9 @@ from rule_replay.experiments import (
     handoff_backfill_trial,
     handoff_closure_report,
     handoff_closure_trial,
+    handoff_finalize,
+    handoff_finalize_report,
+    handoff_finalize_trial,
     handoff_report,
     policy_report,
     preflight_report,
@@ -148,6 +151,7 @@ def evidence(commit: str) -> bytes:
         engine.dispose()
     handoffs = disclosure_trial.replay()
     histories = handoff_closure_trial.from_handoffs(handoffs)
+    backfill = handoff_backfill_trial.from_closures(histories)
     doc = dict(
         commit=commit,
         read_only=True,
@@ -161,8 +165,9 @@ def evidence(commit: str) -> bytes:
         return_write_audit=handoffs.ledger.model_dump(mode="json"),
         return_disclosure=disclosure_report.project(handoffs).model_dump(mode="json"),
         return_handoff_closure=handoff_closure_report.project(histories).model_dump(mode="json"),
-        return_handoff_backfill=handoff_backfill_report.project(
-            handoff_backfill_trial.from_closures(histories)
+        return_handoff_backfill=handoff_backfill_report.project(backfill).model_dump(mode="json"),
+        return_handoff_finalize=handoff_finalize_report.project(
+            handoff_finalize_trial.from_backfill(backfill, None, handoff_finalize.finalize_once)
         ).model_dump(mode="json"),
         return_deferred=deferred_report.report().model_dump(mode="json"),
         return_reconcile=reconcile_report.report().model_dump(mode="json"),
@@ -203,7 +208,7 @@ def _render() -> tuple[Manifest, dict[str, bytes]]:
         ("app.js", "write-audit-panel.js"),
         ("app.js", "disclosure-panel.js"),
         ("app.js", "handoff-closure-panel.js"),
-        ("app.js", "handoff-backfill-panel.js"),
+        ("app.js", "handoff-results.js"),
         ("demo.css", "triage-panel.css"),
         ("demo.css", "handoff-panel.css"),
         ("demo.css", "recovery-gate-panel.css"),
