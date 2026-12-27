@@ -2125,3 +2125,27 @@ uv run --frozen pytest -q labs/73_backfill/test_backfill_setup.py
 uv run --frozen python labs/73_backfill/backfill_demo.py
 uv run --frozen python labs/73_backfill/backfill_demo.py --postgres
 ```
+
+### 실습 73 통합 결과
+
+실습 72의 0.5B 명단 7건과 1.5B 명단 70건에서 같은 사건을 조건별로 재생했다. 대조에서는 재시도 후 롤백한 11건만 바꿨다. 나머지 66건은 보고 없이 대기한다. 제출 함수가 보관소에 요청한 순번과 원장 조회 순서를 검사한 뒤 실습 72의 고정 명단으로 집계했다. SQLite와 PostgreSQL 17.12에서 사건별 입력과 공개 결과가 일치했다.
+
+| 조건 | 원본 조회 | 원장 조회 | 해결 | 대기 | 미확인 | 이의 있음 | 근거 없는 완료 | 합성 심사 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 기본 이관 | 0 | 0 | 0 | 77 | 0 | 0 | 0 | 보류 |
+| 원본 유지 | 11 | 11 | 11 | 66 | 0 | 0 | 0 | 보류 |
+| 새 보고 도착 | 11 | 0 | 0 | 66 | 11 | 0 | 11 | 차단 |
+| 원본에도 없음 | 11 | 0 | 0 | 66 | 11 | 0 | 0 | 보류 |
+| 보류 복원 | 11 | 0 | 0 | 77 | 0 | 0 | 0 | 보류 |
+| 접수 없음 | 11 | 11 | 0 | 66 | 0 | 11 | 11 | 차단 |
+
+조회 수는 제출 함수가 호출한 횟수다. 원본 마지막 순번이 변경된 경우와 보관소에 보고가 없는 경우는 모두 미확인이다. 전자에만 시스템이 완료 표시를 남겨 차단됐다. 복원한 2번 보고의 내용만으로 4번의 내용을 추정하지 않는다. 조회 후 발생하는 변경과 두 저장소의 원자성은 검증 범위에 포함하지 않았다.
+
+[누락 복원 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff-backfill)과 `GET /v1/experiments/return-handoff-backfill`은 동일한 고정 자료를 사용한다. 사건 번호와 원장 키는 내보내지 않는다. 대조에서 해결한 건수는 기본 실적이나 운영 배포 근거에 포함하지 않는다.
+
+```bash
+uv run --frozen pytest -q labs/73_backfill tests/test_handoff_backfill_report.py
+uv run --frozen python labs/73_backfill/backfill_demo.py --check
+uv run --frozen python labs/73_backfill/backfill_demo.py --check --postgres
+uv run --frozen python -m rule_replay.experiments.handoff_backfill_report
+```

@@ -16,6 +16,7 @@ from rule_replay.experiments import (
     deadline_report,
     deferred_report,
     disclosure_report,
+    handoff_backfill_report,
     handoff_closure_report,
     handoff_report,
     preflight_report,
@@ -98,6 +99,7 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
         "return_write_audit",
         "return_disclosure",
         "return_handoff_closure",
+        "return_handoff_backfill",
         "return_deferred",
         "return_reconcile",
         "return_reservation",
@@ -375,3 +377,20 @@ def test_closure_matches_verified_handoffs(published):
         assert base["decision"] == prior["base"]["decision"]
         assert base["summary"]["pending"] == prior["base"]["summary"]["cases"]
         assert all(g["summary"]["cases"] == base["summary"]["pending"] for g in run["groups"])
+
+
+def test_backfill_matches_closure_baseline(published):
+    folder, _ = published
+    data = json.loads((folder / "site" / "evidence.json").read_bytes())
+    report = data["return_handoff_backfill"]
+    assert report == handoff_backfill_report.report().model_dump(mode="json")
+    assert report["release_evidence"] is False
+    for run, prev in zip(report["runs"], data["return_handoff_closure"]["runs"], strict=True):
+        assert run["model"] == prev["model"]
+        base, stable, moved, missing, hold, empty = run["groups"]
+        assert base["summary"] == prev["groups"][0]["summary"]
+        gap = prev["groups"][3]
+        assert stable["summary"]["resolved"] == gap["summary"]["unknown"]
+        for group in (stable, moved, missing, empty):
+            assert group["trace"]["deliveries"] == gap["paths"][0]["deliveries"]
+        assert hold["trace"]["returned"] == [{"action": "hold", "seq": 2}]

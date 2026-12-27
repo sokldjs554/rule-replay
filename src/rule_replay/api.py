@@ -29,6 +29,7 @@ from rule_replay.experiments import (
     disclosure_report,
     followup_report,
     guard_results,
+    handoff_backfill_report,
     handoff_closure_report,
     handoff_report,
     load_capture,
@@ -322,6 +323,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return safeguard_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "정책 대조 기록을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/return-handoff-backfill")
+    def handoff_backfill_summary() -> handoff_backfill_report.Report:
+        """Read aggregate synthetic recovery outcomes without exposing individual tickets."""
+        try:
+            return handoff_backfill_report.report()
+        except (ValueError, OSError, sqlite3.Error) as error:
+            raise HTTPException(503, "누락 보고 복원 기록을 검증할 수 없습니다.") from error
 
     @api.get("/v1/experiments/return-handoff-closure")
     def handoff_closure_summary() -> handoff_closure_report.Report:

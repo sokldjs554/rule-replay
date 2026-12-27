@@ -1,4 +1,7 @@
 @media (max-width: 500px) {
+  #recovery-nav a:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
   #recovery-nav:not([hidden]) {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
