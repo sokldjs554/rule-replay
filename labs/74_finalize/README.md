@@ -16,7 +16,7 @@ uv run --frozen python labs/74_finalize/finalize_demo.py
 
 환경 검사 22개가 통과한다. 미리보기는 정해 둔 순서로 합성 DB를 조작해 실제 저장 횟수와 최종 종결 표시를 보여 준다. 제출한 함수가 없어도 실행된다. 기본은 SQLite 메모리 DB다. Docker가 있다면 명령 끝에 `--postgres`를 붙여 일회용 PostgreSQL 17을 사용해도 된다.
 
-수정할 파일은 [finalize.py](finalize.py)와 [test_finalize_custom.py](test_finalize_custom.py)다. [자료형과 검증 함수](../../src/rule_replay/experiments/handoff_finalize_inputs.py), [실습 73](../../src/rule_replay/experiments/handoff_backfill.py), [계약 테스트](test_finalize_contract.py)를 참고한다. DB에 직접 접근하거나 실험 조건 이름과 정답표를 사용하지 않는다.
+[제출한 두 함수](../../src/rule_replay/experiments/handoff_finalize.py)와 [직접 작성한 회귀 테스트](test_finalize_custom.py)를 통합했다. [실습 모듈](finalize.py)은 동일한 함수를 다시 내보낸다. 아래에 실습 요구사항을 보존한다. [자료형과 검증 함수](../../src/rule_replay/experiments/handoff_finalize_inputs.py), [실습 73](../../src/rule_replay/experiments/handoff_backfill.py), [계약 테스트](test_finalize_contract.py)를 참고한다. DB에 직접 접근하거나 실험 조건 이름과 정답표를 사용하지 않는다.
 
 ## 1. 종결 응답 확인
 
@@ -128,7 +128,7 @@ uv run --frozen ruff check labs/74_finalize
 uv run --frozen ruff format --check labs/74_finalize
 ```
 
-목표는 환경 22개, 계약 76개, 직접 작성한 2개로 총 100개다. 제출 전 기본 CI에는 환경 검사만 등록한다. 제출 후 `--check`는 작성한 함수로 실제 조건부 SQL을 실행하고 호출 순서, 최종 저장 상태, 판정, 합성 배포 심사를 대조한다.
+기본 CI는 환경 22개, 계약 76개, 직접 작성한 2개로 총 100개를 실행한다. `--check`는 작성한 함수로 실제 조건부 SQL을 실행하고 호출 순서, 최종 저장 상태, 판정, 합성 배포 심사를 대조한다.
 
 ## 관측 범위
 

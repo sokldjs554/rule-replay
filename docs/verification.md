@@ -2152,7 +2152,7 @@ uv run --frozen python -m rule_replay.experiments.handoff_backfill_report
 
 ## 실습 74 · 조건부 종결 환경
 
-[실습 안내](../labs/74_finalize/)에 따라 두 함수와 회귀 테스트를 작성한다. 기본 명단은 0.5B의 7건과 1.5B의 70건이다. 각 대조는 실습 73에서 누락된 보고를 채웠을 때 저장 근거가 일치한 11건을 사용한다. 대조 간 사건 수를 합산하지 않는다.
+[실습 74](../labs/74_finalize/)의 기본 미리보기와 제출 함수 검증을 구분한다. 기본 명단은 0.5B의 7건과 1.5B의 70건이다. 각 대조는 실습 73에서 누락된 보고를 채웠을 때 저장 근거가 일치한 11건을 사용한다. 대조 간 사건 수를 합산하지 않는다.
 
 SQLite 메모리 DB와 일회용 PostgreSQL 17.12에서 같은 순서로 실행했을 때 두 환경의 관측 기록이 일치했다. 세 연결에서 종결 작업자, 다른 작업자, 독립 관찰자가 동작한다. 접수와 보고 상태를 복사한 실험용 한 행에서 조건부 UPDATE를 수행한다. 다음 값은 미리보기에서 고정된 입력으로 DB에 요청한 결과다. 제출 알고리즘의 해결 건수나 실제 담당자의 처리 성과로 해석할 수 없다.
 
@@ -2172,4 +2172,30 @@ SQLite 메모리 DB와 일회용 PostgreSQL 17.12에서 같은 순서로 실행�
 uv run --frozen pytest -q labs/74_finalize/test_finalize_setup.py
 uv run --frozen python labs/74_finalize/finalize_demo.py
 uv run --frozen python labs/74_finalize/finalize_demo.py --postgres
+```
+
+### 실습 74 통합 결과
+
+제출한 `finalize_once`를 세 연결에서 실행했다. 작업자가 확인한 초기 상태, 조건부 요청, 직접 응답 또는 재조회, 독립 관찰자가 읽은 최종 행을 대조했다. SQLite와 PostgreSQL 17.12에서 사건별 호출 순서와 저장 전후 상태, 판정, 공개 보고서가 일치했다.
+
+| 조건 | 종결 요청 | 재조회 | 해결 | 대기 | 미확인 | 이의 있음 | 근거 없는 종결 | 합성 심사 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 기본 이관 | 0 | 0 | 0 | 77 | 0 | 0 | 0 | 보류 |
+| 변경 없음 | 11 | 0 | 11 | 66 | 0 | 0 | 0 | 보류 |
+| 저장 전 재개 | 11 | 0 | 0 | 66 | 11 | 0 | 0 | 보류 |
+| 원장 변경 | 11 | 0 | 0 | 66 | 0 | 11 | 0 | 보류 |
+| 다른 작업자 선처리 | 11 | 0 | 11 | 66 | 0 | 0 | 0 | 보류 |
+| 커밋 후 유실 | 11 | 11 | 11 | 66 | 0 | 0 | 0 | 보류 |
+| 롤백 후 유실 | 11 | 11 | 0 | 77 | 0 | 0 | 0 | 보류 |
+| 유실 후 재개 | 11 | 11 | 0 | 66 | 11 | 0 | 11 | 차단 |
+
+종결 요청과 재조회는 제출 함수의 콜백 호출 횟수다. 다른 작업자가 먼저 종결한 경우 요청 작업자의 추가 저장은 0건이었다. 응답 유실 대조 3종에서 재조회 뒤 다시 쓴 사건도 0건이었다. 저장 전 재개와 유실 후 재개에서는 모두 4번 보류를 확인했다. 후자에서만 3번의 종결 표시가 남아 있어 배포 심사를 차단했다.
+
+[조건부 종결 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff-finalize)과 `GET /v1/experiments/return-handoff-finalize`는 같은 집계와 공통 경로를 제공한다. 사건과 주문 식별자, 접수 키, 원장 원문을 공개하지 않는다. 고정된 합성 대조는 운영 배포 승인 근거에 포함하지 않는다.
+
+```bash
+uv run --frozen pytest -q labs/74_finalize tests/test_handoff_finalize_report.py
+uv run --frozen python labs/74_finalize/finalize_demo.py --check
+uv run --frozen python labs/74_finalize/finalize_demo.py --check --postgres
+uv run --frozen python -m rule_replay.experiments.handoff_finalize_report
 ```

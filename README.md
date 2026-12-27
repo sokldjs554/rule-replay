@@ -311,7 +311,7 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 [실습 73](labs/73_backfill/)에서는 같은 2번 보고를 복원해도 원본이 3번에 머물면 11건을 원장과 대조해 해결하고, 4번으로 바뀌면 원장 조회 없이 근거 없는 완료 표시 11건을 차단했다. [누락 복원 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff-backfill)에서 두 대조를 비교할 수 있다. 기본 77건은 모두 대기 상태다.
 
-[실습 74](labs/74_finalize/)에서는 접수를 확인한 뒤 이관 사건을 닫기 직전에 새 보류 보고가 도착하거나 원장 버전이 바뀌는 상황을 재현한다. 저장 응답이 끊겼을 때는 한 번만 재조회해 커밋과 롤백을 구분한다. [실험 환경과 관측 범위](docs/verification.md#실습-74--조건부-종결-환경)를 확인할 수 있다.
+[실습 74](labs/74_finalize/)에서는 종결 응답이 유실된 뒤 사건마다 한 번씩 재조회했다. 커밋 대조에서는 11건이 해결됐고 롤백 대조에서는 11건 모두 대기했다. 커밋 뒤 새 보류 보고가 들어온 대조에서는 이전 종결 표시 11건의 근거가 사라져 배포를 차단했다. [조건부 종결 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff-finalize)에서 작업자별 저장 건수와 보고 순번을 대조할 수 있다.
 
 ### 실험 비용 미리 계산
 

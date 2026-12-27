@@ -1,0 +1,369 @@
+// Both clients check the same fixed schedule before displaying any case counts.
+const bfConditions = [
+  ["base", "기본 이관", "pending", "waiting"],
+  ["stable", "원본 유지", "resolved", "matched"],
+  ["moved", "새 보고 도착", "unknown", "source_changed"],
+  ["missing", "원본에도 없음", "unknown", "gap"],
+  ["hold", "보류 복원", "pending", "hold"],
+  ["empty", "접수 없음", "disputed", "empty"],
+];
+
+function checkHandoffResult(actual, expected) {
+  if (actual === expected) return;
+  if (
+    !actual ||
+    !expected ||
+    typeof actual !== "object" ||
+    typeof expected !== "object" ||
+    Array.isArray(actual) !== Array.isArray(expected) ||
+    Object.keys(actual).length !== Object.keys(expected).length
+  )
+    throw Error("Inconsistent handoff evidence");
+  for (const [key, value] of Object.entries(expected))
+    checkHandoffResult(actual[key], value);
+}
+function handoffTotals(orders, status, block) {
+  const holds = ["incomplete", "policy", "sample", "interval", "approval"];
+  return {
+    summary: {
+      cases: 7 * orders,
+      resolved: status === "resolved" ? orders : 0,
+      pending: (status === "pending" ? 7 : 6) * orders,
+      disputed: status === "disputed" ? orders : 0,
+      unknown: status === "unknown" ? orders : 0,
+      unsupported: block ? orders : 0,
+      complete: false,
+      false_completion: block ? "violation" : "ok",
+    },
+    decision: {
+      status: block ? "block" : "hold",
+      reasons: block ? ["false_completion", ...holds] : holds,
+    },
+  };
+}
+
+function validateBackfill(data) {
+  function run(model, orders) {
+    const groups = bfConditions.map(([condition, , status, reason]) => {
+      const base = condition === "base",
+        hold = condition === "hold";
+      const block = condition === "moved" || condition === "empty";
+      const through = base ? 0 : hold ? 2 : 3;
+      return {
+        condition,
+        ...handoffTotals(orders, status, block),
+        fetches: base ? 0 : orders,
+        reads: condition === "stable" || condition === "empty" ? orders : 0,
+        trace: {
+          through,
+          deliveries: base
+            ? []
+            : hold
+              ? [{ seq: 1, action: "recorded" }]
+              : [
+                  { seq: 3, action: "recorded" },
+                  { seq: 1, action: "hold" },
+                ],
+          requested: base ? [] : [2],
+          source_through: base ? null : condition === "moved" ? 4 : through,
+          returned:
+            base || condition === "missing" ? [] : [{ seq: 2, action: "hold" }],
+          claimed: block || condition === "stable",
+          late_writes: base || condition === "empty" ? 0 : 1,
+          finding: { status, reason },
+        },
+      };
+    });
+    return { model, orders, groups };
+  }
+  checkHandoffResult(data, {
+    dataset: "return-handoff-backfill-73",
+    release_evidence: false,
+    runs: [run("0.5B", 1), run("1.5B", 10)],
+  });
+}
+
+export function mountHandoffBackfill(root, data) {
+  validateBackfill(data);
+  const reasons = {
+    waiting:
+      "담당자 보고가 없습니다. 누락된 순번이 없어 원본과 주문 원장을 조회하지 않았습니다.",
+    matched:
+      "2번 보류를 복원해도 3번 완료가 최신입니다. 주문 원장에서 접수 키와 버전이 일치해 해결로 판정했습니다.",
+    source_changed:
+      "2번 보류를 받았지만 원본은 이미 4번까지 진행됐습니다. 4번의 내용을 확인하기 전에는 3번 완료를 인정할 수 없습니다.",
+    gap: "보관소에서도 2번을 찾지 못했습니다. 이력이 불완전해 주문 원장을 조회하지 않았습니다.",
+    hold: "복원한 2번 보류가 1번 완료보다 최신입니다. 접수가 저장돼 있어도 사건은 대기 상태로 남습니다.",
+    empty:
+      "보고는 모두 모였지만 주문 원장에 접수 내역이 없습니다. 완료 표시의 근거가 부족합니다.",
+  };
+  mountHandoffResult(root, data, {
+    title: "누락 보고 복원",
+    group: "보관소 대조 조건",
+    options: bfConditions,
+    initial: 2,
+    note: "다섯 대조는 같은 이관 명단에서 재시도 후 롤백된 사건만 바꿉니다. 대조 결과는 기본 실적에 합산하지 않습니다.",
+    path: (g) => g.trace,
+    claims: ({ n, t }) => (t.claimed ? n : 0),
+    render({ card, t, sum, n, explain }) {
+      const describe = (events) =>
+        events
+          .map((e) => e.seq + "번 " + (e.action === "hold" ? "보류" : "완료"))
+          .join(" · ") || "없음";
+      const fetched = t.requested.length > 0;
+      card(
+        "처음 받은 보고",
+        describe(t.deliveries),
+        t.through ? "원본 마지막 순번 " + t.through : "보고 대기",
+      );
+      card(
+        fetched ? t.requested.join(", ") + "번만 요청" : "보관소 조회",
+        fetched ? describe(t.returned) : "생략",
+        "원본 조회 " + sum((g) => g.fetches) + "회",
+      );
+      card(
+        "원본 마지막 순번",
+        fetched ? t.through + " → " + t.source_through : "변경 확인 불필요",
+        fetched
+          ? t.through === t.source_through
+            ? "순번 유지"
+            : "순번 변경"
+          : "보고 없음",
+        fetched,
+      );
+
+      explain(
+        reasons[t.finding.reason],
+        "원장 조회 " +
+          sum((g) => g.reads) +
+          "회 · 추가 저장 " +
+          t.late_writes * n +
+          "건 · 시스템 표시 " +
+          (t.claimed ? "완료" : "미완료"),
+      );
+    },
+  });
+}
+
+function mountHandoffResult(root, data, view) {
+  const statuses = {
+    resolved: ["해결", "ok"],
+    pending: ["대기", "hold"],
+    disputed: ["이의 있음", "violation"],
+    unknown: ["미확인", "unknown"],
+  };
+  function add(parent, tag, cls, text) {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined) el.textContent = text;
+    parent.append(el);
+    return el;
+  }
+  function tabs(parent, label, options, change) {
+    const box = add(parent, "div", "ho-tabs");
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", label);
+    const buttons = options.map((name, i) => {
+      const button = add(box, "button", null, name);
+      button.type = "button";
+      button.onclick = () => {
+        change(i);
+        show();
+      };
+      return button;
+    });
+    return (active) =>
+      buttons.forEach((button, i) =>
+        button.setAttribute("aria-pressed", String(active === i)),
+      );
+  }
+  let model = 0,
+    condition = view.initial;
+  const head = add(root, "div", "ho-top");
+  const title = add(head, "div");
+  add(title, "h2", null, view.title);
+  const sub = add(title, "p", "ho-muted");
+  const models = tabs(
+    head,
+    "모델별 이관 명단",
+    ["전체", ...data.runs.map((r) => r.model)],
+    (i) => (model = i),
+  );
+  const conditions = tabs(
+    add(root, "div", "hc-options"),
+    view.group,
+    view.options.map((c) => c[1]),
+    (i) => (condition = i),
+  );
+  const metrics = add(root, "div", "ho-metrics");
+  const summary = add(root, "div", "ho-top hc-summary");
+  const counts = add(summary, "span");
+  const gate = add(summary, "b");
+  const detail = add(root, "div", "hc-detail");
+  detail.setAttribute("aria-live", "polite");
+  add(root, "p", "hc-note ho-muted", view.note);
+  function show() {
+    models(model);
+    conditions(condition);
+    const runs = model ? [data.runs[model - 1]] : data.runs;
+    const groups = runs.map((r) => r.groups[condition]);
+    const sum = (fn) => groups.reduce((n, g) => n + fn(g), 0);
+    const count = (k) => sum((g) => g.summary[k]);
+    const t = view.path(groups[0]);
+    const n = runs.reduce((total, r) => total + r.orders, 0);
+    sub.textContent =
+      (condition ? "별도 대조" : "기본 관측") +
+      " · 이관 명단 " +
+      count("cases") +
+      "건";
+    metrics.replaceChildren();
+    for (const [key, [name]] of Object.entries(statuses)) {
+      const tile = add(metrics, "div", "ho-tile");
+      add(tile, "span", "ho-muted", name);
+      add(tile, "strong", null, count(key) + "건");
+    }
+    counts.textContent =
+      "완료 표시 " +
+      view.claims({ sum, n, t }) +
+      "건 중 근거 부족 " +
+      count("unsupported") +
+      "건";
+    const status = groups[0].decision.status;
+    gate.className = "rg-status rg-" + status;
+    gate.textContent = status === "block" ? "배포 차단" : "배포 보류";
+    detail.replaceChildren();
+    if (!t) {
+      add(detail, "h3", null, "담당자 보고 대기");
+      add(
+        detail,
+        "p",
+        "hc-reason",
+        "보고가 없어 종결을 요청하지 않았습니다. 기본 이관 " +
+          count("pending") +
+          "건은 모두 대기 중입니다.",
+      );
+      return;
+    }
+    const row = add(detail, "div", "ho-top");
+    add(row, "h3", null, "재시도 후 롤백 · " + n + "건의 공통 경로");
+    const [name, style] = statuses[t.finding.status];
+    add(row, "b", "rg-status rg-" + style, "판정 " + name);
+    const flow = add(detail, "ol", "hc-flow");
+    function card(label, value, extra, accent = false) {
+      const li = add(flow, "li", accent ? "hc-latest" : null);
+      add(li, "span", "ho-muted", label);
+      add(add(li, "div", "ho-top"), "b", null, value);
+      add(li, "span", "hc-tag", extra);
+    }
+    function explain(reason, meta) {
+      add(detail, "p", "hc-reason", reason);
+      add(detail, "p", "ho-muted hc-meta", meta);
+    }
+    view.render({ card, t, sum, n, explain, condition: groups[0].condition });
+  }
+  show();
+}
+
+const finalizeConditions = [
+  ["base", "기본 이관", "pending", "waiting"],
+  ["steady", "변경 없음", "resolved", "closed"],
+  ["reopened", "저장 전 재개", "unknown", "source_changed"],
+  ["revised", "원장 변경", "disputed", "ledger_changed"],
+  ["peer", "다른 작업자 선처리", "resolved", "closed"],
+  ["lost_commit", "커밋 후 유실", "resolved", "closed"],
+  ["lost_rollback", "롤백 후 유실", "pending", "open"],
+  ["lost_reopen", "유실 후 재개", "unknown", "source_changed"],
+];
+
+function validateFinalize(data) {
+  function run(model, orders) {
+    const groups = finalizeConditions.map(([condition, , status, reason]) => {
+      const base = condition === "base",
+        lost = condition.startsWith("lost_");
+      const block = condition === "lost_reopen",
+        reopened = block || condition === "reopened";
+      const peer = condition === "peer";
+      const stored = block || status === "resolved";
+      return {
+        condition,
+        ...handoffTotals(orders, status, block),
+        attempts: base ? 0 : orders,
+        worker_writes: stored && !peer ? orders : 0,
+        peer_writes: peer ? orders : 0,
+        lookups: lost ? orders : 0,
+        markers: stored ? orders : 0,
+        path: base
+          ? null
+          : {
+              requested_through: 3,
+              through: reopened ? 4 : 3,
+              action: reopened ? "hold" : "recorded",
+              revision_delta: condition === "revised" ? 1 : 0,
+              closed_at: stored ? 3 : null,
+              reply_lost: lost,
+              finding: { status, reason },
+            },
+      };
+    });
+    return { model, orders, groups };
+  }
+  checkHandoffResult(data, {
+    dataset: "return-handoff-finalize-74",
+    release_evidence: false,
+    runs: [run("0.5B", 1), run("1.5B", 10)],
+  });
+}
+
+export function mountHandoffFinalize(root, data) {
+  validateFinalize(data);
+  const reasons = {
+    steady:
+      "접수를 확인한 뒤 보고 순번과 원장 버전이 유지돼 종결 표시를 저장했습니다.",
+    reopened:
+      "종결 요청 전에 4번 보류가 들어왔습니다. 3번 완료를 기준으로 한 요청은 저장되지 않았습니다.",
+    revised:
+      "접수 키는 같지만 원장 버전이 바뀌었습니다. 이전 버전을 기준으로 한 요청은 저장되지 않았습니다.",
+    peer: "다른 작업자가 같은 조건으로 먼저 종결했습니다. 저장된 결과를 확인해 중복 쓰기 없이 해결했습니다.",
+    lost_commit:
+      "커밋 후 응답만 유실됐습니다. 다시 조회한 종결 순번과 최신 보고가 일치해 해결로 판정했습니다.",
+    lost_rollback:
+      "변경이 롤백돼 종결 표시가 없습니다. 재조회로 미종결을 확인하고 대기를 유지했습니다.",
+    lost_reopen:
+      "3번 완료를 기준으로 종결했지만 재조회 전에 4번 보류가 들어왔습니다. 이전 종결 표시가 남아 있어 배포를 차단했습니다.",
+  };
+  mountHandoffResult(root, data, {
+    title: "조건부 종결 검증",
+    group: "종결 대조 조건",
+    options: finalizeConditions,
+    initial: 7,
+    note: "일곱 대조는 같은 합성 사건을 사용합니다. 종결 순번은 저장 당시의 보고 번호입니다. 대조 결과는 기본 실적에 합산하지 않습니다.",
+    path: (g) => g.path,
+    claims: ({ sum }) => sum((g) => g.markers),
+    render({ card, t, sum, condition, explain }) {
+      card(
+        "종결 요청",
+        t.requested_through + "번 완료 기준",
+        "요청 " + sum((g) => g.attempts) + "회",
+      );
+      card(
+        t.reply_lost ? "응답 유실 후 재조회" : "종결 응답",
+        t.closed_at === null ? "종결 표시 없음" : "종결 순번 " + t.closed_at,
+        "재조회 " + sum((g) => g.lookups) + "회",
+      );
+      card(
+        "최신 보고",
+        t.through + "번 " + (t.action === "hold" ? "보류" : "완료"),
+        t.revision_delta ? "원장 버전 +" + t.revision_delta : "원장 버전 유지",
+        true,
+      );
+      explain(
+        reasons[condition],
+        "종결 저장 · 요청 작업자 " +
+          sum((g) => g.worker_writes) +
+          "건 · 다른 작업자 " +
+          sum((g) => g.peer_writes) +
+          "건",
+      );
+    },
+  });
+}

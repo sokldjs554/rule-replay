@@ -70,6 +70,7 @@ export function Experiment<T>({
     | "return-disclosure"
     | "return-handoff-closure"
     | "return-handoff-backfill"
+    | "return-handoff-finalize"
     | "trace-comparison"
     | "trace-prompts"
     | "trace-guard"

@@ -93,3 +93,14 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+.fn-panel .hc-options .ho-tabs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.hc-summary + .hc-detail {
+  margin-top: 14px;
+}
+@container (max-width:640px) {
+  .fn-panel .hc-options .ho-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

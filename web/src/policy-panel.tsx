@@ -39,7 +39,10 @@ import { mountWriteAudit } from "../showcase/write-audit-panel.js";
 import "../showcase/write-audit-panel.css";
 import { mountDisclosure } from "../showcase/disclosure-panel.js";
 import "../showcase/disclosure-panel.css";
-import { mountHandoffBackfill } from "../showcase/handoff-backfill-panel.js";
+import {
+  mountHandoffBackfill,
+  mountHandoffFinalize,
+} from "../showcase/handoff-results.js";
 import { mountHandoffClosure } from "../showcase/handoff-closure-panel.js";
 import "../showcase/handoff-closure-panel.css";
 import { Experiment } from "./evidence";
@@ -205,6 +208,13 @@ const views = [
     label: "누락 보고 복원",
     cls: "ho-panel hc-panel",
     mount: mountHandoffBackfill,
+  },
+  {
+    name: "return-handoff-finalize",
+    title: "조건부 종결",
+    label: "조건부 종결 검증",
+    cls: "ho-panel hc-panel fn-panel",
+    mount: mountHandoffFinalize,
   },
 ] as const;
 type View = (typeof views)[number];
