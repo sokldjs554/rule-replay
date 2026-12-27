@@ -31,6 +31,7 @@ from rule_replay.experiments import (
     guard_results,
     handoff_backfill_report,
     handoff_closure_report,
+    handoff_cutoff_report,
     handoff_finalize_report,
     handoff_report,
     handoff_snapshot_report,
@@ -325,6 +326,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return safeguard_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "정책 대조 기록을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/return-handoff-cutoff")
+    def handoff_cutoff_summary() -> handoff_cutoff_report.Report:
+        """Read verified logical windows and simulated release decisions."""
+        try:
+            return handoff_cutoff_report.report()
+        except (ValueError, OSError, sqlite3.Error) as error:
+            raise HTTPException(503, "심사 시각 대조 기록을 검증할 수 없습니다.") from error
 
     @api.get("/v1/experiments/return-handoff-snapshot")
     def handoff_snapshot_summary() -> handoff_snapshot_report.Report:

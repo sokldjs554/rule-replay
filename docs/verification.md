@@ -2249,7 +2249,7 @@ uv run --frozen python labs/75_snapshot/snapshot_demo.py --check --layout pg-sql
 
 일곱 대조에서 SQLite 두 연결, PostgreSQL 17 두 연결 및 두 혼합 구성의 전체 관측 기록이 일치했다. stable과 expired는 첫 조회 11쌍 및 재조회 11쌍이 완전히 같고 심사 순번만 23과 46으로 다르다. missing에는 재조회가 10쌍만 있다. 최초 종결 주장 11건과 기존 대기 66건은 유지한다. 대조마다 같은 사건을 재사용해 독립 표본 수는 증가하지 않는다.
 
-환경 검사와 판정 검사를 분리한다. 공통 유효 구간과 지정한 시각의 판정, 모델별 합성 심사는 제출 구현을 받아 검증한다. 운영 DB에 접근하지 않는다.
+제출 구현으로 공통 유효 구간과 지정한 시각의 판정, 모델별 합성 심사를 검증한다. 운영 DB에 접근하지 않는다.
 
 ```bash
 uv run --frozen pytest -q labs/76_cutoff/test_cutoff_setup.py
@@ -2257,4 +2257,30 @@ uv run --frozen python labs/76_cutoff/cutoff_demo.py
 uv run --frozen python labs/76_cutoff/cutoff_demo.py --layout postgres
 uv run --frozen python labs/76_cutoff/cutoff_demo.py --layout sqlite-pg
 uv run --frozen python labs/76_cutoff/cutoff_demo.py --layout pg-sqlite
+```
+
+### 실습 76 통합 결과
+
+두 모델의 종결 주장 11건을 한 명단으로 대조했다. 배포 심사에는 각 모델의 기존 명단을 유지했다. 아래 수치는 SQLite, PostgreSQL 17 및 두 혼합 구성에서 동일했다. 공통 구간의 양 끝은 포함하며 시각은 단일 실행기의 순번이다.
+
+| 조건 | 심사 시각 | 전체 공통 구간 | 유효한 종결 | 0.5B 근거 부족 / 심사 | 1.5B 근거 부족 / 심사 |
+| --- | --- | --- | --- | --- | --- |
+| stable | 23 | [23, 23] | 11 | 0 / 보류 | 0 / 보류 |
+| expired | 46 | [23, 23] | 0 | 1 / 차단 | 10 / 차단 |
+| split | 6 | 없음 | 0 | 1 / 차단 | 10 / 차단 |
+| late | 21 | [24, 24] | 10 | 0 / 보류 | 1 / 차단 |
+| aba | 24 | 없음 | 10 | 1 / 차단 | 0 / 보류 |
+| revised | 23 | 없음 | 10 | 0 / 보류 | 1 / 차단 |
+| missing | 23 | 없음 | 10 | 1 / 차단 | 0 / 보류 |
+
+split은 개별 구간 11개가 모두 존재하더라도 공통 구간은 비어 있을 수 있음을 보여 준다. missing에서는 두 번째 조회가 사라진 사건도 종결 주장으로 집계했다. 기본 대기 66건과 다른 승인 조건을 유지하므로 정상 대조에서도 보류된다. 한 실행기가 순서를 부여하고 각 저장소가 최신 커밋을 반환하며 변경 번호와 버전이 재사용되지 않는다는 가정이 필요하다. 심사 이후의 변경과 분산 시계 오차는 검증 범위에 포함하지 않았다.
+
+`GET /v1/experiments/return-handoff-cutoff`와 [공개 데모](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff-cutoff)는 검증된 구간과 판정, 모델별 집계를 제공한다. 사건 ID, 주문 식별자, 원장 응답과 접수 키는 제외한다. 합성 대조 결과는 운영 배포에 사용하지 않는다.
+
+```bash
+uv run --frozen pytest -q labs/76_cutoff tests/test_handoff_cutoff_report.py
+uv run --frozen python labs/76_cutoff/cutoff_demo.py --check
+uv run --frozen python labs/76_cutoff/cutoff_demo.py --check --layout postgres
+uv run --frozen python labs/76_cutoff/cutoff_demo.py --check --layout sqlite-pg
+uv run --frozen python labs/76_cutoff/cutoff_demo.py --check --layout pg-sqlite
 ```

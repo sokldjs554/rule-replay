@@ -315,7 +315,7 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 [실습 75](labs/75_snapshot/)에서는 이관표와 주문 원장을 별도로 읽었다. 종결 표시가 사라진 동안에만 원장이 일치하는 대조에서 11건 모두 원장 버전 변경을 확인해 합성 배포 심사를 차단했다. SQLite와 PostgreSQL을 조합한 네 환경에서 같은 결과를 얻었다. [시점 대조 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff-snapshot)에서 변경 번호와 원장 조회 순서를 볼 수 있다.
 
-[실습 76](labs/76_cutoff/)에서는 앞서 종결을 확인한 11건의 근거가 한 심사 시각에 함께 유효한지 검사한다. 심사 시각만 옮기거나 주문별 조회 시기를 분리하는 등 일곱 대조를 준비했다.
+[실습 76](labs/76_cutoff/)에서는 종결을 보고한 11건이 함께 유효한 시각을 구했다. 동일한 조회 기록에서 순번 23에 심사하면 11건 모두 유효했고, 순번 46에는 11건 모두 근거가 부족해 두 모델의 합성 배포 심사를 차단했다. [공통 구간 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff-cutoff)에서 심사 시각과 사건별 구간을 대조할 수 있다.
 
 ### 실험 비용 미리 계산
 
