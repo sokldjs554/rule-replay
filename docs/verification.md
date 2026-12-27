@@ -2149,3 +2149,27 @@ uv run --frozen python labs/73_backfill/backfill_demo.py --check
 uv run --frozen python labs/73_backfill/backfill_demo.py --check --postgres
 uv run --frozen python -m rule_replay.experiments.handoff_backfill_report
 ```
+
+## 실습 74 · 조건부 종결 환경
+
+[실습 안내](../labs/74_finalize/)에 따라 두 함수와 회귀 테스트를 작성한다. 기본 명단은 0.5B의 7건과 1.5B의 70건이다. 각 대조는 실습 73에서 누락된 보고를 채웠을 때 저장 근거가 일치한 11건을 사용한다. 대조 간 사건 수를 합산하지 않는다.
+
+SQLite 메모리 DB와 일회용 PostgreSQL 17.12에서 같은 순서로 실행했을 때 두 환경의 관측 기록이 일치했다. 세 연결에서 종결 작업자, 다른 작업자, 독립 관찰자가 동작한다. 접수와 보고 상태를 복사한 실험용 한 행에서 조건부 UPDATE를 수행한다. 다음 값은 미리보기에서 고정된 입력으로 DB에 요청한 결과다. 제출 알고리즘의 해결 건수나 실제 담당자의 처리 성과로 해석할 수 없다.
+
+| 대조 | 작업자 커밋 | 다른 작업자 종결 | 재생 종료 시 종결 표시 |
+| --- | ---: | ---: | ---: |
+| 변경 없음 | 11 | 0 | 11 |
+| 저장 전 새 보류 | 0 | 0 | 0 |
+| 저장 전 원장 버전 변경 | 0 | 0 | 0 |
+| 다른 작업자 선처리 | 0 | 11 | 11 |
+| 커밋 후 응답 유실 | 11 | 0 | 11 |
+| 롤백 후 응답 유실 | 0 | 0 | 0 |
+| 커밋 후 응답 유실과 재개 | 11 | 0 | 11 |
+
+마지막 대조에서는 종결 표시가 3번에 남은 채 마지막 보고가 4번 보류로 바뀐다. 종결 표시의 유무와 현재 사건의 해결 여부를 구분해야 한다. 실행 순서는 고정하며 임의 동시 부하와 분산 환경의 원자성은 측정하지 않는다.
+
+```bash
+uv run --frozen pytest -q labs/74_finalize/test_finalize_setup.py
+uv run --frozen python labs/74_finalize/finalize_demo.py
+uv run --frozen python labs/74_finalize/finalize_demo.py --postgres
+```
