@@ -145,6 +145,12 @@ async function start() {
   mountRecoveryGate(gate, data.return_recovery_gate);
   const ledger = byId("write-audit-panel");
   mountWriteAudit(ledger, data.return_write_audit);
+  const cutoffPanel = byId("handoff-cutoff-panel");
+  mountHandoffCutoff(cutoffPanel, data.return_handoff_cutoff);
+  const cutoffOrders = data.return_handoff_cutoff.groups[0].reviews.reduce(
+    (n, r) => n + r.windows.length,
+    0,
+  );
   const snapshots = byId("handoff-snapshot-panel");
   mountHandoffSnapshot(snapshots, data.return_handoff_snapshot);
   const restoredUnsupported = data.return_handoff_snapshot.runs.reduce(
@@ -199,6 +205,13 @@ async function start() {
     0,
   );
   const views = new Map([
+    [
+      "#handoff-cutoff",
+      [
+        cutoffPanel,
+        "종결을 보고한 사건들의 유효 구간을 겹쳐 봅니다. 같은 기록이라도 심사 시각에 따라 모델별 배포 심사 결과가 달라집니다.",
+      ],
+    ],
     [
       "#handoff-snapshot",
       [
@@ -404,7 +417,9 @@ async function start() {
     const inspectingBackfill = current === "#handoff-backfill";
     const inspectingFinalize = current === "#handoff-finalize";
     const inspectingSnapshot = current === "#handoff-snapshot";
+    const inspectingCutoff = current === "#handoff-cutoff";
     const recoveryView =
+      inspectingCutoff ||
       inspectingSnapshot ||
       inspectingFinalize ||
       inspectingBackfill ||
@@ -543,7 +558,7 @@ async function start() {
               lateResolved + "건",
             ]
           : auditLabels;
-    const labels = inspectingSnapshot
+    const snapshotLabels = inspectingSnapshot
       ? [
           "두 기록은 같은 시점에 유효했을까?",
           "기본 이관",
@@ -552,6 +567,15 @@ async function start() {
           restoredUnsupported + "건",
         ]
       : closureLabels;
+    const labels = inspectingCutoff
+      ? [
+          "모든 종결 근거가 함께 유효한 때는?",
+          "기본 이관",
+          tickets + "건",
+          "종결 보고",
+          cutoffOrders + "건",
+        ]
+      : snapshotLabels;
     periodLabels.forEach((el, i) => {
       el.textContent = labels[i];
     });

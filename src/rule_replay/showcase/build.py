@@ -21,6 +21,8 @@ from rule_replay.experiments import (
     handoff_backfill_trial,
     handoff_closure_report,
     handoff_closure_trial,
+    handoff_cutoff_report,
+    handoff_cutoff_trial,
     handoff_finalize,
     handoff_finalize_report,
     handoff_finalize_trial,
@@ -157,7 +159,9 @@ def evidence(commit: str) -> bytes:
     finalized = handoff_finalize_trial.from_backfill(
         backfill, None, handoff_finalize.finalize_once
     )
-    snapshots = handoff_snapshot_trial.from_finalized(backfill, finalized)
+    snapshots = handoff_snapshot_trial.capture(
+        handoff_snapshot_trial.from_finalized(backfill, finalized)
+    )
     doc = dict(
         commit=commit,
         read_only=True,
@@ -173,8 +177,9 @@ def evidence(commit: str) -> bytes:
         return_handoff_closure=handoff_closure_report.project(histories).model_dump(mode="json"),
         return_handoff_backfill=handoff_backfill_report.project(backfill).model_dump(mode="json"),
         return_handoff_finalize=handoff_finalize_report.project(finalized).model_dump(mode="json"),
-        return_handoff_snapshot=handoff_snapshot_report.project(
-            handoff_snapshot_trial.capture(snapshots)
+        return_handoff_snapshot=handoff_snapshot_report.project(snapshots).model_dump(mode="json"),
+        return_handoff_cutoff=handoff_cutoff_report.project(
+            handoff_cutoff_trial.capture(snapshots)
         ).model_dump(mode="json"),
         return_deferred=deferred_report.report().model_dump(mode="json"),
         return_reconcile=reconcile_report.report().model_dump(mode="json"),
@@ -222,6 +227,7 @@ def _render() -> tuple[Manifest, dict[str, bytes]]:
         ("demo.css", "write-audit-panel.css"),
         ("demo.css", "disclosure-panel.css"),
         ("demo.css", "handoff-closure-panel.css"),
+        ("demo.css", "handoff-cutoff-panel.css"),
         ("app.js", "deferred-panel.js"),
         ("demo.css", "deferred-panel.css"),
         ("app.js", "reconcile-panel.js"),

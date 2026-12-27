@@ -41,11 +41,13 @@ import { mountDisclosure } from "../showcase/disclosure-panel.js";
 import "../showcase/disclosure-panel.css";
 import {
   mountHandoffBackfill,
+  mountHandoffCutoff,
   mountHandoffFinalize,
   mountHandoffSnapshot,
 } from "../showcase/handoff-results.js";
 import { mountHandoffClosure } from "../showcase/handoff-closure-panel.js";
 import "../showcase/handoff-closure-panel.css";
+import "../showcase/handoff-cutoff-panel.css";
 import { Experiment } from "./evidence";
 
 const views = [
@@ -223,6 +225,13 @@ const views = [
     label: "이관표와 주문 원장 시점 대조",
     cls: "ho-panel hc-panel fn-panel snap-panel",
     mount: mountHandoffSnapshot,
+  },
+  {
+    name: "return-handoff-cutoff",
+    title: "공통 구간",
+    label: "종결 근거의 공통 구간",
+    cls: "ho-panel ct-panel",
+    mount: mountHandoffCutoff,
   },
 ] as const;
 type View = (typeof views)[number];

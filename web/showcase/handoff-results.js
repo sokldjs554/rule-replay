@@ -521,3 +521,249 @@ export function mountHandoffSnapshot(root, data) {
     },
   });
 }
+
+// Fixed schedules, independent of the response. Bounds include both endpoints.
+const cutoffCases = [
+  [
+    "stable",
+    "동시 확인",
+    23,
+    23,
+    "11건의 구간이 23에서 만납니다. 모두 유효하지만 나머지 이관 66건이 대기 중이라 두 모델 모두 보류됩니다.",
+  ],
+  [
+    "expired",
+    "늦은 심사",
+    46,
+    23,
+    "동시 확인과 같은 조회 기록입니다. 공통 구간은 23에 남아 있지만 심사 시각 46에는 모든 사건의 유효 구간이 지났습니다.",
+  ],
+  [
+    "split",
+    "분리 조회",
+    6,
+    null,
+    "첫 사건의 근거는 3에만 유효하고 나머지는 9부터 유효해집니다. 각 사건에 구간이 있어도 전체가 겹치는 시각은 없습니다.",
+  ],
+  [
+    "late",
+    "조회 지연",
+    21,
+    24,
+    "마지막 사건의 근거는 24에만 유효합니다. 심사 시각 21에는 1.5B의 한 건만 구간 밖에 있습니다.",
+  ],
+  [
+    "aba",
+    "취소 후 복구",
+    24,
+    null,
+    "0.5B의 종결 표시가 사라졌다가 돌아왔습니다. 변경 번호가 달라져 해당 사건의 유효 구간을 확인할 수 없습니다.",
+  ],
+  [
+    "revised",
+    "원장 변경",
+    23,
+    null,
+    "1.5B의 마지막 사건에서 접수 키가 유지됐지만 원장 버전이 증가했습니다. 이 사건은 두 번의 조회로 종결을 입증할 수 없습니다.",
+  ],
+  [
+    "missing",
+    "재조회 누락",
+    23,
+    null,
+    "0.5B의 두 번째 조회가 누락됐습니다. 처음 종결을 보고한 사건은 심사 대상에 남아 있습니다.",
+  ],
+];
+
+function validateCutoff(data) {
+  const groups = cutoffCases.map(([condition, , cutoff, common]) => {
+    const windows = Array.from({ length: 11 }, (_, i) => {
+      let start = 3 + 2 * i,
+        end = 43 - 2 * i;
+      if (condition === "split") {
+        start = i === 0 ? 3 : start + 4;
+        end = i === 0 ? 3 : end + 4;
+      } else if (condition === "late") {
+        if (i === 10) start++;
+        end++;
+      } else if (condition === "aba") end += 2;
+      else if (condition === "revised") end++;
+      const fault =
+        i === 0 && condition === "missing"
+          ? "missing"
+          : i === 0 && condition === "aba"
+            ? "unstable"
+            : i === 10 && condition === "revised"
+              ? "ledger_changed"
+              : null;
+      if (fault)
+        return {
+          start: null,
+          end: null,
+          finding: {
+            status: fault === "ledger_changed" ? "disputed" : "unknown",
+            reason: fault,
+          },
+        };
+      const outside =
+        condition === "expired" ||
+        condition === "split" ||
+        (condition === "late" && i === 10);
+      return {
+        start,
+        end,
+        finding: outside
+          ? { status: "unknown", reason: "outside" }
+          : { status: "resolved", reason: "closed" },
+      };
+    });
+    const reviews = ["0.5B", "1.5B"].map((model, index) => {
+      const subset = index === 0 ? windows.slice(0, 1) : windows.slice(1);
+      const unsupported = subset.filter(
+        (w) => w.finding.status !== "resolved",
+      ).length;
+      const disputed = subset.filter(
+        (w) => w.finding.status === "disputed",
+      ).length;
+      const totals = handoffTotals(subset.length, "resolved", unsupported > 0);
+      return {
+        model,
+        windows: subset,
+        decision: totals.decision,
+        summary: {
+          ...totals.summary,
+          resolved: subset.length - unsupported,
+          disputed,
+          unknown: unsupported - disputed,
+          unsupported,
+        },
+      };
+    });
+    return { condition, cutoff, start: common, end: common, reviews };
+  });
+  checkHandoffResult(data, {
+    dataset: "return-handoff-cutoff-76",
+    groups,
+    release_evidence: false,
+  });
+}
+
+export function mountHandoffCutoff(root, data) {
+  validateCutoff(data);
+  const reasonLabels = {
+    closed: "유효",
+    outside: "구간 밖",
+    missing: "조회 누락",
+    unstable: "표시 변경",
+    ledger_changed: "원장 변경",
+  };
+  function add(parent, tag, cls, label) {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (label !== undefined) el.textContent = label;
+    parent.append(el);
+    return el;
+  }
+  const title = add(root, "div", "ho-top");
+  add(title, "h2", null, "종결 근거의 공통 구간");
+  add(title, "span", "ho-muted", "합성 심사 · 시각은 실행 순번");
+  const tabs = add(root, "div", "ho-tabs ct-tabs");
+  tabs.setAttribute("role", "group");
+  tabs.setAttribute("aria-label", "심사 조건");
+  const buttons = cutoffCases.map(([, label], i) => {
+    const button = add(tabs, "button", null, label);
+    button.type = "button";
+    button.onclick = () => show(i);
+    return button;
+  });
+  const body = add(root, "div", "ct-body");
+  function range(start, end) {
+    if (start === null) return "없음";
+    return start === end ? String(start) : start + "–" + end;
+  }
+  function show(i) {
+    buttons.forEach((b, n) => b.setAttribute("aria-pressed", String(i === n)));
+    const group = data.groups[i];
+    const sum = (k) => group.reviews.reduce((acc, r) => acc + r.summary[k], 0);
+    body.replaceChildren();
+    const metrics = add(body, "div", "ho-metrics");
+    for (const [label, value] of [
+      ["심사 시각", group.cutoff],
+      ["공통 구간", range(group.start, group.end)],
+      ["유효한 종결", sum("resolved") + "건"],
+      ["근거 부족", sum("unsupported") + "건"],
+    ]) {
+      const tile = add(metrics, "div", "ho-tile");
+      add(tile, "span", "ho-muted", label);
+      add(tile, "strong", null, value);
+    }
+    const note = add(body, "p", "ct-note", cutoffCases[i][4]);
+    note.setAttribute("role", "status");
+    const grid = add(body, "div", "ct-grid");
+    const plot = add(grid, "div", "ct-plot");
+    const heading = add(plot, "div", "ho-top");
+    add(heading, "h3", null, "사건별 유효 구간");
+    add(heading, "span", "ct-key", "심사 시각 " + group.cutoff);
+    const axis = add(plot, "div", "ct-row ct-axis");
+    add(axis, "span", null, "모델");
+    const ticks = add(axis, "div", "ct-ticks");
+    for (const t of [1, 12, 24, 36, 48]) add(ticks, "span", null, t);
+    add(axis, "span", null, "구간");
+    add(axis, "span", null, "판정");
+    const decisions = add(grid, "div", "ct-gates");
+    add(decisions, "h3", null, "모델별 배포 심사");
+    for (const r of group.reviews) {
+      const card = add(decisions, "div", "ct-card");
+      const top = add(card, "div", "ho-top");
+      const block = r.decision.status === "block";
+      add(top, "b", null, r.model);
+      add(
+        top,
+        "b",
+        "rg-status rg-" + r.decision.status,
+        block ? "배포 차단" : "배포 보류",
+      );
+      add(
+        card,
+        "p",
+        null,
+        "종결 " +
+          r.windows.length +
+          "건 중 근거 부족 " +
+          r.summary.unsupported +
+          "건",
+      );
+      add(
+        card,
+        "span",
+        "ho-muted",
+        "기본 이관 " +
+          r.summary.cases +
+          "건 · 대기 " +
+          r.summary.pending +
+          "건",
+      );
+      for (const w of r.windows) {
+        const row = add(plot, "div", "ct-row ct-" + w.finding.reason);
+        add(row, "span", null, r.model);
+        const track = add(row, "div", "ct-track");
+        track.setAttribute("aria-hidden", "true");
+        if (w.start !== null) {
+          const bar = add(track, "span", "ct-bar");
+          bar.style.gridColumn = w.start + " / " + (w.end + 1);
+        }
+        const marker = add(track, "span", "ct-marker");
+        marker.style.gridColumn = String(group.cutoff);
+        add(row, "span", null, range(w.start, w.end));
+        add(row, "b", null, reasonLabels[w.finding.reason]);
+      }
+    }
+    add(
+      decisions,
+      "p",
+      "ho-muted",
+      "두 모델의 11건을 합쳐 공통 구간을 구합니다. 배포 심사는 모델별 명단 전체에 적용합니다.",
+    );
+  }
+  show(3);
+}

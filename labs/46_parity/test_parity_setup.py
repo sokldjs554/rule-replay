@@ -18,6 +18,7 @@ from rule_replay.experiments import (
     disclosure_report,
     handoff_backfill_report,
     handoff_closure_report,
+    handoff_cutoff_report,
     handoff_finalize_report,
     handoff_report,
     handoff_snapshot_report,
@@ -104,6 +105,7 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
         "return_handoff_backfill",
         "return_handoff_finalize",
         "return_handoff_snapshot",
+        "return_handoff_cutoff",
         "return_deferred",
         "return_reconcile",
         "return_reservation",
@@ -426,3 +428,17 @@ def test_snapshot_matches_public_api_and_original_roster(published):
         assert base["summary"] == prev["groups"][0]["summary"]
         assert stable["summary"] == prev["groups"][1]["summary"]
         assert run["orders"] == prev["groups"][1]["markers"]
+
+
+def test_cutoff_matches_verified_snapshots(published):
+    folder, _ = published
+    data = json.loads((folder / "site" / "evidence.json").read_bytes())
+    report = data["return_handoff_cutoff"]
+    assert report == handoff_cutoff_report.report().model_dump(mode="json")
+    assert report["release_evidence"] is False
+    for view, prev in zip(
+        report["groups"][0]["reviews"], data["return_handoff_snapshot"]["runs"], strict=True
+    ):
+        assert view["model"] == prev["model"]
+        assert view["summary"] == prev["groups"][1]["summary"]
+        assert len(view["windows"]) == prev["groups"][1]["markers"]

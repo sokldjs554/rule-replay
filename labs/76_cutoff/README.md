@@ -14,7 +14,7 @@ uv run --frozen pytest -q labs/76_cutoff/test_cutoff_setup.py
 uv run --frozen python labs/76_cutoff/cutoff_demo.py
 ```
 
-환경 검사 12개와 관측 기록 미리보기는 구현 전에도 실행된다. [cutoff.py](cutoff.py)의 함수 2개와 [test_cutoff_custom.py](test_cutoff_custom.py)의 테스트 2개를 작성한다. [계약 테스트](test_cutoff_contract.py) 72개는 제공된다. 함수는 입력만 사용하며 별도 조회나 저장을 하지 않는다. 실행기의 대조 이름, 정답표, 특정 명단 크기에 의존하지 않는다.
+[제출 구현](../../src/rule_replay/experiments/handoff_cutoff.py)을 패키지로 옮겨 [실습](cutoff.py)과 읽기 전용 API에서 함께 사용한다. 기본 CI는 환경 검사 12개, [계약 테스트](test_cutoff_contract.py) 72개와 [직접 작성한 테스트](test_cutoff_custom.py) 2개를 실행한다. [공개 데모](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff-cutoff)에서 사건별 구간과 심사 시각을 대조할 수 있다.
 
 ## 2. 입력과 출력
 
@@ -96,11 +96,11 @@ uv run --frozen ruff check labs/76_cutoff
 uv run --frozen ruff format --check labs/76_cutoff
 ```
 
-목표는 **86개 통과**다. 통합 전 기본 CI에는 이 실습의 환경 검사 12개만 포함한다. Docker가 있으면 미리보기나 `--check`에 `--layout postgres`, `--layout sqlite-pg`, `--layout pg-sqlite` 중 하나를 추가할 수 있다. 순서는 이관표, 주문 원장이다.
+통합 시점에 86개가 통과했다. Docker가 있으면 미리보기나 `--check`에 `--layout postgres`, `--layout sqlite-pg`, `--layout pg-sqlite` 중 하나를 추가할 수 있다. 순서는 이관표, 주문 원장이다.
 
 [실행기](../../src/rule_replay/experiments/handoff_cutoff_trial.py)는 실습 75의 종결 유지 대조에서 같은 11건을 사용한다. 전체 공통 구간은 두 모델의 11건을 함께 계산한다. 합성 배포 심사는 기존처럼 모델별로 적용한다. 종결을 주장한 사건의 근거가 부족하면 해당 모델을 차단한다. 다른 66건은 대기하므로 종결 11건이 모두 유효해도 배포는 보류된다.
 
-| 대조 | 심사 시각 | 예상 공통 구간 | 근거 부족 예상 건수 0.5B / 1.5B |
+| 대조 | 심사 시각 | 공통 구간 | 근거 부족 건수 0.5B / 1.5B |
 | --- | --- | --- | --- |
 | stable · 두 조회 사이 심사 | 23 | [23, 23] | 0 / 0 |
 | expired · 같은 기록으로 늦게 심사 | 46 | [23, 23] | 1 / 10 |
