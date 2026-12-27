@@ -2113,3 +2113,15 @@ uv run --frozen python labs/72_closure/closure_demo.py --check
 uv run --frozen python labs/72_closure/closure_demo.py --check --postgres
 uv run --frozen python -m rule_replay.experiments.handoff_closure_report
 ```
+
+## 실습 73 · 누락된 이관 보고 복원 환경
+
+[실습 안내](../labs/73_backfill/)에서 두 함수와 회귀 테스트를 작성한다. 실습 72의 고정 명단 77건과 원장 관측을 그대로 사용한다. SQLite 메모리 DB와 일회용 PostgreSQL 17.12에서 두 모델의 기본 입력과 대조 5종을 수집해 사건별 이력, 추가 보고, 원장 상태가 일치함을 확인했다.
+
+보관소는 한 SQL 문으로 해당 사건의 마지막 순번과 요청한 보고만 읽는다. 원본이 바뀌는 대조에서는 2번을 요청하기 전에 4번 보류를 추가했다. 응답 본문에 4번이 없어도 마지막 순번이 3에서 4로 바뀐다. 각 대조에서 11건씩 관측하며 서로 합산하지 않는다. 이는 두 관측 시점 사이의 변경을 재현한 합성 입력이다. 주문 원장과 보관소에 걸친 동시성 보장이나 제출 알고리즘의 성능 수치로 사용하지 않는다.
+
+```bash
+uv run --frozen pytest -q labs/73_backfill/test_backfill_setup.py
+uv run --frozen python labs/73_backfill/backfill_demo.py
+uv run --frozen python labs/73_backfill/backfill_demo.py --postgres
+```
