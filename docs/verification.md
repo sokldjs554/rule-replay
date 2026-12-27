@@ -2199,3 +2199,19 @@ uv run --frozen python labs/74_finalize/finalize_demo.py --check
 uv run --frozen python labs/74_finalize/finalize_demo.py --check --postgres
 uv run --frozen python -m rule_replay.experiments.handoff_finalize_report
 ```
+
+## 실습 75 · 서로 다른 저장소의 조회 기록
+
+[실습 75](../labs/75_snapshot/)에서는 실습 74의 정상 종결 대조에서 0.5B 1건, 1.5B 10건을 가져왔다. 동일한 11건을 일곱 조건에서 반복했다. 기본 이관 명단은 77건이며 반복 관측은 독립 표본 수를 늘리지 않는다.
+
+별도 SQL 연결에서 이관표와 원장을 조회했다. SQLite 두 연결을 기준으로 PostgreSQL 17 두 연결과 두 혼합 구성의 전체 기록을 비교했다. 네 구성에서 사건, 변경 번호, 보고, 종결 표시와 원장 응답이 일치했다. stable, open, stale은 사건당 3회, settled, skew, aba, busy는 5회 조회했다. aba에서는 첫 두 이관표의 종결 표시가 같았지만 변경 번호가 1에서 3으로 증가했고 두 번째 원장 조회에서 버전 차이가 드러났다.
+
+기본 검사는 환경과 관측값만 검증한다. 제출 함수의 판정과 합성 심사는 작성 후 별도로 확인한다. 임시 테이블에 변경 순서를 지정한 재현 실험으로 운영 부하나 동시 실행의 실패율을 측정하지 않았다.
+
+```bash
+uv run --frozen pytest -q labs/75_snapshot/test_snapshot_setup.py
+uv run --frozen python labs/75_snapshot/snapshot_demo.py
+uv run --frozen python labs/75_snapshot/snapshot_demo.py --layout postgres
+uv run --frozen python labs/75_snapshot/snapshot_demo.py --layout sqlite-pg
+uv run --frozen python labs/75_snapshot/snapshot_demo.py --layout pg-sqlite
+```
