@@ -2242,3 +2242,19 @@ uv run --frozen python labs/75_snapshot/snapshot_demo.py --check --layout postgr
 uv run --frozen python labs/75_snapshot/snapshot_demo.py --check --layout sqlite-pg
 uv run --frozen python labs/75_snapshot/snapshot_demo.py --check --layout pg-sqlite
 ```
+
+## 실습 76 · 심사 시각 대조 환경
+
+[실습 76](../labs/76_cutoff/)은 실습 75의 검증된 종결 유지 대조를 읽어 0.5B 1건, 1.5B 10건의 사건과 주문이 각각 중복되지 않음을 확인한다. 두 SQL 연결의 조회와 합성 심사를 한 실행기에서 순서대로 기록했다. 시각은 실행 순번이며 실제 지연 시간과 무관하다.
+
+일곱 대조에서 SQLite 두 연결, PostgreSQL 17 두 연결 및 두 혼합 구성의 전체 관측 기록이 일치했다. stable과 expired는 첫 조회 11쌍 및 재조회 11쌍이 완전히 같고 심사 순번만 23과 46으로 다르다. missing에는 재조회가 10쌍만 있다. 최초 종결 주장 11건과 기존 대기 66건은 유지한다. 대조마다 같은 사건을 재사용해 독립 표본 수는 증가하지 않는다.
+
+환경 검사와 판정 검사를 분리한다. 공통 유효 구간과 지정한 시각의 판정, 모델별 합성 심사는 제출 구현을 받아 검증한다. 운영 DB에 접근하지 않는다.
+
+```bash
+uv run --frozen pytest -q labs/76_cutoff/test_cutoff_setup.py
+uv run --frozen python labs/76_cutoff/cutoff_demo.py
+uv run --frozen python labs/76_cutoff/cutoff_demo.py --layout postgres
+uv run --frozen python labs/76_cutoff/cutoff_demo.py --layout sqlite-pg
+uv run --frozen python labs/76_cutoff/cutoff_demo.py --layout pg-sqlite
+```
