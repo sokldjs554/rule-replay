@@ -367,3 +367,157 @@ export function mountHandoffFinalize(root, data) {
     },
   });
 }
+
+// Independent fixture for the two stores. Each tuple lists the ticket reads in order.
+const snapshotConditions = [
+  ["base", "기본 이관", "pending", "waiting", [], [], [], []],
+  ["stable", "종결 유지", "resolved", "closed", [1, 1], [3, 3], [3, 3], [0]],
+  ["open", "미종결", "pending", "open", [1, 1], [3, 3], [null, null], [0]],
+  [
+    "settled",
+    "재조회 후 종결",
+    "resolved",
+    "closed",
+    [1, 2, 2],
+    [3, 3, 3],
+    [null, 3, 3],
+    [0, 0],
+  ],
+  [
+    "skew",
+    "새 보류 보고",
+    "unknown",
+    "source_changed",
+    [1, 2, 2],
+    [3, 4, 4],
+    [3, null, null],
+    [0, 0],
+  ],
+  [
+    "aba",
+    "취소 후 복구",
+    "disputed",
+    "ledger_changed",
+    [1, 3, 3],
+    [3, 3, 3],
+    [3, 3, 3],
+    [0, 1],
+  ],
+  [
+    "busy",
+    "연속 변경",
+    "unknown",
+    "unstable",
+    [1, 2, 3],
+    [3, 3, 3],
+    [3, null, 3],
+    [0, 0],
+  ],
+  [
+    "stale",
+    "이전 표시 잔존",
+    "unknown",
+    "source_changed",
+    [2, 2],
+    [4, 4],
+    [3, 3],
+    [0],
+  ],
+];
+
+function validateSnapshot(data) {
+  function run(model, orders) {
+    const groups = snapshotConditions.map(
+      ([
+        condition,
+        ,
+        status,
+        reason,
+        stamps,
+        through,
+        closed_at,
+        revision_deltas,
+      ]) => {
+        const marked = closed_at.at(-1) === 3;
+        return {
+          condition,
+          ...handoffTotals(orders, status, marked && status !== "resolved"),
+          ticket_reads: stamps.length * orders,
+          order_reads: revision_deltas.length * orders,
+          markers: marked ? orders : 0,
+          path: !stamps.length
+            ? null
+            : {
+                stamps,
+                through,
+                closed_at,
+                revision_deltas,
+                finding: { status, reason },
+              },
+        };
+      },
+    );
+    return { model, orders, groups };
+  }
+  checkHandoffResult(data, {
+    dataset: "return-handoff-snapshot-75",
+    release_evidence: false,
+    runs: [run("0.5B", 1), run("1.5B", 10)],
+  });
+}
+
+export function mountHandoffSnapshot(root, data) {
+  validateSnapshot(data);
+  const reasons = {
+    stable:
+      "원장 조회 전후에 변경 번호가 같습니다. 종결 순번과 원장 버전이 모두 기준과 일치합니다.",
+    open: "원장은 일치하지만 이관표에 종결 표시가 없어 대기를 유지합니다.",
+    settled:
+      "첫 구간에서 종결 표시가 생겼습니다. 두 번째 구간에서 표시가 유지되고 원장도 일치했습니다.",
+    skew: "원장이 일치하기 전에 4번 보류 보고가 들어와 종결 표시가 취소됐습니다. 새 보고를 검토해야 합니다.",
+    aba: "종결 표시가 사라진 동안에만 원장이 일치했습니다. 표시가 돌아왔을 때 변경 번호는 1에서 3으로 뛰었고, 다시 읽은 원장 버전도 달라졌습니다.",
+    busy: "두 구간 모두 변경 번호가 증가했습니다. 다섯 번의 조회로 종결 근거를 확인할 수 없어 배포를 차단했습니다.",
+    stale:
+      "4번 보류 보고가 들어왔지만 3번 종결 표시가 남았습니다. 조회 중 변경이 없어도 이전 표시는 유효하지 않습니다.",
+  };
+  mountHandoffResult(root, data, {
+    title: "이관표와 주문 원장 시점 대조",
+    group: "시점 대조 조건",
+    options: snapshotConditions,
+    initial: 5,
+    note: "같은 합성 사건을 일곱 조건에서 반복했습니다. 순서도는 사건 한 건의 조회 과정입니다. 판정은 조회 시점에만 유효하며 운영 배포에 쓰이지 않습니다.",
+    path: (g) => g.path,
+    claims: ({ sum }) => sum((g) => g.markers),
+    render({ card, t, sum, condition, explain }) {
+      t.stamps.forEach((stamp, i) => {
+        const marker = t.closed_at[i];
+        card(
+          2 * i + 1 + " · 이관표",
+          "변경 번호 " + stamp,
+          "보고 " +
+            t.through[i] +
+            " · " +
+            (marker === null ? "미종결" : "종결 " + marker),
+          i > 0 && stamp !== t.stamps[i - 1],
+        );
+        if (i < t.revision_deltas.length) {
+          const delta = t.revision_deltas[i];
+          card(
+            2 * i + 2 + " · 주문 원장",
+            delta ? "버전 +" + delta : "버전 일치",
+            i ? "재조회" : "첫 조회",
+            delta !== 0,
+          );
+        }
+      });
+      explain(
+        reasons[condition],
+        "대조 대상 전체 조회 · 이관표 " +
+          sum((g) => g.ticket_reads) +
+          "회 · 원장 " +
+          sum((g) => g.order_reads) +
+          "회",
+      );
+    },
+  });
+}

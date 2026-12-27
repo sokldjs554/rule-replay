@@ -42,6 +42,7 @@ import "../showcase/disclosure-panel.css";
 import {
   mountHandoffBackfill,
   mountHandoffFinalize,
+  mountHandoffSnapshot,
 } from "../showcase/handoff-results.js";
 import { mountHandoffClosure } from "../showcase/handoff-closure-panel.js";
 import "../showcase/handoff-closure-panel.css";
@@ -215,6 +216,13 @@ const views = [
     label: "조건부 종결 검증",
     cls: "ho-panel hc-panel fn-panel",
     mount: mountHandoffFinalize,
+  },
+  {
+    name: "return-handoff-snapshot",
+    title: "시점 대조",
+    label: "이관표와 주문 원장 시점 대조",
+    cls: "ho-panel hc-panel fn-panel snap-panel",
+    mount: mountHandoffSnapshot,
   },
 ] as const;
 type View = (typeof views)[number];

@@ -87,6 +87,10 @@ def _capture(db: Stores, name: str, stored: Receipt) -> Capture:
 def sources(pg: Postgres | None = None):
     batches = backfill.replay(pg)
     prior = handoff_finalize_trial.from_backfill(batches, pg, finalize_once)
+    return from_finalized(batches, prior)
+
+
+def from_finalized(batches, prior):
     handoff_finalize_report.project(prior)
     return tuple((batch.source, run) for batch, run in zip(batches, prior, strict=True))
 
@@ -140,10 +144,12 @@ def inspect(case: Capture, name: str, audit: Audit) -> Finding:
     return actual
 
 
-def check(batch: Batch, name: str, audit: Audit):
+def evaluate(batch: Batch, name: str, audit: Audit):
+    findings = []
     rows = {}
     for case in batch.groups[name]:
         finding = inspect(case, name, audit)
+        findings.append(finding)
         key = case.guard.ticket.incident
         if key in rows:
             raise ValueError("동일한 사건을 중복 집계할 수 없습니다.")
@@ -158,4 +164,9 @@ def check(batch: Batch, name: str, audit: Audit):
     decision = review(source, summary)
     if decision.status != ("hold" if name == "base" else EXPECTED[name][2]):
         raise ValueError("종결 표시와 배포 심사 결과가 다릅니다.")
+    return tuple(findings), summary, decision
+
+
+def check(batch: Batch, name: str, audit: Audit):
+    _, summary, decision = evaluate(batch, name, audit)
     return summary, decision

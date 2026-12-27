@@ -2206,7 +2206,7 @@ uv run --frozen python -m rule_replay.experiments.handoff_finalize_report
 
 별도 SQL 연결에서 이관표와 원장을 조회했다. SQLite 두 연결을 기준으로 PostgreSQL 17 두 연결과 두 혼합 구성의 전체 기록을 비교했다. 네 구성에서 사건, 변경 번호, 보고, 종결 표시와 원장 응답이 일치했다. stable, open, stale은 사건당 3회, settled, skew, aba, busy는 5회 조회했다. aba에서는 첫 두 이관표의 종결 표시가 같았지만 변경 번호가 1에서 3으로 증가했고 두 번째 원장 조회에서 버전 차이가 드러났다.
 
-기본 검사는 환경과 관측값만 검증한다. 제출 함수의 판정과 합성 심사는 작성 후 별도로 확인한다. 임시 테이블에 변경 순서를 지정한 재현 실험으로 운영 부하나 동시 실행의 실패율을 측정하지 않았다.
+제출 함수를 통합해 기본 검사에서 환경과 관측값, 판정, 합성 심사를 함께 검증한다. 임시 테이블에 변경 순서를 지정한 재현 실험으로 운영 부하나 동시 실행의 실패율을 측정하지 않았다.
 
 ```bash
 uv run --frozen pytest -q labs/75_snapshot/test_snapshot_setup.py
@@ -2214,4 +2214,31 @@ uv run --frozen python labs/75_snapshot/snapshot_demo.py
 uv run --frozen python labs/75_snapshot/snapshot_demo.py --layout postgres
 uv run --frozen python labs/75_snapshot/snapshot_demo.py --layout sqlite-pg
 uv run --frozen python labs/75_snapshot/snapshot_demo.py --layout pg-sqlite
+```
+
+### 실습 75 통합 결과
+
+제출한 두 함수로 각 구성의 SQL 조회 기록을 재생했다. 네 구성 모두 아래 집계와 같았다. 표는 두 모델의 기본 이관 77건을 합산한다. 각 대조는 이 중 같은 11건에 적용했고 나머지 66건은 대기를 유지했다.
+
+| 조건 | 이관표 / 원장 조회 | 해결 | 대기 | 불일치 | 미확인 | 근거 없는 종결 | 합성 심사 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| base | 0 / 0 | 0 | 77 | 0 | 0 | 0 | 보류 |
+| stable | 22 / 11 | 11 | 66 | 0 | 0 | 0 | 보류 |
+| open | 22 / 11 | 0 | 77 | 0 | 0 | 0 | 보류 |
+| settled | 33 / 22 | 11 | 66 | 0 | 0 | 0 | 보류 |
+| skew | 33 / 22 | 0 | 66 | 0 | 11 | 0 | 보류 |
+| aba | 33 / 22 | 0 | 66 | 11 | 0 | 11 | 차단 |
+| busy | 33 / 22 | 0 | 66 | 0 | 11 | 11 | 차단 |
+| stale | 22 / 11 | 0 | 66 | 0 | 11 | 11 | 차단 |
+
+aba에서 최초 원장 응답을 재사용하면 변경된 버전을 놓친다. 두 구간의 경계에 해당하는 이관표만 재사용하고 원장을 새로 읽어 변경을 확인했다. busy에서는 5회에서 멈췄다. skew와 stale은 새 보고로 인해 모두 미확인이지만 stale에는 이전 종결 표시가 남아 차단됐다.
+
+`GET /v1/experiments/return-handoff-snapshot`과 [공개 데모](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff-snapshot)는 관측 기록과 집계 결과를 검증한 뒤 공통 조회 경로만 공개한다. 사건과 주문 식별자, 접수 키를 공개하지 않는다. 이 결과는 합성 실험으로 운영 배포 근거에서 제외한다.
+
+```bash
+uv run --frozen pytest -q labs/75_snapshot tests/test_handoff_snapshot_report.py
+uv run --frozen python labs/75_snapshot/snapshot_demo.py --check
+uv run --frozen python labs/75_snapshot/snapshot_demo.py --check --layout postgres
+uv run --frozen python labs/75_snapshot/snapshot_demo.py --check --layout sqlite-pg
+uv run --frozen python labs/75_snapshot/snapshot_demo.py --check --layout pg-sqlite
 ```

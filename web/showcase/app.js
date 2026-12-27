@@ -145,6 +145,13 @@ async function start() {
   mountRecoveryGate(gate, data.return_recovery_gate);
   const ledger = byId("write-audit-panel");
   mountWriteAudit(ledger, data.return_write_audit);
+  const snapshots = byId("handoff-snapshot-panel");
+  mountHandoffSnapshot(snapshots, data.return_handoff_snapshot);
+  const restoredUnsupported = data.return_handoff_snapshot.runs.reduce(
+    (n, r) =>
+      n + r.groups.find((g) => g.condition === "aba").summary.unsupported,
+    0,
+  );
   const finalize = byId("handoff-finalize-panel");
   mountHandoffFinalize(finalize, data.return_handoff_finalize);
   const reopenedMarks = data.return_handoff_finalize.runs.reduce(
@@ -192,6 +199,13 @@ async function start() {
     0,
   );
   const views = new Map([
+    [
+      "#handoff-snapshot",
+      [
+        snapshots,
+        "주문 원장을 읽기 전후로 이관표의 변경 번호를 비교합니다. 번호가 증가하면 원장을 한 번 더 읽어 종결 근거를 확인합니다.",
+      ],
+    ],
     [
       "#handoff-finalize",
       [
@@ -389,7 +403,9 @@ async function start() {
     const inspectingClosure = current === "#handoff-closure";
     const inspectingBackfill = current === "#handoff-backfill";
     const inspectingFinalize = current === "#handoff-finalize";
+    const inspectingSnapshot = current === "#handoff-snapshot";
     const recoveryView =
+      inspectingSnapshot ||
       inspectingFinalize ||
       inspectingBackfill ||
       inspectingClosure ||
@@ -502,7 +518,7 @@ async function start() {
           observations + "개",
         ]
       : recoveryLabels;
-    const labels = inspectingFinalize
+    const closureLabels = inspectingFinalize
       ? [
           "저장된 종결 표시는 아직 유효할까?",
           "기본 이관",
@@ -527,6 +543,15 @@ async function start() {
               lateResolved + "건",
             ]
           : auditLabels;
+    const labels = inspectingSnapshot
+      ? [
+          "두 기록은 같은 시점에 유효했을까?",
+          "기본 이관",
+          tickets + "건",
+          "표시 복구 후 근거 부족",
+          restoredUnsupported + "건",
+        ]
+      : closureLabels;
     periodLabels.forEach((el, i) => {
       el.textContent = labels[i];
     });
