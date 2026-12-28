@@ -14,7 +14,7 @@ uv run --frozen pytest -q labs/77_promotion/test_promotion_setup.py
 uv run --frozen python labs/77_promotion/promotion_demo.py
 ```
 
-환경 검사 15개와 26개 입력 미리보기는 구현 전에 실행할 수 있다. [promotion.py](promotion.py)와 [test_promotion_custom.py](test_promotion_custom.py) 두 파일만 작성한다. [계약 테스트](test_promotion_contract.py) 72개는 제공된다. 구현에서 대조 이름, 실행기 정답표, 특정 명단 크기에 의존하지 않는다.
+[제출 구현](../../src/rule_replay/experiments/handoff_promotion.py)을 [promotion.py](promotion.py)에서 가져온다. 환경 검사 15개, [계약 테스트](test_promotion_contract.py) 72개, [직접 작성한 테스트](test_promotion_custom.py) 2개를 함께 실행한다. 구현에서 대조 이름, 실행기 정답표, 특정 명단 크기에 의존하지 않는다.
 
 ## 2. 작은 입력 예시
 
@@ -96,7 +96,7 @@ uv run --frozen ruff check labs/77_promotion
 uv run --frozen ruff format --check labs/77_promotion
 ```
 
-목표는 **89개 통과**다. 제출 전 기본 CI는 이 실습의 환경 검사 15개만 실행한다. Docker를 사용할 수 있으면 미리보기나 `--check` 뒤에 `--postgres`를 붙여 일회용 PostgreSQL 17로 확인할 수 있다.
+기본 CI는 실습 89개를 모두 검사한다. [검증 결과](../../docs/verification.md#promotion-77)에서 별도 API 검사도 확인할 수 있다. Docker를 사용할 수 있으면 미리보기나 `--check` 뒤에 `--postgres`를 붙여 일회용 PostgreSQL 17로 확인할 수 있다.
 
 ## 7. 실험 범위와 검증 기준
 

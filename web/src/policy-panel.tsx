@@ -42,12 +42,14 @@ import "../showcase/disclosure-panel.css";
 import {
   mountHandoffBackfill,
   mountHandoffCutoff,
+  mountHandoffPromotion,
   mountHandoffFinalize,
   mountHandoffSnapshot,
 } from "../showcase/handoff-results.js";
 import { mountHandoffClosure } from "../showcase/handoff-closure-panel.js";
 import "../showcase/handoff-closure-panel.css";
 import "../showcase/handoff-cutoff-panel.css";
+import "../showcase/handoff-promotion-panel.css";
 import { Experiment } from "./evidence";
 
 const views = [
@@ -232,6 +234,13 @@ const views = [
     label: "종결 근거의 공통 구간",
     cls: "ho-panel ct-panel",
     mount: mountHandoffCutoff,
+  },
+  {
+    name: "return-handoff-promotion",
+    title: "전환 검증",
+    label: "5% 카나리 전환 검증",
+    cls: "ho-panel pm-panel",
+    mount: mountHandoffPromotion,
   },
 ] as const;
 type View = (typeof views)[number];

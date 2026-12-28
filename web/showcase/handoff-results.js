@@ -575,8 +575,8 @@ const cutoffCases = [
   ],
 ];
 
-function validateCutoff(data) {
-  const groups = cutoffCases.map(([condition, , cutoff, common]) => {
+function expectedCutoffGroups() {
+  return cutoffCases.map(([condition, , cutoff, common]) => {
     const windows = Array.from({ length: 11 }, (_, i) => {
       let start = 3 + 2 * i,
         end = 43 - 2 * i;
@@ -641,9 +641,11 @@ function validateCutoff(data) {
     });
     return { condition, cutoff, start: common, end: common, reviews };
   });
+}
+function validateCutoff(data) {
   checkHandoffResult(data, {
     dataset: "return-handoff-cutoff-76",
-    groups,
+    groups: expectedCutoffGroups(),
     release_evidence: false,
   });
 }
@@ -766,4 +768,190 @@ export function mountHandoffCutoff(root, data) {
     );
   }
   show(3);
+}
+
+// Reuse the verified cutoff schedule, keeping the isolated approvals in a separate series.
+function validatePromotion(data) {
+  const observed = expectedCutoffGroups().flatMap(({ condition, reviews }) =>
+    reviews.map((r) => ({
+      cohort: r.model,
+      condition,
+      cases: r.summary.cases,
+      claims: r.windows.length,
+      decision: r.decision,
+      outcome: "denied",
+      calls: 0,
+      writes: 0,
+      revision: 1,
+      percent: 0,
+    })),
+  );
+  const base = { cohort: "control", cases: 11, claims: 11 };
+  function denied(condition, status, ...reasons) {
+    return {
+      ...base,
+      condition,
+      decision: { status, reasons },
+      outcome: "denied",
+      calls: 0,
+      writes: 0,
+      revision: 1,
+      percent: 0,
+    };
+  }
+  function attempted(condition, outcome, writes, revision, percent) {
+    return {
+      ...base,
+      condition,
+      decision: { status: "pass", reasons: [] },
+      outcome,
+      calls: 1,
+      writes,
+      revision,
+      percent,
+    };
+  }
+  checkHandoffResult(data, {
+    dataset: "return-handoff-promotion-77",
+    release_evidence: false,
+    observed,
+    controls: [
+      denied("no_approval", "hold", "approval"),
+      denied("self", "block", "reviewer"),
+      denied("new_generation", "block", "generation"),
+      denied("expired", "expired", "expired"),
+      denied("old_bundle", "block", "false_completion", "incomplete", "bundle"),
+      denied("outside", "block", "false_completion", "incomplete"),
+      attempted("ready", "applied", 1, 2, 5),
+      attempted("revoked", "conflict", 0, 2, 0),
+      attempted("deadline", "conflict", 0, 1, 0),
+      attempted("peer", "conflict", 0, 2, 5),
+      attempted("lost_commit", "unknown", 1, 2, 5),
+      attempted("lost_rollback", "unknown", 0, 1, 0),
+    ],
+  });
+}
+
+export function mountHandoffPromotion(root, data) {
+  validatePromotion(data);
+  const gates = {
+    pass: ["통과", "ok"],
+    hold: ["보류", "hold"],
+    block: ["차단", "block"],
+    expired: ["만료", "hold"],
+  };
+  const replies = {
+    unknown: "결과 미확인",
+    applied: "전환 확인",
+    denied: "요청 안 함",
+    conflict: "조건 불일치",
+  };
+  const names = {
+    lost_commit: "커밋 후 응답 유실",
+    lost_rollback: "롤백 후 응답 유실",
+    ready: "정상 전환",
+    revoked: "승인 취소",
+    deadline: "저장 직전 만료",
+    peer: "다른 작업자가 먼저 전환",
+    no_approval: "승인 없음",
+    self: "본인 승인",
+    new_generation: "배포 세대 변경",
+    expired: "승인 후 24시간 경과",
+    old_bundle: "심사 시각 변경 후 이전 승인 사용",
+    outside: "종결 유효 구간 밖에서 재승인",
+  };
+  const groups = [
+    [
+      "응답 유실",
+      data.controls.slice(10),
+      "두 작업 모두 한 번만 요청했습니다. 같은 미확인 응답을 받아도 커밋 여부에 따라 최종 비율이 달라집니다.",
+    ],
+    [
+      "저장 시점",
+      data.controls.slice(6, 10),
+      "심사를 통과해도 저장 직전에 조건을 다시 확인합니다. 다른 작업자가 먼저 전환하면 내 저장은 0회이고 최종 비율은 5%입니다.",
+    ],
+    [
+      "승인 조건",
+      data.controls.slice(0, 6),
+      "승인 대상과 검토자, 유효 시간을 확인합니다. 새로 승인해도 종결 근거가 만료된 경우 전환을 차단합니다.",
+    ],
+    [
+      "기존 명단",
+      data.observed,
+      "종결을 보고한 11건 외에 66건이 대기 중입니다. 두 모델 모두 승인 기록이 없어 일곱 조건에서 전환을 요청하지 않았습니다.",
+    ],
+  ];
+  function add(parent, tag, cls, text) {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined) el.textContent = text;
+    parent.append(el);
+    return el;
+  }
+  const top = add(root, "div", "ho-top");
+  add(top, "h2", null, "5% 카나리 전환 검증");
+  add(top, "span", "ho-muted", "읽기 전용 · 운영 트래픽 변경 없음");
+  const tabs = add(root, "div", "ho-tabs");
+  tabs.setAttribute("role", "group");
+  tabs.setAttribute("aria-label", "전환 조건");
+  const buttons = groups.map(([label], i) => {
+    const b = add(tabs, "button", null, label);
+    b.type = "button";
+    b.onclick = () => show(i);
+    return b;
+  });
+  const body = add(root, "div", "pm-body");
+  body.setAttribute("aria-live", "polite");
+  function show(index) {
+    buttons.forEach((b, i) =>
+      b.setAttribute("aria-pressed", String(index === i)),
+    );
+    const [, rows, note] = groups[index];
+    const control = rows !== data.observed;
+    body.replaceChildren();
+    const heading = add(body, "div", "ho-top");
+    add(
+      heading,
+      "h3",
+      null,
+      control ? "합성 대조 · 종결 11건만 격리" : "기존 명단 · 모델별 심사 14건",
+    );
+    add(
+      heading,
+      "span",
+      "ho-muted",
+      control ? "각 대조는 0%에서 시작" : "0.5B 7건 · 1.5B 70건",
+    );
+    add(body, "p", "pm-note", note);
+    const grid = add(body, "div", "pm-grid");
+    for (const r of rows) {
+      const card = add(grid, "article", "pm-card");
+      const title = add(card, "div", "ho-top");
+      const label = control
+        ? names[r.condition]
+        : cutoffCases.find(([id]) => id === r.condition)[1] + " · " + r.cohort;
+      add(title, "h3", null, label);
+      const [status, color] = gates[r.decision.status];
+      add(title, "b", "rg-status rg-" + color, "심사 " + status);
+      const details = add(card, "dl", "pm-details");
+      for (const [key, value] of [
+        ["전환 요청", r.calls + "회"],
+        ["작업자 응답", replies[r.outcome]],
+        ["작업자 저장", r.writes + "회"],
+      ]) {
+        const item = add(details, "div");
+        add(item, "dt", "ho-muted", key);
+        add(item, "dd", null, value);
+      }
+      const state = add(
+        card,
+        "div",
+        "ho-top pm-state" + (r.percent ? " pm-active" : ""),
+      );
+      add(state, "span", null, "별도 조회 · 개정 " + r.revision);
+      add(state, "strong", null, r.percent + "%");
+    }
+  }
+  show(0);
 }

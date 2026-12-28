@@ -33,6 +33,7 @@ from rule_replay.experiments import (
     handoff_closure_report,
     handoff_cutoff_report,
     handoff_finalize_report,
+    handoff_promotion_report,
     handoff_report,
     handoff_snapshot_report,
     load_capture,
@@ -326,6 +327,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return safeguard_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "정책 대조 기록을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/return-handoff-promotion")
+    def handoff_promotion_summary() -> handoff_promotion_report.Report:
+        """Replay a disposable canary register and return only verified aggregates."""
+        try:
+            return handoff_promotion_report.report()
+        except (ValueError, OSError, sqlite3.Error) as error:
+            raise HTTPException(503, "카나리 전환 기록을 검증할 수 없습니다.") from error
 
     @api.get("/v1/experiments/return-handoff-cutoff")
     def handoff_cutoff_summary() -> handoff_cutoff_report.Report:

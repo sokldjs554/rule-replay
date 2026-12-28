@@ -2285,16 +2285,32 @@ uv run --frozen python labs/76_cutoff/cutoff_demo.py --check --layout sqlite-pg
 uv run --frozen python labs/76_cutoff/cutoff_demo.py --check --layout pg-sqlite
 ```
 
-## 실습 77 · 승인 근거와 조건부 카나리 전환 환경
+<a id="promotion-77"></a>
+
+## 실습 77 · 승인 근거와 조건부 카나리 전환
 
 [실습 77](../labs/77_promotion/)에서는 실습 76의 일곱 조건을 두 모델별로 분리했다. 명단 77건과 대기 66건을 유지하는 심사 입력 14개와 종결 11건만 별도 추출해 정책 확인, 표본 충족, 구간 하한, 독립 승인을 합성한 대조 입력 12개를 구별한다. 두 집단의 결과를 합산하지 않는다.
 
 SQLite와 PostgreSQL 17에서 26개 입력이 일치했다. 세 연결에서 저장 조건을 직접 검사했다. 승인 후 86,399초에는 5%가 저장됐고 86,400초에는 0%가 유지됐다. 승인 취소와 롤백 뒤에도 0%를 확인했다. 다른 작업자가 먼저 전환하면 최초 작업자의 추가 저장은 0회였고 관측 연결에는 5%가 남았다. 시간은 실험용 DB에서 제어했다. 실습 76의 심사 순번과 승인 경과 초는 독립적이다.
 
-이 결과는 저장소 환경 검증에 한정한다. 제출 함수의 배포 판정과 요청 횟수, 승인 내용, 실제 저장 여부는 제출 후 별도 대조한다. 응답 유실은 커밋 또는 롤백 직후 주입한다. 운영 승인이나 실제 트래픽 전환은 수행하지 않는다.
+제출한 두 함수와 회귀 테스트 두 개를 반영했다. SQLite와 PostgreSQL 17에서 26개 실행 결과가 같았다. 기존 명단은 보류 6건, 차단 8건이며 전환 요청과 저장은 모두 0회였다. 아래 표는 별도 합성 대조 12건만 다룬다. 각 행의 횟수는 조건 하나당 값이다.
+
+| 조건 | 건수 | 작업자 결과 | 요청 | 작업자 저장 | 별도 조회 |
+| --- | ---: | --- | ---: | ---: | ---: |
+| 승인 누락, 본인 승인, 세대 변경, 만료, 이전 승인, 유효 구간 이탈 | 6 | denied | 0 | 0 | 0% |
+| 정상 전환 | 1 | applied | 1 | 1 | 5% |
+| 승인 취소, 저장 시점 만료 | 2 | conflict | 1 | 0 | 0% |
+| 다른 작업자 선점 | 1 | conflict | 1 | 0 | 5% |
+| 커밋 직후 응답 유실 | 1 | unknown | 1 | 1 | 5% |
+| 롤백 직후 응답 유실 | 1 | unknown | 1 | 0 | 0% |
+
+응답 유실 후에는 재시도하지 않았다. 별도 연결에서 5%를 확인하더라도 다른 작업자가 먼저 저장했을 수 있어 자신의 성공으로 집계할 수 없다. 실험은 임시 테이블에서 고정된 순서로 진행했고 운영 승인이나 실제 트래픽 변경은 수행하지 않았다.
+
+`GET /v1/experiments/return-handoff-promotion`과 [공개 데모](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff-promotion)는 명단 크기와 종결 보고 건수, 심사 결과, 작업자 요청과 저장 횟수, 독립 조회 결과를 제공한다. 검증에 실패하면 API는 503을 반환한다.
 
 ```bash
-uv run --frozen pytest -q labs/77_promotion/test_promotion_setup.py
-uv run --frozen python labs/77_promotion/promotion_demo.py
-uv run --frozen python labs/77_promotion/promotion_demo.py --postgres
+uv run --frozen pytest -q labs/77_promotion tests/test_handoff_promotion_report.py
+uv run --frozen python labs/77_promotion/promotion_demo.py --check
+uv run --frozen python labs/77_promotion/promotion_demo.py --check --postgres
+uv run --frozen python -m rule_replay.experiments.handoff_promotion_report
 ```
