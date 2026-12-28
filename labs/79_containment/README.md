@@ -12,7 +12,7 @@ uv run --frozen pytest -q labs/79_containment/test_containment_setup.py
 uv run --frozen python labs/79_containment/containment_demo.py
 ```
 
-환경 검사 17개 통과와 미리보기 36줄을 확인한다. 이번에 수정할 파일은 **labs/79_containment** 안의 [containment.py](containment.py)와 [test_containment_custom.py](test_containment_custom.py)다. 네 곳의 `NotImplementedError`를 채우고 필요한 import를 추가한다. 구현은 실행 조건 이름, 정답표, DB 연결 또는 실측 결과를 사용하지 않는다.
+환경 검사 17개 통과와 미리보기 36줄을 확인한다. [containment.py](containment.py)는 [제출한 구현](../../src/rule_replay/experiments/handoff_containment.py)을 서비스와 함께 사용한다. [직접 작성한 테스트](test_containment_custom.py) 두 개도 기본 CI에 포함한다.
 
 ## 2. 입력과 예시
 
@@ -101,7 +101,7 @@ uv run --frozen ruff check labs/79_containment
 uv run --frozen ruff format --check labs/79_containment
 ```
 
-목표는 환경 17개, [계약 테스트](test_containment_contract.py) 108개, 직접 작성한 회귀 테스트 2개로 **127개 통과**다. 제출 전 기본 CI에는 환경 검사만 포함한다. Docker를 사용할 수 있으면 미리보기와 검증 명령에 `--postgres`를 추가해 일회용 PostgreSQL 17로 실행할 수 있다.
+환경 17개, [계약 테스트](test_containment_contract.py) 108개, 직접 작성한 회귀 테스트 2개로 **127개가 통과**했다. [검증 기록](../../docs/verification.md#containment-79)에서 실측 결과를 확인할 수 있다. Docker를 사용할 수 있으면 미리보기와 검증 명령에 `--postgres`를 추가해 일회용 PostgreSQL 17로 실행할 수 있다.
 
 ## 검증 범위
 

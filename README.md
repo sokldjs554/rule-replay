@@ -321,7 +321,7 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 [실습 78](labs/78_attribution/)에서는 전환 응답이 끊긴 뒤 최초 요청의 저장 주체를 한 번 조회해 판정했다. 합성 대조 18건 중 최초 작업자 4건, 다른 작업자 3건을 확인했고 7건은 근거 부족, 4건은 기록 모순으로 분류했다. [저장 주체 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff-attribution)에서 최종 비율이 같은 두 사례의 판정과 DB 실측값을 비교할 수 있다.
 
-[실습 79](labs/79_containment/)는 최초 전환을 저장한 작업자가 장애를 확인했을 때 현재 5% 경로를 복구할 수 있는지 검토한다. 심사 직후 다른 작업자가 이미 경로를 갱신했다면 이전 요청으로 덮어쓰지 않도록 저장 시점에 최초 전환 기록과 개정 번호를 다시 대조한다.
+[실습 79](labs/79_containment/)는 최초 전환을 저장한 작업자만 장애 발생 시 5% 경로를 복구하도록 제한한다. 합성 대조 36건 중 20건은 담당자 검토, 6건은 관측 유지, 10건은 복구 요청으로 판정했다. [조건부 복구 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff-containment)에서 같은 미확인 응답 뒤 실제 저장 비율이 0%와 5%로 갈리는 두 경우를 확인할 수 있다.
 
 ### 실험 비용 미리 계산
 

@@ -1104,3 +1104,234 @@ export function mountHandoffAttribution(root, data) {
   selects[1].value = presets[0][2];
   render();
 }
+
+// A frozen, public comparison schedule. The renderer only shows verified SQL observations.
+const monitorCases = [
+  ["empty", "관측 없음", [], "gap"],
+  ["healthy", "정상 관측", [7], "observe"],
+  ["exact_limits", "정확히 2%p · 1.5배", [7, 8], "observe"],
+  ["duplicate", "같은 관측 재전송", [7, 7], "observe"],
+  ["skipped_slot", "중간 구간 누락", [7, 9], "observe"],
+  ["missing_arm", "기준 통계 누락", [7, 8], "gap"],
+  ["reordered", "역순 도착과 재전송", [8, 7, 7], "degraded"],
+  ["first_trigger", "연속 악화 뒤 중대 장애", [9, 7, 8], "degraded"],
+  ["same_slot_trigger", "두 조건 동시 발생", [7, 8], "critical"],
+  ["contradiction", "같은 구간의 기록 충돌", [7, 8, 8], "duplicate"],
+  ["foreign", "다른 전환의 관측 혼입", [8, 7], "scope"],
+  ["prior_revision", "이전 개정의 관측 혼입", [8, 7], "scope"],
+];
+const rollbackRaces = [
+  ["advanced", "다른 작업자가 25%로 확대", "conflict", 3, 25],
+  ["cycled", "0% 복구 후 다시 5% 전환", "conflict", 4, 5],
+  ["peer_restore", "다른 작업자가 먼저 복구", "conflict", 3, 0],
+  ["receipt_lost", "전환 기록 소실", "conflict", 2, 5],
+  ["lost_commit", "복구 커밋 후 응답 유실", "unknown", 3, 0],
+  ["lost_rollback", "복구 롤백 후 응답 유실", "unknown", 2, 5],
+];
+
+function validateContainment(data) {
+  function expected(
+    group,
+    condition,
+    slots,
+    reason,
+    revision,
+    percent,
+    outcome,
+  ) {
+    const action = ["critical", "degraded"].includes(reason)
+      ? "restore"
+      : ["gap", "observe"].includes(reason)
+        ? "watch"
+        : "review";
+    const called = action === "restore";
+    const reply = outcome ?? (called ? "applied" : "skipped");
+    const writes = Number(reply === "applied" || condition === "lost_commit");
+    const cleared = Boolean(writes) || condition === "peer_restore";
+    return {
+      group,
+      condition,
+      slots,
+      attempt: {
+        plan: { action, reason, slot: called ? 8 : null },
+        outcome: reply,
+      },
+      calls: Number(called),
+      writes,
+      final: { generation: cleared ? 2 : 1, revision, percent },
+      cleared,
+    };
+  }
+  const originals = attributionCases.map(
+    ([id, , writer, state, , rev, pct]) => {
+      const reason =
+        state === "superseded"
+          ? state
+          : {
+              self: "critical",
+              peer: "peer",
+              unknown: "unverified",
+              disputed: "disputed",
+            }[writer];
+      return expected(
+        "original",
+        id,
+        [8],
+        reason,
+        id === "commit" ? 3 : rev,
+        id === "commit" ? 0 : pct,
+      );
+    },
+  );
+  const monitor = monitorCases.map(([id, , slots, reason]) => {
+    const restored = reason === "critical" || reason === "degraded";
+    return expected(
+      "monitor",
+      id,
+      slots,
+      reason,
+      restored ? 3 : 2,
+      restored ? 0 : 5,
+    );
+  });
+  const races = rollbackRaces.map(([id, , reply, rev, pct]) =>
+    expected("race", id, [7, 8], "degraded", rev, pct, reply),
+  );
+  checkHandoffResult(data, {
+    dataset: "return-handoff-containment-79",
+    controls: [...originals, ...monitor, ...races],
+    release_evidence: false,
+  });
+}
+
+export function mountHandoffContainment(root, data) {
+  validateContainment(data);
+  const add = handoffElement;
+  const rows = new Map(data.controls.map((r) => [r.condition, r]));
+  const groups = [
+    ["최초 전환", attributionCases, "commit"],
+    ["장애 관측", monitorCases, "reordered"],
+    ["저장 경합", rollbackRaces.slice(0, 4), "cycled"],
+    ["응답 유실", rollbackRaces.slice(4), "lost_commit"],
+  ];
+  const reasons = {
+    critical: "중대 장애가 감지돼 통계가 부족해도 즉시 복구를 요청했습니다.",
+    degraded:
+      "구간 7과 8이 연속으로 악화돼 구간 8에서 복구 조건을 충족했습니다.",
+    unverified: "최초 전환을 확인할 근거가 부족해 담당자에게 넘겼습니다.",
+    disputed: "전환 기록과 조회 결과가 모순돼 자동 복구를 중단했습니다.",
+    peer: "다른 작업자가 저장한 경로여서 최초 요청으로 복구할 수 없습니다.",
+    superseded:
+      "최초 전환 이후 경로가 변경됐습니다. 이전 개정으로 복구할 수 없습니다.",
+    scope: "다른 요청이나 개정에서 수집한 관측이 섞였습니다.",
+    duplicate: "같은 구간에 서로 다른 기록이 도착했습니다.",
+    gap: "마지막 관측이 없거나 비교에 필요한 통계가 빠졌습니다.",
+    observe: "연속된 두 구간에서 악화가 확인되지 않아 관측을 유지합니다.",
+  };
+  const changes = {
+    advanced: "저장 직전에 25%로 확대돼 이전 복구 요청이 거절됐습니다.",
+    cycled:
+      "비율은 다시 5%지만 개정이 2에서 4로 바뀌어 덮어쓰기가 차단됐습니다.",
+    peer_restore:
+      "다른 작업자가 먼저 복구했습니다. 최종 비율은 0%이고 최초 작업자의 저장은 0회입니다.",
+    receipt_lost: "최초 전환 기록이 사라져 저장 조건을 충족하지 못했습니다.",
+    lost_commit:
+      "응답이 끊겼지만 별도 조회에서 복구 저장과 승인 해제를 확인했습니다.",
+    lost_rollback:
+      "응답이 끊겼고 별도 조회에서는 기존 5% 경로와 승인이 유지됐습니다.",
+  };
+  const top = add(root, "div", "ho-top");
+  add(top, "h2", null, "5% 카나리 조건부 복구");
+  add(top, "span", "ho-muted", "합성 실험 · 운영 트래픽 변경 없음");
+  const tabs = add(root, "div", "ho-tabs");
+  tabs.setAttribute("role", "group");
+  tabs.setAttribute("aria-label", "복구 실험");
+  const pick = add(root, "div", "co-choice");
+  const label = add(pick, "label", "at-choice", "실행 조건");
+  const select = add(label, "select");
+  const slots = add(pick, "span", "ho-muted");
+  const body = add(root, "div", "co-result");
+  body.setAttribute("aria-live", "polite");
+  const buttons = groups.map(([name, cases], i) => {
+    const button = add(tabs, "button", null, name + " · " + cases.length);
+    button.type = "button";
+    button.onclick = () => show(i);
+    return button;
+  });
+  function show(index) {
+    buttons.forEach((b, i) =>
+      b.setAttribute("aria-pressed", String(index === i)),
+    );
+    const [, items, initial] = groups[index];
+    select.replaceChildren();
+    for (const [key, text] of items)
+      add(select, "option", null, text).value = key;
+    select.value = initial;
+    render();
+  }
+  function render() {
+    const row = rows.get(select.value);
+    const { plan, outcome } = row.attempt;
+    const [status, color] = {
+      review: ["담당자 검토", "hold"],
+      watch: ["관측 유지", "other"],
+      restore: ["복구 요청", "ok"],
+    }[plan.action];
+    const reply = {
+      skipped: "요청 안 함",
+      applied: "복구 확인",
+      conflict: "조건 불일치",
+      unknown: "결과 미확인",
+    }[outcome];
+    slots.textContent = "구간 도착 순서 · " + (row.slots.join(" → ") || "없음");
+    body.replaceChildren();
+    const cards = add(body, "div", "co-flow");
+    function stage(n, title, value, detail, accent) {
+      const card = add(cards, "div", "co-step");
+      const head = add(card, "div", "co-step-title");
+      add(head, "b", null, n);
+      add(head, "span", null, title);
+      add(card, "strong", "co-" + accent, value);
+      add(card, "span", "ho-muted", detail);
+    }
+    stage(
+      "01",
+      "장애 판정",
+      status,
+      plan.slot === null
+        ? "자동 복구 보류"
+        : "구간 " +
+            plan.slot +
+            " · " +
+            (plan.reason === "critical" ? "중대 장애" : "연속 악화"),
+      color,
+    );
+    stage(
+      "02",
+      "작업자 응답",
+      reply,
+      "호출 " + row.calls + "회 · 복구 저장 " + row.writes + "회",
+      outcome === "unknown" || outcome === "conflict" ? "hold" : "normal",
+    );
+    stage(
+      "03",
+      "DB 독립 조회",
+      row.final.percent + "%",
+      "세대 " +
+        row.final.generation +
+        " · 개정 " +
+        row.final.revision +
+        " · 승인 " +
+        (row.cleared ? "전체 해제" : "정보 잔존"),
+      "normal",
+    );
+    add(
+      body,
+      "p",
+      "co-explain",
+      changes[row.condition] ?? reasons[plan.reason],
+    );
+  }
+  select.onchange = render;
+  show(2);
+}
