@@ -73,6 +73,7 @@ export function Experiment<T>({
     | "return-handoff-finalize"
     | "return-handoff-snapshot"
     | "return-handoff-cutoff"
+    | "return-handoff-promotion"
     | "trace-comparison"
     | "trace-prompts"
     | "trace-guard"

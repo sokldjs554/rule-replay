@@ -317,7 +317,7 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 [실습 76](labs/76_cutoff/)에서는 종결을 보고한 11건이 함께 유효한 시각을 구했다. 동일한 조회 기록에서 순번 23에 심사하면 11건 모두 유효했고, 순번 46에는 11건 모두 근거가 부족해 두 모델의 합성 배포 심사를 차단했다. [공통 구간 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff-cutoff)에서 심사 시각과 사건별 구간을 대조할 수 있다.
 
-[실습 77](labs/77_promotion/)은 종결 근거와 승인 기록을 5% 카나리 전환에 연결한다. 기존 이관 명단을 유지한 모델별 심사 14개와 승인 취소, 만료, 동시 전환, 응답 유실 등을 위한 합성 대조 12개를 분리했다.
+[실습 77](labs/77_promotion/)에서는 기존 명단 심사 14건이 보류 6건, 차단 8건으로 전환 요청 없이 끝났다. [전환 검증 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff-promotion)에서 별도의 합성 대조 12건을 볼 수 있다. 커밋과 롤백 직후 응답을 각각 끊으면 작업자는 두 경우 모두 결과를 확인할 수 없다. 별도 연결로 읽은 비율은 각각 5%와 0%였다.
 
 ### 실험 비용 미리 계산
 

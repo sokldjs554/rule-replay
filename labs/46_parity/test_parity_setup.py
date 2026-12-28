@@ -20,6 +20,7 @@ from rule_replay.experiments import (
     handoff_closure_report,
     handoff_cutoff_report,
     handoff_finalize_report,
+    handoff_promotion_report,
     handoff_report,
     handoff_snapshot_report,
     preflight_report,
@@ -106,6 +107,7 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
         "return_handoff_finalize",
         "return_handoff_snapshot",
         "return_handoff_cutoff",
+        "return_handoff_promotion",
         "return_deferred",
         "return_reconcile",
         "return_reservation",
@@ -442,3 +444,18 @@ def test_cutoff_matches_verified_snapshots(published):
         assert view["model"] == prev["model"]
         assert view["summary"] == prev["groups"][1]["summary"]
         assert len(view["windows"]) == prev["groups"][1]["markers"]
+
+
+def test_promotion_preserves_all_cutoff_decisions(published):
+    folder, _ = published
+    data = json.loads((folder / "site" / "evidence.json").read_bytes())
+    report = data["return_handoff_promotion"]
+    assert report == handoff_promotion_report.report().model_dump(mode="json")
+    assert [
+        (r["condition"], r["cohort"], r["cases"], r["claims"], r["decision"])
+        for r in report["observed"]
+    ] == [
+        (g["condition"], v["model"], v["summary"]["cases"], len(v["windows"]), v["decision"])
+        for g in data["return_handoff_cutoff"]["groups"]
+        for v in g["reviews"]
+    ]

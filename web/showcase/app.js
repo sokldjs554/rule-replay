@@ -145,6 +145,9 @@ async function start() {
   mountRecoveryGate(gate, data.return_recovery_gate);
   const ledger = byId("write-audit-panel");
   mountWriteAudit(ledger, data.return_write_audit);
+  const promotionPanel = byId("handoff-promotion-panel");
+  const promotion = data.return_handoff_promotion;
+  mountHandoffPromotion(promotionPanel, promotion);
   const cutoffPanel = byId("handoff-cutoff-panel");
   mountHandoffCutoff(cutoffPanel, data.return_handoff_cutoff);
   const cutoffOrders = data.return_handoff_cutoff.groups[0].reviews.reduce(
@@ -205,6 +208,13 @@ async function start() {
     0,
   );
   const views = new Map([
+    [
+      "#handoff-promotion",
+      [
+        promotionPanel,
+        "심사 판정과 작업자가 받은 응답을 확인한 뒤, 별도 연결에서 읽은 최종 비율과 비교합니다. 모든 전환은 임시 저장소에서 재현했습니다.",
+      ],
+    ],
     [
       "#handoff-cutoff",
       [
@@ -418,7 +428,9 @@ async function start() {
     const inspectingFinalize = current === "#handoff-finalize";
     const inspectingSnapshot = current === "#handoff-snapshot";
     const inspectingCutoff = current === "#handoff-cutoff";
+    const inspectingPromotion = current === "#handoff-promotion";
     const recoveryView =
+      inspectingPromotion ||
       inspectingCutoff ||
       inspectingSnapshot ||
       inspectingFinalize ||
@@ -567,15 +579,23 @@ async function start() {
           restoredUnsupported + "건",
         ]
       : closureLabels;
-    const labels = inspectingCutoff
+    const labels = inspectingPromotion
       ? [
-          "모든 종결 근거가 함께 유효한 때는?",
-          "기본 이관",
-          tickets + "건",
-          "종결 보고",
-          cutoffOrders + "건",
+          "응답이 끊겨도 전환은 저장됐을까?",
+          "기존 명단 심사",
+          promotion.observed.length + "건",
+          "합성 대조",
+          promotion.controls.length + "건",
         ]
-      : snapshotLabels;
+      : inspectingCutoff
+        ? [
+            "모든 종결 근거가 함께 유효한 때는?",
+            "기본 이관",
+            tickets + "건",
+            "종결 보고",
+            cutoffOrders + "건",
+          ]
+        : snapshotLabels;
     periodLabels.forEach((el, i) => {
       el.textContent = labels[i];
     });

@@ -1,4 +1,4 @@
-"""Exercise SQL safeguards and the input fixtures without importing the two stubs."""
+"""Exercise SQL safeguards and the input fixtures with both SQL adapters."""
 
 import os
 import re
@@ -7,8 +7,8 @@ from dataclasses import replace
 import pytest
 from promotion_demo import show
 
+from rule_replay.experiments import handoff_promotion_report, reconcile_pg
 from rule_replay.experiments import handoff_promotion_trial as trial
-from rule_replay.experiments import reconcile_pg
 from rule_replay.experiments.handoff_promotion_inputs import Change, bind, validate_review
 from rule_replay.experiments.handoff_promotion_store import register
 
@@ -87,7 +87,11 @@ def test_sqlite_and_postgres_registers(cases):
         assert match
         with reconcile_pg.sandbox(int(match[1])) as pg:
             probe(pg)
-            assert trial.scenarios(pg) == cases
+            pg_cases = trial.scenarios(pg)
+            assert pg_cases == cases
+            assert handoff_promotion_report.project(
+                pg_cases, pg
+            ) == handoff_promotion_report.project(cases)
 
 
 @pytest.mark.parametrize(
