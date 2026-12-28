@@ -2314,3 +2314,28 @@ uv run --frozen python labs/77_promotion/promotion_demo.py --check
 uv run --frozen python labs/77_promotion/promotion_demo.py --check --postgres
 uv run --frozen python -m rule_replay.experiments.handoff_promotion_report
 ```
+
+<a id="attribution-78"></a>
+
+## 실습 78 · 전환 기록과 현재 경로 대조 환경
+
+[실습 78](../labs/78_attribution/)은 77의 승인된 합성 대조 한 건을 가져온다. 요청자와 경쟁 작업자가 같은 Change를 보낼 수 있어 요청마다 별도 ID를 붙였다. 조건부 전환과 기록 추가를 한 트랜잭션으로 묶고 관측 연결에서 배포 대상과 목표 개정 번호로 기록을 조회한다. 중복 요청 ID로 기록 추가가 실패하면 경로 UPDATE도 취소된다.
+
+SQLite와 PostgreSQL 17에서 18개 조건의 저장 상태와 주입 후 조회 입력이 모두 일치했다. 두 DB에서 중복 ID 실패 후 개정 3, 0%가 유지됐고 기존 개정 2의 기록도 남았다. 아래는 저장소를 직접 관측한 일부 결과다.
+
+| 실행 조건 | 최초 작업자의 저장 횟수 | 조회 시 개정과 비율 | 최초 목표 개정의 기록 |
+| --- | ---: | --- | --- |
+| commit | 1 | 2 · 5% | 최초 작업자 |
+| peer | 0 | 2 · 5% | 경쟁 작업자 |
+| rollback | 0 | 1 · 0% | 없음 |
+| legacy | 1 | 2 · 5% | 없음 |
+| reset | 1 | 3 · 0% | 최초 작업자 |
+| back_to_five | 1 | 4 · 5% | 최초 작업자 |
+
+실행기는 최초 작업자의 저장 횟수를 별도 보관한다. 제출 함수에는 원래 요청과 조회 인터페이스만 전달한다. 저장소 검증과 제출 함수의 판정 검증은 분리한다. 복제본과 조회 오류는 합성 입력이며 경쟁 실행 순서도 고정했다. 운영 배포와 모델 성능 집계에 사용하지 않는다.
+
+```bash
+uv run --frozen pytest -q labs/78_attribution/test_attribution_setup.py
+uv run --frozen python labs/78_attribution/attribution_demo.py
+uv run --frozen python labs/78_attribution/attribution_demo.py --postgres
+```
