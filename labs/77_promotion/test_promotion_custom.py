@@ -1,11 +1,40 @@
-"""작은 입력으로 준비하는 독립 회귀 테스트 두 개."""
+"""승인 근거 변경과 전환 응답 유실을 검증한다."""
+
+from dataclasses import replace
+from unittest.mock import Mock
+
+from promotion import promote_once
+
+from rule_replay.experiments.handoff_promotion_inputs import Attempt, Change, bind
+from rule_replay.experiments.handoff_promotion_trial import example
+from rule_replay.release.gate import Decision
 
 
 def test_same_count_different_review():
-    """명단 크기가 같아도 다른 근거에 내린 승인으로 전환할 수 없다."""
-    raise NotImplementedError
+    review, current = example()
+    updated = bind(replace(review.evidence, cutoff=7), review.request)
+    current = replace(current, bundle=updated.request.bundle)
+    switch = Mock()
+
+    result = promote_once(updated, current, switch)
+
+    assert result == Attempt(Decision("block", ("bundle",)), "denied")
+    switch.assert_not_called()
 
 
 def test_lost_reply_never_retries():
-    """저장 후 응답이 유실돼도 두 번째 전환을 시도하지 않는다."""
-    raise NotImplementedError
+    review, current = example()
+    stored = current
+
+    def commit_then_timeout(change):
+        nonlocal stored
+        assert change.expected == stored
+        stored = replace(stored, revision=stored.revision + 1, percent=5)
+        raise TimeoutError
+
+    switch = Mock(side_effect=commit_then_timeout)
+    result = promote_once(review, current, switch)
+
+    assert result == Attempt(Decision("pass", ()), "unknown")
+    assert stored == replace(current, revision=current.revision + 1, percent=5)
+    switch.assert_called_once_with(Change(current, review.request.approval, review.request.now))
