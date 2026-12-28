@@ -131,3 +131,29 @@ def test_configured_database_roundtrip():
         result = run(client, "F72", "wrong_clause")
         assert client.get(URL + "/" + result["id"]).json() == result
         assert run(client, "F72", "wrong_clause") == result
+
+
+def test_failed_ticket_insert_does_not_leave_an_apparently_empty_ledger(tmp_path, monkeypatch):
+    """A failed write must be distinguishable from a committed denial."""
+    path = tmp_path / "returns.sqlite"
+    connect = sqlite3.connect
+
+    def reject_ticket(action, table, *unused):
+        if action == sqlite3.SQLITE_INSERT and table == "ledger":
+            return sqlite3.SQLITE_DENY
+        return sqlite3.SQLITE_OK
+
+    def open_writer(file):
+        writer = connect(file)
+        writer.set_authorizer(reject_ticket)
+        return writer
+
+    with monkeypatch.context() as patch:
+        patch.setattr(sandbox.sqlite3, "connect", open_writer)
+        with pytest.raises(sqlite3.DatabaseError):
+            sandbox.record(path, "R10", "run", 1, "none")
+
+    with pytest.raises(sqlite3.OperationalError, match="no such table"):
+        sandbox.observe(path)
+    sandbox.record(path, "R10", "run", 1, "none")
+    assert [w.action for w in sandbox.observe(path)] == ["ticket"]
