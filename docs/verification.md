@@ -2284,3 +2284,17 @@ uv run --frozen python labs/76_cutoff/cutoff_demo.py --check --layout postgres
 uv run --frozen python labs/76_cutoff/cutoff_demo.py --check --layout sqlite-pg
 uv run --frozen python labs/76_cutoff/cutoff_demo.py --check --layout pg-sqlite
 ```
+
+## 실습 77 · 승인 근거와 조건부 카나리 전환 환경
+
+[실습 77](../labs/77_promotion/)에서는 실습 76의 일곱 조건을 두 모델별로 분리했다. 명단 77건과 대기 66건을 유지하는 심사 입력 14개와 종결 11건만 별도 추출해 정책 확인, 표본 충족, 구간 하한, 독립 승인을 합성한 대조 입력 12개를 구별한다. 두 집단의 결과를 합산하지 않는다.
+
+SQLite와 PostgreSQL 17에서 26개 입력이 일치했다. 세 연결에서 저장 조건을 직접 검사했다. 승인 후 86,399초에는 5%가 저장됐고 86,400초에는 0%가 유지됐다. 승인 취소와 롤백 뒤에도 0%를 확인했다. 다른 작업자가 먼저 전환하면 최초 작업자의 추가 저장은 0회였고 관측 연결에는 5%가 남았다. 시간은 실험용 DB에서 제어했다. 실습 76의 심사 순번과 승인 경과 초는 독립적이다.
+
+이 결과는 저장소 환경 검증에 한정한다. 제출 함수의 배포 판정과 요청 횟수, 승인 내용, 실제 저장 여부는 제출 후 별도 대조한다. 응답 유실은 커밋 또는 롤백 직후 주입한다. 운영 승인이나 실제 트래픽 전환은 수행하지 않는다.
+
+```bash
+uv run --frozen pytest -q labs/77_promotion/test_promotion_setup.py
+uv run --frozen python labs/77_promotion/promotion_demo.py
+uv run --frozen python labs/77_promotion/promotion_demo.py --postgres
+```
