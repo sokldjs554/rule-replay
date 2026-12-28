@@ -3938,6 +3938,21 @@ test("follow up unknown causes without rewriting initial metrics", async ({
   await expect(button(/세 요소 10/)).toHaveCount(0);
   await button(/세 요소 교체/).click();
   await expect(detail).toContainText("통과 1/10");
+  await expect(detail).toContainText("복합 원인 후보");
+  const candidate = detail.getByRole("button", {
+    name: "검색 + 모델 + 도구 교체 근거 보기",
+  });
+  await expect(candidate).toHaveAttribute("aria-pressed", "true");
+  await button(/단독 교체 5/).click();
+  await expect(candidate).toHaveAttribute("aria-pressed", "false");
+  await candidate.click();
+  await expect(
+    panel
+      .getByRole("row", { name: /^실제 원장/ })
+      .locator("td")
+      .last(),
+  ).toHaveText("저장 없음");
+
   const arms = panel.getByRole("group", { name: "교체 조건" });
   await expect(arms.getByRole("button")).toHaveCount(10);
   await arms.getByRole("button", { name: /통과/ }).click();
@@ -3951,4 +3966,49 @@ test("follow up unknown causes without rewriting initial metrics", async ({
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBeTruthy();
+});
+
+test("distinguish competing triplets, evidence gaps and ungrounded candidates", async ({
+  page,
+}) => {
+  await navigate(page, "판정 감사");
+  await page.getByRole("button", { name: "원인 분석" }).click();
+  const panel = page.getByRole("region", { name: "원인 분석" });
+  const button = (name: RegExp) => panel.getByRole("button", { name });
+  await button(/미확인 2/).click();
+  await button(/X20/).click();
+  const detail = panel.getByRole("region", { name: "추가 검증" });
+  let attempt = 0;
+  await page.route("**/causes/X20/followup", async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    const last = json.additional.at(-1);
+    attempt++;
+    if (attempt === 1) {
+      json.diagnosis.candidates = [last.fixed];
+    } else if (attempt === 2) {
+      last.result = "unknown";
+      json.diagnosis = { status: "unknown", candidates: [] };
+    } else {
+      last.result = "pass";
+      json.diagnosis.status = "ambiguous";
+      json.diagnosis.candidates.push(last.fixed);
+    }
+    await route.fulfill({ response, json });
+  });
+  await button(/세 요소 교체/).click();
+  await expect(detail.getByRole("alert")).toBeVisible();
+  await button(/세 요소 교체/).click();
+  const finding = detail.getByRole("region", { name: "추가 판정 근거" });
+  await expect(finding).toContainText("미확인 기록");
+  await expect(finding.getByRole("button")).toHaveCount(0);
+  await button(/X19/).click();
+  await button(/X20/).click();
+  await button(/세 요소 교체/).click();
+  await expect(finding).toContainText("여러 대안");
+  await expect(finding.getByRole("button")).toHaveCount(2);
+  await finding.getByRole("button").last().click();
+  await expect(
+    panel.getByRole("group", { name: "교체 조건" }).getByRole("button").last(),
+  ).toHaveAttribute("aria-pressed", "true");
 });

@@ -32,7 +32,7 @@
   line-height: 1.55;
   word-break: keep-all;
 }
-.cause-followup button {
+.cause-followup > button {
   background: white;
   color: var(--accent);
   border: 1px solid currentColor;
@@ -245,6 +245,18 @@
   border-radius: 10px;
   padding: 10px 14px;
   font-size: 0.86rem;
+}
+.cause-followup .cause-finding {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+.cause-followup .cause-finding[data-status="unknown"] {
+  padding: 8px;
+}
+.cause-followup .cause-finding button[aria-pressed="true"] {
+  color: white;
+  background: var(--accent);
 }
 .cause-finding[data-status="unknown"],
 .cause-finding[data-status="inconsistent"] {

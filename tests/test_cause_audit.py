@@ -222,6 +222,7 @@ def test_recheck_uses_same_ledger_once_and_never_writes_again(client, monkeypatc
     assert all(a["writes"] is None and a["result"] == "unknown" for a in data["initial"])
     assert all(a["writes"] == ["ticket"] and a["result"] == "pass" for a in data["additional"])
     assert data["kind"] == "reread"
+    assert data["diagnosis"] is None
 
 
 def test_persistent_outage_preserves_unknown(client, monkeypatch):
@@ -251,6 +252,10 @@ def test_triplet_followup_is_separate_and_version_bound(client):
     assert res.status_code == 200
     data = res.json()
     assert data["kind"] == "triples" and data["release_evidence"] is False
+    assert data["diagnosis"] == {
+        "status": "joint",
+        "candidates": [["retrieval", "model", "tool"]],
+    }
     assert data["initial"] == original["rows"][-1]["arms"]
     assert [a["fixed"] for a in data["additional"]] == [
         list(c) for c in combinations(causes.FACTORS, 3)
@@ -258,3 +263,29 @@ def test_triplet_followup_is_separate_and_version_bound(client):
     passed = [a for a in data["additional"] if a["result"] == "pass"]
     assert len(passed) == 1 and passed[0]["writes"] == [] and passed[0]["decision"] == "거절"
     assert client.post(URL).json() == original
+
+
+@pytest.mark.parametrize(
+    ("last_result", "status", "indices"),
+    [("pass", "ambiguous", (0, 9)), ("unknown", "unknown", ())],
+)
+def test_triplet_diagnosis_tracks_observations_not_the_injected_faults(
+    client, monkeypatch, last_result, status, indices
+):
+    original = causes.experiment
+
+    def vary_last(item, fixed, *args, **kwargs):
+        arm = original(item, fixed, *args, **kwargs)
+        if fixed == causes.TRIPLES[-1]:
+            return arm.model_copy(update={"result": last_result})
+        return arm
+
+    monkeypatch.setattr(causes, "experiment", vary_last)
+    response = follow(client, "X20", causes.suite_digest())
+    assert response.status_code == 200
+    report = response.json()
+    assert report["diagnosis"] == {
+        "status": status,
+        "candidates": [list(causes.TRIPLES[i]) for i in indices],
+    }
+    assert report["release_evidence"] is False
