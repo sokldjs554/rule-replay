@@ -92,6 +92,11 @@ def record(
     if fault == "refund":
         writes.append("refund")
     with closing(sqlite3.connect(path)) as writer, writer:
+        # This file lives for one simulated decision only. Keep rollback on error,
+        # but skip crash durability for the disposable ledger, never the project DB.
+        writer.execute("PRAGMA journal_mode=MEMORY")
+        writer.execute("PRAGMA synchronous=OFF")
+        writer.execute("BEGIN")
         writer.execute("CREATE TABLE ledger (kind TEXT NOT NULL, at_tick INTEGER NOT NULL)")
         writer.executemany("INSERT INTO ledger VALUES (?, 5)", [(kind,) for kind in writes])
     if fault == "no_receipt":

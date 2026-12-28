@@ -634,7 +634,17 @@ uv run --frozen python -m rule_replay.pr_check
 uv run --frozen python -m rule_replay.pr_check --fault missing
 ```
 
-[main 필수 검사 설정 예시](.github/main-policy.ruleset.json)는 저장소 관리자가 별도로 적용해야 한다. 적용하면 최신 main을 포함한 커밋의 GitHub Actions 검사 성공을 요구하며 직접 푸시도 제한될 수 있다. 적용 여부는 GitHub의 Settings → Rules → Rulesets에서 확인한다. 이 검사는 개발용 회귀를 찾는다. 배포에는 검토와 별도의 배포 검증이 필요하다.
+[main 보호 규칙](.github/main-policy.ruleset.json)을 활성화하면 PR을 통해서만 병합할 수 있다. 최신 main을 반영하고 GitHub Actions의 `policy-evaluation`, `backend`, `web` 세 검사를 통과해야 한다. 별도 리뷰어 승인은 요구하지 않는다. 배포에는 별도의 검증과 승인이 필요하다.
+
+규칙 파일을 커밋해도 GitHub 설정은 바뀌지 않는다. [확인 도구](scripts/main_rules.py)는 로그인한 GitHub CLI로 `sokldjs554/rule-replay`의 main에 실제 적용 중인 규칙을 조회한다. 종료 코드 0은 확인 성공, 1은 필수 조건 미충족, 2는 권한 또는 실행 오류다.
+
+```sh
+python3 scripts/main_rules.py
+# 저장소 관리자가 처음 설정할 때만 실행한다.
+python3 scripts/main_rules.py --apply
+```
+
+`--apply`는 저장소 관리 권한이 있는 계정으로 실행한다. 조건이 이미 충족되면 종료하고, 같은 이름의 기존 규칙을 덮어쓰지 않는다. 생성 후 서버에서 다시 확인한다. GitHub CLI를 사용할 수 없으면 저장소의 **Settings → Rules → Rulesets**에서 JSON 파일을 가져와 적용할 수 있다.
 
 ## Five Whys Agent 실시간 연동
 
