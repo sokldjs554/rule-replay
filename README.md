@@ -319,7 +319,7 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 [실습 77](labs/77_promotion/)에서는 기존 명단 심사 14건이 보류 6건, 차단 8건으로 전환 요청 없이 끝났다. [전환 검증 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff-promotion)에서 별도의 합성 대조 12건을 볼 수 있다. 커밋과 롤백 직후 응답을 각각 끊으면 작업자는 두 경우 모두 결과를 확인할 수 없다. 별도 연결로 읽은 비율은 각각 5%와 0%였다.
 
-[실습 78](labs/78_attribution/)은 응답이 끊긴 5% 전환에서 최초 저장 주체와 이후 변경 여부를 구분한다. SQLite와 PostgreSQL 17에서 같은 전환 기록을 읽고, 다른 작업자가 먼저 저장하거나 비율이 다시 5%로 돌아오는 상황을 재현한다.
+[실습 78](labs/78_attribution/)에서는 전환 응답이 끊긴 뒤 최초 요청의 저장 주체를 한 번 조회해 판정했다. 합성 대조 18건 중 최초 작업자 4건, 다른 작업자 3건을 확인했고 7건은 근거 부족, 4건은 기록 모순으로 분류했다. [저장 주체 화면](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff-attribution)에서 최종 비율이 같은 두 사례의 판정과 DB 실측값을 비교할 수 있다.
 
 ### 실험 비용 미리 계산
 

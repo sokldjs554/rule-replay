@@ -17,6 +17,8 @@ from rule_replay.experiments import (
     deferred_report,
     disclosure_report,
     disclosure_trial,
+    handoff_attribution_report,
+    handoff_attribution_trial,
     handoff_backfill_report,
     handoff_backfill_trial,
     handoff_closure_report,
@@ -165,6 +167,7 @@ def evidence(commit: str) -> bytes:
         handoff_snapshot_trial.from_finalized(backfill, finalized)
     )
     cutoff = handoff_cutoff_trial.capture(snapshots)
+    promotions = handoff_promotion_trial.from_cutoff(cutoff)
     doc = dict(
         commit=commit,
         read_only=True,
@@ -182,8 +185,11 @@ def evidence(commit: str) -> bytes:
         return_handoff_finalize=handoff_finalize_report.project(finalized).model_dump(mode="json"),
         return_handoff_snapshot=handoff_snapshot_report.project(snapshots).model_dump(mode="json"),
         return_handoff_cutoff=handoff_cutoff_report.project(cutoff).model_dump(mode="json"),
-        return_handoff_promotion=handoff_promotion_report.project(
-            handoff_promotion_trial.from_cutoff(cutoff)
+        return_handoff_promotion=handoff_promotion_report.project(promotions).model_dump(
+            mode="json"
+        ),
+        return_handoff_attribution=handoff_attribution_report.project(
+            handoff_attribution_trial.from_promotion(promotions)
         ).model_dump(mode="json"),
         return_deferred=deferred_report.report().model_dump(mode="json"),
         return_reconcile=reconcile_report.report().model_dump(mode="json"),

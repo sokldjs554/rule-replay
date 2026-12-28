@@ -131,6 +131,13 @@ def capture(review: Review, name: str, pg: Postgres | None = None) -> Case:
 def scenarios(pg: Postgres | None = None) -> tuple[Case, ...]:
     cases = handoff_promotion_trial.scenarios(pg)
     handoff_promotion_report.project(cases, pg)
+    return from_promotion(cases, pg)
+
+
+def from_promotion(
+    cases: tuple[handoff_promotion_trial.Scenario, ...], pg: Postgres | None = None
+) -> tuple[Case, ...]:
+    """Reuse the already verified lab 77 control when building the static demo."""
     (review,) = (c.review for c in cases if c.cohort == "control" and c.condition == "ready")
     return tuple(capture(review, name, pg) for name in EXPECTED)
 

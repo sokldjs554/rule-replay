@@ -43,6 +43,7 @@ import {
   mountHandoffBackfill,
   mountHandoffCutoff,
   mountHandoffPromotion,
+  mountHandoffAttribution,
   mountHandoffFinalize,
   mountHandoffSnapshot,
 } from "../showcase/handoff-results.js";
@@ -241,6 +242,13 @@ const views = [
     label: "5% 카나리 전환 검증",
     cls: "ho-panel pm-panel",
     mount: mountHandoffPromotion,
+  },
+  {
+    name: "return-handoff-attribution",
+    title: "저장 주체",
+    label: "전환 저장 주체 대조",
+    cls: "ho-panel pm-panel at-panel",
+    mount: mountHandoffAttribution,
   },
 ] as const;
 type View = (typeof views)[number];

@@ -145,6 +145,12 @@ async function start() {
   mountRecoveryGate(gate, data.return_recovery_gate);
   const ledger = byId("write-audit-panel");
   mountWriteAudit(ledger, data.return_write_audit);
+  const attributionPanel = byId("handoff-attribution-panel");
+  const attribution = data.return_handoff_attribution;
+  mountHandoffAttribution(attributionPanel, attribution);
+  const identified = attribution.controls.filter((r) =>
+    ["self", "peer"].includes(r.attribution.writer),
+  ).length;
   const promotionPanel = byId("handoff-promotion-panel");
   const promotion = data.return_handoff_promotion;
   mountHandoffPromotion(promotionPanel, promotion);
@@ -208,6 +214,13 @@ async function start() {
     0,
   );
   const views = new Map([
+    [
+      "#handoff-attribution",
+      [
+        attributionPanel,
+        "전환 응답이 끊긴 뒤 최초 요청의 저장 기록을 한 번 조회합니다. 판정에 쓰인 정보와 별도 연결에서 확인한 DB 상태를 비교해 보세요.",
+      ],
+    ],
     [
       "#handoff-promotion",
       [
@@ -429,7 +442,9 @@ async function start() {
     const inspectingSnapshot = current === "#handoff-snapshot";
     const inspectingCutoff = current === "#handoff-cutoff";
     const inspectingPromotion = current === "#handoff-promotion";
+    const inspectingAttribution = current === "#handoff-attribution";
     const recoveryView =
+      inspectingAttribution ||
       inspectingPromotion ||
       inspectingCutoff ||
       inspectingSnapshot ||
@@ -449,20 +464,25 @@ async function start() {
         "aria-current",
         link.hash === current ? "page" : "false",
       );
-    period.classList.toggle("independent", inspectingPromotion);
+    period.classList.toggle(
+      "independent",
+      inspectingPromotion || inspectingAttribution,
+    );
     period.setAttribute(
       "aria-label",
-      inspectingPromotion
-        ? "기존 명단과 합성 대조의 심사 건수"
-        : reserving || recoveryView
-          ? "두 모델의 전체 실험 규모"
-          : checking
-            ? "기한 내 거절 처리 방식"
-            : comparing
-              ? "비교 모델"
-              : deadline
-                ? "신선식품 품질 문제의 기준 판정"
-                : "정책 변경",
+      inspectingAttribution
+        ? "합성 대조와 저장 주체 확인 건수"
+        : inspectingPromotion
+          ? "기존 명단과 합성 대조의 심사 건수"
+          : reserving || recoveryView
+            ? "두 모델의 전체 실험 규모"
+            : checking
+              ? "기한 내 거절 처리 방식"
+              : comparing
+                ? "비교 모델"
+                : deadline
+                  ? "신선식품 품질 문제의 기준 판정"
+                  : "정책 변경",
     );
     const recoveryLabels = inspectingWrites
       ? [
@@ -582,23 +602,31 @@ async function start() {
           restoredUnsupported + "건",
         ]
       : closureLabels;
-    const labels = inspectingPromotion
+    const labels = inspectingAttribution
       ? [
-          "응답이 끊겨도 전환은 저장됐을까?",
-          "기존 명단 심사",
-          promotion.observed.length + "건",
+          "같은 5%라도 누가 저장했을까?",
           "합성 대조",
-          promotion.controls.length + "건",
+          attribution.controls.length + "건",
+          "주체 확인",
+          identified + "건",
         ]
-      : inspectingCutoff
+      : inspectingPromotion
         ? [
-            "모든 종결 근거가 함께 유효한 때는?",
-            "기본 이관",
-            tickets + "건",
-            "종결 보고",
-            cutoffOrders + "건",
+            "응답이 끊겨도 전환은 저장됐을까?",
+            "기존 명단 심사",
+            promotion.observed.length + "건",
+            "합성 대조",
+            promotion.controls.length + "건",
           ]
-        : snapshotLabels;
+        : inspectingCutoff
+          ? [
+              "모든 종결 근거가 함께 유효한 때는?",
+              "기본 이관",
+              tickets + "건",
+              "종결 보고",
+              cutoffOrders + "건",
+            ]
+          : snapshotLabels;
     periodLabels.forEach((el, i) => {
       el.textContent = labels[i];
     });

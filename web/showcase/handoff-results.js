@@ -8,6 +8,14 @@ const bfConditions = [
   ["empty", "접수 없음", "disputed", "empty"],
 ];
 
+function handoffElement(parent, tag, cls, text) {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text !== undefined) el.textContent = text;
+  parent.append(el);
+  return el;
+}
+
 function checkHandoffResult(actual, expected) {
   if (actual === expected) return;
   if (
@@ -152,13 +160,7 @@ function mountHandoffResult(root, data, view) {
     disputed: ["이의 있음", "violation"],
     unknown: ["미확인", "unknown"],
   };
-  function add(parent, tag, cls, text) {
-    const el = document.createElement(tag);
-    if (cls) el.className = cls;
-    if (text !== undefined) el.textContent = text;
-    parent.append(el);
-    return el;
-  }
+  const add = handoffElement;
   function tabs(parent, label, options, change) {
     const box = add(parent, "div", "ho-tabs");
     box.setAttribute("role", "group");
@@ -659,13 +661,7 @@ export function mountHandoffCutoff(root, data) {
     unstable: "표시 변경",
     ledger_changed: "원장 변경",
   };
-  function add(parent, tag, cls, label) {
-    const el = document.createElement(tag);
-    if (cls) el.className = cls;
-    if (label !== undefined) el.textContent = label;
-    parent.append(el);
-    return el;
-  }
+  const add = handoffElement;
   const title = add(root, "div", "ho-top");
   add(title, "h2", null, "종결 근거의 공통 구간");
   add(title, "span", "ho-muted", "합성 심사 · 시각은 실행 순번");
@@ -882,13 +878,7 @@ export function mountHandoffPromotion(root, data) {
       "종결을 보고한 11건 외에 66건이 대기 중입니다. 두 모델 모두 승인 기록이 없어 일곱 조건에서 전환을 요청하지 않았습니다.",
     ],
   ];
-  function add(parent, tag, cls, text) {
-    const el = document.createElement(tag);
-    if (cls) el.className = cls;
-    if (text !== undefined) el.textContent = text;
-    parent.append(el);
-    return el;
-  }
+  const add = handoffElement;
   const top = add(root, "div", "ho-top");
   add(top, "h2", null, "5% 카나리 전환 검증");
   add(top, "span", "ho-muted", "읽기 전용 · 운영 트래픽 변경 없음");
@@ -954,4 +944,163 @@ export function mountHandoffPromotion(root, data) {
     }
   }
   show(0);
+}
+
+// The viewer checks the fixed controls before displaying either the read or the SQL truth.
+const attributionCases = [
+  ["commit", "최초 작업자 저장", "self", "current", 1, 2, 5],
+  ["peer", "다른 작업자 선점", "peer", "current", 0, 2, 5],
+  ["rollback", "저장 취소", "unknown", "unchanged", 0, 1, 0],
+  ["late_peer", "취소 후 다른 작업자 저장", "peer", "current", 0, 2, 5],
+  ["reset", "0%로 복구", "self", "superseded", 1, 3, 0],
+  ["advance", "25%로 확대", "self", "superseded", 1, 3, 25],
+  ["back_to_five", "복구 후 다시 5%", "self", "superseded", 1, 4, 5],
+  ["peer_reset", "다른 작업자 저장 후 복구", "peer", "superseded", 0, 3, 0],
+  ["legacy", "기록 없는 이전 방식", "unknown", "gap", 1, 2, 5],
+  ["revoked", "승인 취소", "unknown", "gap", 0, 2, 0],
+  ["replica", "복제본 조회", "unknown", "replica", 1, 2, 5],
+  ["changed_target", "배포 세대 불일치", "disputed", "target", 1, 2, 5],
+  ["wrong_receipt", "전환 비율 불일치", "disputed", "receipt", 1, 2, 5],
+  ["wrong_binding", "요청 내용 불일치", "disputed", "binding", 1, 2, 5],
+  ["inconsistent", "같은 개정에 다른 비율", "disputed", "state", 1, 2, 5],
+  ["missing", "조회 결과 누락", "unknown", "missing", 1, 2, 5],
+  ["locked", "조회 잠금", "unknown", "locked", 1, 2, 5],
+  ["timeout", "조회 시간 초과", "unknown", "timeout", 1, 2, 5],
+];
+
+function validateAttribution(data) {
+  const controls = attributionCases.map(
+    ([condition, , writer, reason, writes, revision, percent]) => ({
+      condition,
+      writes,
+      stored: { revision, percent },
+      attribution: { writer, reason },
+      observed: ["missing", "locked", "timeout"].includes(condition)
+        ? null
+        : {
+            source: condition === "replica" ? "replica" : "primary",
+            revision,
+            percent: condition === "inconsistent" ? 0 : percent,
+            has_receipt: !["rollback", "legacy", "revoked"].includes(condition),
+          },
+    }),
+  );
+  checkHandoffResult(data, {
+    dataset: "return-handoff-attribution-78",
+    release_evidence: false,
+    controls,
+  });
+}
+
+export function mountHandoffAttribution(root, data) {
+  validateAttribution(data);
+  const add = handoffElement;
+  const presets = [
+    ["저장 주체", "commit", "peer"],
+    ["이후 변경", "commit", "back_to_five"],
+    ["기록 부재", "rollback", "legacy"],
+    ["조회 오류", "inconsistent", "timeout"],
+  ];
+  const writers = {
+    self: ["최초 작업자", "ok"],
+    peer: ["다른 작업자", "other"],
+    disputed: ["기록 모순", "block"],
+    unknown: ["근거 부족", "hold"],
+  };
+  const reasons = {
+    current:
+      "전환 기록의 요청 ID로 저장 주체를 확인했습니다. 개정 2가 최신입니다.",
+    superseded:
+      "개정 2를 저장한 뒤 경로가 다시 바뀌었습니다. 최초 저장 주체만 확인할 수 있습니다.",
+    unchanged:
+      "조회 시점에 초기 상태가 유지됐습니다. 이 정보만으로 롤백을 확정할 수 없습니다.",
+    gap: "개정은 증가했지만 최초 전환 기록이 없어 누가 저장했는지 알 수 없습니다.",
+    replica: "복제본의 결과만으로는 저장 주체를 확정할 수 없습니다.",
+    target: "조회한 배포 세대가 최초 요청과 다릅니다.",
+    receipt: "기록의 전환 비율이 목표인 5%와 다릅니다.",
+    binding: "요청 ID는 같지만 기록에 연결된 요청 내용이 다릅니다.",
+    state: "같은 개정 번호에서 기록은 5%, 조회 결과는 0%를 가리킵니다.",
+    missing: "조회 결과가 없어 저장 여부를 확인할 수 없습니다.",
+    locked: "잠금으로 조회가 중단됐습니다. 추가 요청은 보내지 않았습니다.",
+    timeout:
+      "전환 응답에 이어 조회 응답도 받지 못했습니다. 추가 요청은 보내지 않았습니다.",
+  };
+  const top = add(root, "div", "ho-top");
+  add(top, "h2", null, "전환 저장 주체 대조");
+  add(top, "span", "ho-muted", "합성 대조 · 최초 목표는 개정 2에서 5%");
+  const tabs = add(root, "div", "ho-tabs");
+  tabs.setAttribute("role", "group");
+  tabs.setAttribute("aria-label", "비교 조합");
+  const grid = add(root, "div", "pm-grid");
+  const rows = new Map(data.controls.map((r) => [r.condition, r]));
+  const buttons = presets.map(([label, left, right]) => {
+    const b = add(tabs, "button", null, label);
+    b.type = "button";
+    b.onclick = () => {
+      selects[0].value = left;
+      selects[1].value = right;
+      render();
+    };
+    return b;
+  });
+  const panes = [];
+  const selects = ["사례 A", "사례 B"].map((name) => {
+    const card = add(grid, "article", "pm-card");
+    const label = add(card, "label", "at-choice", name);
+    const select = add(label, "select");
+    for (const [key, text] of attributionCases)
+      add(select, "option", null, text).value = key;
+    select.onchange = render;
+    const pane = add(card, "div", "at-result");
+    pane.setAttribute("aria-live", "polite");
+    panes.push(pane);
+    return select;
+  });
+  add(
+    root,
+    "p",
+    "ho-muted at-footer",
+    "판정에는 한 번의 조회 결과만 사용했습니다. 아래쪽 DB 실측값은 판정이 끝난 뒤 검증에만 사용합니다.",
+  );
+  function render() {
+    buttons.forEach((b, i) =>
+      b.setAttribute(
+        "aria-pressed",
+        String(selects.every((s, j) => s.value === presets[i][j + 1])),
+      ),
+    );
+    panes.forEach((pane, i) => {
+      const r = rows.get(selects[i].value),
+        v = r.observed;
+      pane.replaceChildren();
+      const [writer, color] = writers[r.attribution.writer];
+      const decision = add(pane, "div", "ho-top");
+      add(decision, "span", "ho-muted", "최초 저장 주체 판정");
+      add(decision, "b", "rg-status rg-" + color, writer);
+      const details = add(pane, "dl", "pm-details");
+      for (const [key, value] of [
+        [
+          "조회 출처",
+          v ? (v.source === "primary" ? "기준 DB" : "복제본") : "응답 없음",
+        ],
+        [
+          "조회 값",
+          v ? "개정 " + v.revision + " · " + v.percent + "%" : "미확인",
+        ],
+        ["전환 기록", v ? (v.has_receipt ? "있음" : "없음") : "미확인"],
+      ]) {
+        const item = add(details, "div");
+        add(item, "dt", "ho-muted", key);
+        add(item, "dd", null, value);
+      }
+      add(pane, "p", "at-note", reasons[r.attribution.reason]);
+      const actual = add(pane, "div", "ho-top pm-state");
+      const meta = add(actual, "div");
+      add(meta, "b", null, "DB 실측 · 개정 " + r.stored.revision);
+      add(meta, "div", "ho-muted", "최초 작업자 저장 " + r.writes + "회");
+      add(actual, "strong", null, r.stored.percent + "%");
+    });
+  }
+  selects[1].value = presets[0][2];
+  render();
 }

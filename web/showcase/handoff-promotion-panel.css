@@ -65,3 +65,46 @@
     font-size: 15px;
   }
 }
+.at-panel .at-choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  font-weight: 700;
+}
+.at-choice select {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 8px;
+  border-radius: 8px;
+  border: 1px solid #cdd6e8;
+  color: #253958;
+  font: inherit;
+  background: white;
+}
+.at-choice select:focus-visible {
+  outline: 3px solid #6072ff;
+  outline-offset: 1px;
+}
+.at-result {
+  border-top: 1px solid #e2e8f2;
+  margin-top: 16px;
+  padding-top: 16px;
+}
+.at-result .rg-other {
+  background: #e7edff;
+  color: #3146ae;
+}
+.at-panel .at-note {
+  margin: 0 0 16px;
+  color: #465875;
+  min-height: 3.2em;
+}
+.at-panel .at-footer {
+  margin-top: 14px;
+}
+@container (max-width:740px) {
+  .at-panel .at-note {
+    min-height: 0;
+  }
+}
