@@ -44,6 +44,7 @@ import {
   mountHandoffCutoff,
   mountHandoffPromotion,
   mountHandoffAttribution,
+  mountHandoffContainment,
   mountHandoffFinalize,
   mountHandoffSnapshot,
 } from "../showcase/handoff-results.js";
@@ -51,6 +52,7 @@ import { mountHandoffClosure } from "../showcase/handoff-closure-panel.js";
 import "../showcase/handoff-closure-panel.css";
 import "../showcase/handoff-cutoff-panel.css";
 import "../showcase/handoff-promotion-panel.css";
+import "../showcase/containment-panel.css";
 import { Experiment } from "./evidence";
 
 const views = [
@@ -249,6 +251,13 @@ const views = [
     label: "전환 저장 주체 대조",
     cls: "ho-panel pm-panel at-panel",
     mount: mountHandoffAttribution,
+  },
+  {
+    name: "return-handoff-containment",
+    title: "조건부 복구",
+    label: "5% 카나리 조건부 복구",
+    cls: "ho-panel pm-panel co-panel",
+    mount: mountHandoffContainment,
   },
 ] as const;
 type View = (typeof views)[number];

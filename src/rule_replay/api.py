@@ -32,6 +32,7 @@ from rule_replay.experiments import (
     handoff_attribution_report,
     handoff_backfill_report,
     handoff_closure_report,
+    handoff_containment_report,
     handoff_cutoff_report,
     handoff_finalize_report,
     handoff_promotion_report,
@@ -328,6 +329,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return safeguard_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "정책 대조 기록을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/return-handoff-containment")
+    def handoff_containment_summary() -> handoff_containment_report.Report:
+        """Verify rollback attempts on disposable routes and expose only summary fields."""
+        try:
+            return handoff_containment_report.report()
+        except (ValueError, OSError, sqlite3.Error) as error:
+            raise HTTPException(503, "조건부 복구 기록을 검증할 수 없습니다.") from error
 
     @api.get("/v1/experiments/return-handoff-attribution")
     def handoff_attribution_summary() -> handoff_attribution_report.Report:

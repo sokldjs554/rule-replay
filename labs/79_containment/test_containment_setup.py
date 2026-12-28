@@ -1,4 +1,4 @@
-"""Check the fixture, atomic SQL predicates and monitor boundaries without either stub."""
+"""Check the fixture, atomic SQL predicates and monitor boundaries with both SQL adapters."""
 
 import os
 import re
@@ -9,6 +9,7 @@ import pytest
 from containment_demo import show
 
 from rule_replay.experiments import handoff_attribution_trial as prior
+from rule_replay.experiments import handoff_containment_report as report
 from rule_replay.experiments import handoff_containment_trial as trial
 from rule_replay.experiments import handoff_promotion_trial, reconcile_pg
 from rule_replay.experiments.handoff_attribution_inputs import Ticket
@@ -85,7 +86,9 @@ def test_sqlite_and_postgres_controls(cases):
         assert match
         with reconcile_pg.sandbox(int(match[1])) as pg:
             probe(pg)
-            assert trial.scenarios(pg) == cases
+            pg_cases = trial.scenarios(pg)
+            assert pg_cases == cases
+            assert report.project(pg_cases, pg) == report.project(cases)
 
 
 @pytest.mark.parametrize(

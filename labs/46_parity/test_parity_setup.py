@@ -19,6 +19,7 @@ from rule_replay.experiments import (
     handoff_attribution_report,
     handoff_backfill_report,
     handoff_closure_report,
+    handoff_containment_report,
     handoff_cutoff_report,
     handoff_finalize_report,
     handoff_promotion_report,
@@ -110,6 +111,7 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
         "return_handoff_cutoff",
         "return_handoff_promotion",
         "return_handoff_attribution",
+        "return_handoff_containment",
         "return_deferred",
         "return_reconcile",
         "return_reservation",
@@ -478,3 +480,19 @@ def test_attribution_preserves_lost_reply_controls(published):
         row, before = rows[name], original[prior]
         assert row["writes"] == before["writes"]
         assert row["stored"] == {k: before[k] for k in ("percent", "revision")}
+
+
+def test_containment_preserves_attribution_without_unscheduled_writes(published):
+    folder, _ = published
+    data = json.loads((folder / "site" / "evidence.json").read_bytes())
+    report = data["return_handoff_containment"]
+    assert report == handoff_containment_report.report().model_dump(mode="json")
+    original = (r for r in report["controls"] if r["group"] == "original")
+    for row, source in zip(original, data["return_handoff_attribution"]["controls"], strict=True):
+        assert row["condition"] == source["condition"]
+        owner = source["attribution"]
+        if owner == {"writer": "self", "reason": "current"}:
+            assert row["cleared"] and row["writes"] == 1 and row["final"]["percent"] == 0
+        else:
+            assert row["calls"] == row["writes"] == 0
+            assert all(row["final"][k] == v for k, v in source["stored"].items())

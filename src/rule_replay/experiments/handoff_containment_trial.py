@@ -97,6 +97,14 @@ def from_promotion(
 ) -> tuple[Case, ...]:
     sources = handoff_attribution_trial.from_promotion(promotions, pg)
     handoff_attribution_report.project(sources)
+    return from_attribution(promotions, sources)
+
+
+def from_attribution(
+    promotions: tuple[handoff_promotion_trial.Scenario, ...],
+    sources: tuple[handoff_attribution_trial.Case, ...],
+) -> tuple[Case, ...]:
+    """Build the three groups from the same verified snapshots used in the showcase."""
     (ready,) = (s.review for s in promotions if s.cohort == "control" and s.condition == "ready")
     cases = []
 

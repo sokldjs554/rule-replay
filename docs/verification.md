@@ -2377,10 +2377,31 @@ uv run --frozen python -m rule_replay.experiments.handoff_attribution_report
 | 다른 작업자가 먼저 복구 | 0 | 3 | 0% |
 | 최초 전환 기록 누락 | 0 | 2 | 5% |
 
-표는 SQL 저장 조건을 직접 검증한 결과다. 제출 함수의 판정과 요청 횟수는 구현 후 검증한다. 조건의 순서는 고정했고 실제 서비스 요청이나 모델 추론은 수행하지 않았다.
+표는 SQL 저장 조건을 직접 검증한 결과다. 제출 함수의 판정과 요청 횟수는 아래 통합 결과에서 구분한다. 조건의 순서는 고정했고 실제 서비스 요청이나 모델 추론은 수행하지 않았다.
 
 ```bash
 uv run --frozen pytest -q labs/79_containment/test_containment_setup.py
 uv run --frozen python labs/79_containment/containment_demo.py
 uv run --frozen python labs/79_containment/containment_demo.py --postgres
+```
+
+### 실습 79 통합 결과
+
+SQLite와 PostgreSQL 17에서 36개 조건의 사전 판단, 작업자 응답, 호출 횟수, 실제 저장 횟수, 최종 비율 및 승인 해제 여부가 일치했다. 각 사례는 독립적으로 실행했다.
+
+| 합성 대조 | 담당자 검토 | 관측 유지 | 복구 호출 | 실제 복구 저장 |
+| --- | ---: | ---: | ---: | ---: |
+| 최초 전환 18건 | 17 | 0 | 1 | 1 |
+| 관측 순서와 장애 경계 12건 | 3 | 6 | 3 | 3 |
+| 저장 경합과 응답 유실 6건 | 0 | 0 | 6 | 1 |
+
+복구 요청 10건 중 4건은 성공 응답을 받았고 4건은 저장 조건 불일치로 거절됐다. 나머지 2건은 응답을 확인할 수 없어 재시도 없이 unknown으로 남겼다. 별도 연결로 조회한 결과 커밋 뒤에는 세대 2, 개정 3, 0%와 승인 전체 해제를 확인했다. 롤백 뒤에는 세대 1, 개정 2, 5%가 유지됐다. 다른 작업자가 먼저 복구한 대조에서는 비율이 0%여도 최초 작업자의 저장 횟수는 0이었다.
+
+`GET /v1/experiments/return-handoff-containment`와 [공개 데모](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff-containment)는 사전 판단, 작업자 응답, 독립 조회 결과를 구분한다. 원본 요청 ID와 승인 기록은 내보내지 않는다. 검증 실패 시 API는 503을 반환한다. 합성 대조의 건수는 운영 장애율이나 복구 성공률로 해석할 수 없다.
+
+```bash
+uv run --frozen pytest -q labs/79_containment tests/test_handoff_containment_report.py
+uv run --frozen python labs/79_containment/containment_demo.py --check
+uv run --frozen python labs/79_containment/containment_demo.py --check --postgres
+uv run --frozen python -m rule_replay.experiments.handoff_containment_report
 ```
