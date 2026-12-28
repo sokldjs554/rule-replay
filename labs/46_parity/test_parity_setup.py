@@ -16,6 +16,7 @@ from rule_replay.experiments import (
     deadline_report,
     deferred_report,
     disclosure_report,
+    handoff_attribution_report,
     handoff_backfill_report,
     handoff_closure_report,
     handoff_cutoff_report,
@@ -108,6 +109,7 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
         "return_handoff_snapshot",
         "return_handoff_cutoff",
         "return_handoff_promotion",
+        "return_handoff_attribution",
         "return_deferred",
         "return_reconcile",
         "return_reservation",
@@ -459,3 +461,20 @@ def test_promotion_preserves_all_cutoff_decisions(published):
         for g in data["return_handoff_cutoff"]["groups"]
         for v in g["reviews"]
     ]
+
+
+def test_attribution_preserves_lost_reply_controls(published):
+    folder, _ = published
+    data = json.loads((folder / "site" / "evidence.json").read_bytes())
+    report = data["return_handoff_attribution"]
+    assert report == handoff_attribution_report.report().model_dump(mode="json")
+    original = {r["condition"]: r for r in data["return_handoff_promotion"]["controls"]}
+    rows = {r["condition"]: r for r in report["controls"]}
+    for name, prior in (
+        ("commit", "lost_commit"),
+        ("rollback", "lost_rollback"),
+        ("peer", "peer"),
+    ):
+        row, before = rows[name], original[prior]
+        assert row["writes"] == before["writes"]
+        assert row["stored"] == {k: before[k] for k in ("percent", "revision")}

@@ -12,7 +12,7 @@ uv run --frozen pytest -q labs/78_attribution/test_attribution_setup.py
 uv run --frozen python labs/78_attribution/attribution_demo.py
 ```
 
-구현 전에는 환경 검사 12개가 통과하고 미리보기에 18개 조건이 나온다. [attribution.py](attribution.py)와 [test_attribution_custom.py](test_attribution_custom.py)만 작성한다. 두 파일의 `NotImplementedError` 네 곳을 채우고 필요한 import를 추가한다. DB 연결, 전환 재요청, 새 승인 발급은 필요 없다. 함수는 조건 이름과 실행기 정답표에 접근하지 않는다.
+환경 검사 12개와 미리보기 18개 조건을 실행한다. [attribution.py](attribution.py)는 [제출한 서비스 구현](../../src/rule_replay/experiments/handoff_attribution.py)을 가져온다. [직접 작성한 테스트](test_attribution_custom.py)도 기본 CI에 포함한다. DB 연결, 전환 재요청, 새 승인 발급은 필요 없다. 함수는 조건 이름과 실행기 정답표에 접근하지 않는다.
 
 ## 입력과 예시
 
@@ -92,7 +92,7 @@ unchanged는 조회 시점에 이전 상태가 보인다는 뜻이다. 롤백을
 1. `test_peer_same_change_after_timeout` — 같은 Change와 같은 binding을 유지하고 전환 기록의 operation만 다른 유효한 값으로 바꾼다. 예를 들어 예시와 다른 소문자 16진수 64자리 문자열을 쓴다. 현재 상태는 개정 2, 5%다. 조회는 성공한다. 기대값은 `Attribution("peer", "current")`이다.
 2. `test_return_to_five_is_not_current` — 내 전환 기록을 개정 2, 5%로 보존한다. 현재 상태만 개정 4, 5%로 바꾼다. 중간에 0%로 복구했다가 같은 비율로 돌아온 상황이다. 기대값은 `Attribution("self", "superseded")`이다.
 
-## 4. 제출 전 확인
+## 4. 통합 결과 확인
 
 ```bash
 uv run --frozen pytest -q labs/78_attribution
@@ -101,7 +101,7 @@ uv run --frozen ruff check labs/78_attribution
 uv run --frozen ruff format --check labs/78_attribution
 ```
 
-목표는 환경 12개, [계약 테스트](test_attribution_contract.py) 80개, 직접 작성한 2개로 **94개 통과**다. 제출 전 기본 CI에는 환경 검사만 포함한다. Docker를 사용할 수 있으면 미리보기나 검증 명령에 `--postgres`를 추가해 일회용 PostgreSQL 17로 실행할 수 있다.
+환경 12개, [계약 테스트](test_attribution_contract.py) 80개, 직접 작성한 테스트 2개로 **94개가 통과**했다. [검증 결과](../../docs/verification.md#attribution-78)에서 별도의 API 검사도 확인할 수 있다. Docker를 사용할 수 있으면 미리보기나 검증 명령에 `--postgres`를 추가해 일회용 PostgreSQL 17로 실행할 수 있다.
 
 ## 실험 범위
 

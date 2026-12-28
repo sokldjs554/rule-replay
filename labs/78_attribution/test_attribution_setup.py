@@ -1,4 +1,4 @@
-"""Exercise receipts, independent SQL reads and fixture integrity without learner code."""
+"""Exercise receipts, independent SQL reads and fixture integrity across SQL adapters."""
 
 import os
 import re
@@ -9,8 +9,12 @@ import psycopg
 import pytest
 from attribution_demo import show
 
+from rule_replay.experiments import (
+    handoff_attribution_report,
+    handoff_promotion_trial,
+    reconcile_pg,
+)
 from rule_replay.experiments import handoff_attribution_trial as trial
-from rule_replay.experiments import handoff_promotion_trial, reconcile_pg
 from rule_replay.experiments.handoff_attribution_inputs import (
     Attribution,
     Snapshot,
@@ -107,7 +111,11 @@ def test_atomic_receipt_and_backend_parity(cases):
         assert match
         with reconcile_pg.sandbox(int(match[1])) as pg:
             probe(pg)
-            assert trial.scenarios(pg) == cases
+            pg_cases = trial.scenarios(pg)
+            assert pg_cases == cases
+            assert handoff_attribution_report.project(
+                pg_cases
+            ) == handoff_attribution_report.project(cases)
 
 
 @pytest.mark.parametrize("n", [0, 2])

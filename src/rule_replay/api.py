@@ -29,6 +29,7 @@ from rule_replay.experiments import (
     disclosure_report,
     followup_report,
     guard_results,
+    handoff_attribution_report,
     handoff_backfill_report,
     handoff_closure_report,
     handoff_cutoff_report,
@@ -327,6 +328,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return safeguard_report.report()
         except (ValueError, OSError) as error:
             raise HTTPException(503, "정책 대조 기록을 검증할 수 없습니다.") from error
+
+    @api.get("/v1/experiments/return-handoff-attribution")
+    def handoff_attribution_summary() -> handoff_attribution_report.Report:
+        """Publish the resolver's view separately from the independent SQL observations."""
+        try:
+            return handoff_attribution_report.report()
+        except (ValueError, OSError, sqlite3.Error) as error:
+            raise HTTPException(503, "전환 저장 주체를 검증할 수 없습니다.") from error
 
     @api.get("/v1/experiments/return-handoff-promotion")
     def handoff_promotion_summary() -> handoff_promotion_report.Report:

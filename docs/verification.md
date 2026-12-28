@@ -2339,3 +2339,25 @@ uv run --frozen pytest -q labs/78_attribution/test_attribution_setup.py
 uv run --frozen python labs/78_attribution/attribution_demo.py
 uv run --frozen python labs/78_attribution/attribution_demo.py --postgres
 ```
+
+### 실습 78 통합 결과
+
+제출한 두 함수와 회귀 테스트 두 개를 그대로 반영했다. SQLite와 PostgreSQL 17에서 18개 조건의 조회 입력과 판정, 최초 작업자 저장 횟수가 일치했다. 모든 조건에서 원래 요청으로 한 번만 조회했다.
+
+| 판정 | 건수 | 확인한 내용 |
+| --- | ---: | --- |
+| 최초 작업자 | 4 | 최초 개정 유지 1건, 이후 변경 3건 |
+| 다른 작업자 | 3 | 최초 개정 유지 2건, 이후 변경 1건 |
+| 근거 부족 | 7 | 초기 상태 유지 1건, 기록 공백 2건, 복제본 1건, 조회 실패 3건 |
+| 기록 모순 | 4 | 배포 대상, 전환 기록, 요청 내용, 현재 상태의 불일치 각 1건 |
+
+최초 작업자가 개정 2에서 5%를 저장한 뒤 0%로 복구하고 다시 5%가 된 경우, 개정 4를 보고 이후 변경으로 판정했다. 조회가 잠기거나 응답이 없으면 별도 연결에서 저장을 확인해도 최초 판정은 근거 부족으로 남겼다. 조건별 건수는 합성 실험의 구성에 따라 정해지며 운영 성공률을 추정하는 데 쓰지 않는다.
+
+`GET /v1/experiments/return-handoff-attribution`과 [공개 데모](https://rule-replay-showcase.ykh13571.chatgpt.site/#handoff-attribution)는 조회 입력 요약과 판정, 독립 관측값을 구분한다. 요청 ID, 승인 기록, 원본 자료는 공개하지 않는다. 검증 실패 시 API는 503을 반환한다.
+
+```bash
+uv run --frozen pytest -q labs/78_attribution tests/test_handoff_attribution_report.py
+uv run --frozen python labs/78_attribution/attribution_demo.py --check
+uv run --frozen python labs/78_attribution/attribution_demo.py --check --postgres
+uv run --frozen python -m rule_replay.experiments.handoff_attribution_report
+```
