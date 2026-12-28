@@ -490,6 +490,8 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 **복합**을 선택한 뒤 원인 후보를 누르면 그 조합의 교체 전후 기록이 열린다. **미확인**에서는 원장 조회 실패(X19)와 두 요소 이내의 교체로 복구되지 않은 경우(X20)를 구분할 수 있다. 필터는 진단 결과를 기준으로 하고 상단 지표는 전체 실험을 기준으로 유지한다.
 
+**판정 감사 → 원인 분석 → 미확인**에서 추가 검증을 실행할 수 있다. X19의 **원장 다시 확인**은 같은 조건을 새로 재현한 뒤 쓰기를 반복하지 않고 그 원장을 한 번 더 읽는다. X20의 **세 요소 교체**는 10개 조합의 원장과 판정을 보여 준다. [실습 80](labs/80_triplet/)에서 이 관측을 바탕으로 최종 후보를 판정한다. 최초 집계와 배포 근거에는 추가 검증을 섞지 않는다.
+
 | 주입한 원인 | 적중 또는 완전 일치 | 측정 결과 |
 |---|---:|---|
 | 단일 | 6/6 | 1순위 적중률 100.0% |
@@ -626,7 +628,7 @@ uv run --no-project --with ./sdk python sdk/example.py
 
 ## 정책 회귀 검사와 병합 조건
 
-저장소 루트에서 실행하면 메모리 DB에서 반품 11건을 재실행하고 감사 집계 1건, 판본별 회귀 판정 24건, 요청 해결 판정 24건과 Five Whys 기록 25건을 대조한다. 검사 단위는 총 85개다. GitHub Actions의 `policy-evaluation` 작업에서 사례별 기대 판정과 관측 판정, 근거 식별자를 볼 수 있다.
+저장소 루트에서 실행하면 메모리 DB에서 반품 11건을 재실행하고 감사 집계 1건, 판본별 회귀 판정 24건, 요청 해결 판정 24건과 Five Whys 기록 25건을 대조한다. R15 기한 초과 오승인 탐지 검사 1건을 더해 총 86개다. GitHub Actions의 `policy-evaluation` 작업에서 사례별 기대 판정과 관측 판정, 근거 식별자를 볼 수 있다.
 
 ```sh
 uv run --frozen python -m rule_replay.pr_check
@@ -686,6 +688,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | GET /v1/audits/reliability | 고정 실행 10건의 대조군과 5개 변이를 두 로컬 채점기로 재채점한다. `summaries`에 방식별 지표와 실행·조건별 검출 여부를 담는다. |
 | GET /v1/audits/reliability.json | 동일한 실험 입력, 채점 대상, 판정과 지표 및 근거 없는 통과 여부를 JSON으로 내려받는다. |
 | POST /v1/audits/causes | 본문 없이 요청한다. 20개 합성 실험에서 교체한 요소, 조항, 판단, 도구 요청, 원장, 채점기 판정과 최종 검증 결과를 반환한다. 각 행의 `diagnosis`에 진단과 최소 교체 후보를, `metrics`에 전체 지표를 담는다. |
+| POST /v1/audits/causes/{trial_id}/followup | 최초 응답의 `suite_digest`를 JSON 본문으로 보낸다. 선택한 실험의 재현과 추가 관측을 분리해 반환한다. 알 수 없는 실험은 404, 버전 불일치는 409, 추가 검증 대상 밖은 422다. |
 | POST /v1/audits/resolutions | 본문 없이 요청한다. 반품 접수 24건의 세 방식별 상태, 동의와 저장 기록, 별도 답변·회귀 판정과 원본 실행 ID를 반환한다. `metrics`에 방식별 거짓 해결 통계와 `statuses` 순서의 F1을 담는다. |
 | POST /v1/audits/claims | 본문 없이 요청한다. 주장별 판정, 원문 위치, 출처, 분류 예문, 원본 실행 ID와 검사별 집계(`metrics.rules`, `metrics.model`, `metrics.hybrid`)를 반환한다. `recovery`에 보류 문장별 재검토 내역과 전후 집계를 담는다. |
 | POST /v1/audits/verdicts | 본문 없이 요청한다. 실행 24건과 판정 순서 `labels`, 구정책 고정 `metrics.previous`, 판본별 `metrics.versioned`를 반환한다. 각 집계에는 혼동행렬, 판정별 F1, macro F1, 정상 변경 수와 오차단 건수 및 비율이 들어간다. |
