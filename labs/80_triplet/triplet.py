@@ -1,8 +1,5 @@
-"""실습 80 · 세 요소 교체 후 판정. 이 함수만 직접 구현하세요."""
+"""실습 80에서 제출한 판정 함수를 서비스와 함께 사용한다."""
 
-from rule_replay.audit.diagnosis import Diagnosis, Probe
+from rule_replay.audit.triplet import judge
 
-
-def judge(probes: tuple[Probe, ...]) -> Diagnosis:
-    """26개 관측 결과를 검증하고 세 요소 교체 후보를 판정한다."""
-    raise NotImplementedError("README.md의 판정 규칙에 따라 구현하세요.")
+__all__ = ["judge"]

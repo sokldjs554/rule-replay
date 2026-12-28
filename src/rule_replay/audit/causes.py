@@ -2,15 +2,16 @@
 
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
-from itertools import combinations
 from statistics import fmean
 from typing import Literal
 
+from pydantic import computed_field
 from sqlalchemy import Connection
 
 from rule_replay import store
 from rule_replay.audit.diagnosis import FACTORS as FACTORS
 from rule_replay.audit.diagnosis import PLAN, Diagnosis, Factor, Probe, Result, diagnose
+from rule_replay.audit.triplet import TRIPLES, judge
 from rule_replay.checks.outcomes import Write
 from rule_replay.compare import sandbox
 from rule_replay.models import Contract, Document, Key, Outcome, Scenario
@@ -240,9 +241,6 @@ def run(conn: Connection) -> Report:
     )
 
 
-TRIPLES = tuple(combinations(FACTORS, 3))
-
-
 class FollowupRequest(Contract):
     suite_digest: str
 
@@ -254,6 +252,14 @@ class Followup(Contract):
     initial: tuple[Arm, ...]
     additional: tuple[Arm, ...]
     release_evidence: Literal[False] = False
+
+    @computed_field
+    @property
+    def diagnosis(self) -> Diagnosis | None:
+        """Rereads only supply ledger evidence. Only replacement trials have a triplet plan."""
+        if self.kind == "reread":
+            return None
+        return judge(observations(self.initial + self.additional))
 
 
 class TrialNotFound(Exception):

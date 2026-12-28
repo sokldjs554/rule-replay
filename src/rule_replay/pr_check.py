@@ -147,11 +147,16 @@ def resolution_summary(report: resolutions.Report) -> list[str]:
     return lines
 
 
-def cause_summary(report: causes.Report) -> list[str]:
+def cause_summary(report: causes.Report, followup: causes.Followup) -> list[str]:
     m = report.metrics
     top1 = "N/A" if m.top1 is None else f"{m.top1:.1%}"
     f1 = "N/A" if m.mean_set_f1 is None else f"{m.mean_set_f1:.4f}"
     unknown = [r.id for r in report.rows if r.diagnosis.status == "unknown"]
+    diagnosis = followup.diagnosis
+    if diagnosis is None:
+        raise ValueError("Expected a triplet follow-up")
+    candidates = " / ".join(" + ".join(group) for group in diagnosis.candidates)
+    detail = diagnosis.status + (" · " + candidates if candidates else "")
     return [
         "",
         f"### Cause diagnosis · {len(report.rows)} synthetic trials",
@@ -167,6 +172,8 @@ def cause_summary(report: causes.Report) -> list[str]:
         "Unresolved trials: " + (", ".join(unknown) or "none"),
         "",
         "No-fault controls are excluded. Abstentions on injected trials score zero.",
+        "",
+        f"{followup.trial_id} follow-up (excluded from scores): {detail}",
     ]
 
 
@@ -183,6 +190,7 @@ def main():
         rows = list(checks(conn, report, resolution_report, args.fault))
         claim_report = claims.run(conn)
         cause_report = causes.run(conn)
+        followup = causes.followup(conn, "X20")
     failures = [row[0] for row in rows if not row[-1]]
     lines = [
         "## Rule Replay · development checks",
@@ -213,7 +221,7 @@ def main():
         lines.append(f"| {name} | {f1} | {metrics.false_blocks}/{metrics.intended} ({rate}) |")
     lines.extend(claim_summary(claim_report))
     lines.extend(resolution_summary(resolution_report))
-    lines.extend(cause_summary(cause_report))
+    lines.extend(cause_summary(cause_report, followup))
     summary = "\n".join(lines) + "\n"
     print(summary, end="")
     if path := os.getenv("GITHUB_STEP_SUMMARY"):

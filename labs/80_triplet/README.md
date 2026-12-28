@@ -2,10 +2,10 @@
 
 실습 21의 최초 진단은 그대로 둔다. 이번에는 단독·두 요소 교체로 설명되지 않은 실험에 세 요소 교체 관측을 추가한다. 통과한 조합이 유일한지, 대안이 있는지, 근거가 부족한지 구분한다.
 
-## 직접 작성할 파일
+## 제출 및 통합 결과
 
-- `triplet.py`의 `judge(probes: tuple[Probe, ...]) -> Diagnosis`
-- `test_triplet_custom.py`의 테스트 두 개 이상. 파일 안의 두 상황을 모두 검증한다.
+- [서비스 구현](../../src/rule_replay/audit/triplet.py)의 `judge(probes: tuple[Probe, ...]) -> Diagnosis`를 실습과 API에서 함께 사용한다.
+- `test_triplet_custom.py`에서 순서를 섞은 입력과 통과 두 건에 미확인 한 건이 섞인 입력을 검증한다.
 
 입력은 `rule_replay.audit.diagnosis`의 `Probe(fixed, result)`뿐이다. `PLAN`과 `FACTORS`, 같은 모듈의 `Diagnosis`를 쓸 수 있다. 세 요소 조건의 표준 순서는 `itertools.combinations(FACTORS, 3)`과 같다. 사례 ID, 주입 목록, 정답표, 파일이나 DB를 읽지 않는다.
 
@@ -35,4 +35,10 @@ uv run --frozen ruff check labs/80_triplet
 uv run --frozen ruff format --check labs/80_triplet
 ```
 
-구현 전에는 계약 검사 16개가 `NotImplementedError`로 실패한다. 제출 전에는 위 명령으로 계약과 직접 쓴 테스트를 모두 실행한다. 기본 CI는 준비 검사만 실행한다. 제출 후 코드 리뷰를 거쳐 운영 코드와 CI에 연결하며 최초 점수와 추가 검증을 계속 분리한다.
+기본 CI에 준비 검사 1개, 계약 검사 16개, 직접 작성한 검사 2개를 포함한다. X20에서 `--judge`를 실행하면 아래 결과가 나온다.
+
+```text
+Diagnosis(status='joint', candidates=(('retrieval', 'model', 'tool'),))
+```
+
+**판정 감사 → 원인 분석 → 미확인 → X20 → 세 요소 교체**에서도 같은 결과를 확인한다. 추가 검증은 최초 점수와 배포 근거에서 제외한다.

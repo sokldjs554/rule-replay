@@ -114,33 +114,40 @@ const evidence: [string, (a: Arm) => string][] = [
   ["채점기 판정", (a) => results[a.grade][0]],
 ];
 
+function matchCandidate(arms: Arm[], fixed: Arm["fixed"]) {
+  return arms.find(
+    (a) =>
+      a.fixed.length === fixed.length &&
+      fixed.every((key) => a.fixed.includes(key)),
+  );
+}
+
 function Finding({
   row,
   arm,
   choose,
+  followup = false,
 }: {
-  row: Trial;
+  row: Pick<Trial, "arms" | "diagnosis">;
   arm: Arm;
+  followup?: boolean;
   choose: (next: Arm) => void;
 }) {
   const { status, candidates } = row.diagnosis;
   const missing = row.arms.some((a) => a.result === "unknown");
   return (
     <section
-      aria-label="진단 근거"
+      aria-label={followup ? "추가 판정 근거" : "진단 근거"}
       className="cause-finding"
       data-status={status}
     >
       <strong>
+        {!followup && status === "unknown" && "최초 판정 · "}
         {statuses[status]}
         {candidates.length === 1 ? " 원인 후보" : ""}
       </strong>
       {candidates.map((fixed) => {
-        const match = row.arms.find(
-          (a) =>
-            a.fixed.length === fixed.length &&
-            fixed.every((key) => a.fixed.includes(key)),
-        )!;
+        const match = matchCandidate(row.arms, fixed)!;
         return (
           <button
             key={title(match)}
@@ -155,7 +162,9 @@ function Finding({
       {status === "unknown" &&
         (missing
           ? "미확인 기록이 있어 원인을 판정할 수 없습니다."
-          : "두 요소까지 교체해도 통과한 조건이 없습니다.")}
+          : followup
+            ? "세 요소까지 교체해도 통과한 조건이 없습니다."
+            : "두 요소까지 교체해도 통과한 조건이 없습니다.")}
       {status === "healthy" && "교체 전부터 기준 실행이 통과했습니다."}
       {status === "inconsistent" &&
         "통과한 조건에서 요소를 더 교체하자 실패했습니다."}
@@ -168,10 +177,49 @@ type Followup = {
   trial_id: string;
   suite_digest: string;
   kind: "reread" | "triples";
+  diagnosis: Trial["diagnosis"] | null;
   initial: Arm[];
   additional: Arm[];
   release_evidence: false;
 };
+
+function tripletKey(fixed: Arm["fixed"]) {
+  if (
+    fixed.length !== 3 ||
+    new Set(fixed).size !== 3 ||
+    !fixed.every((f) => Object.hasOwn(factors, f))
+  )
+    throw Error();
+  return [...fixed].sort().join("/");
+}
+
+function validateTriplets(report: Followup) {
+  const { diagnosis, additional } = report;
+  if (
+    !diagnosis ||
+    new Set(additional.map((a) => tripletKey(a.fixed))).size !== 10
+  )
+    throw Error();
+  const { status, candidates } = diagnosis;
+  if (status === "unknown" && candidates.length === 0) return;
+  const matches = candidates.map((fixed) =>
+    additional.find((a) => tripletKey(a.fixed) === tripletKey(fixed)),
+  );
+  if (
+    !(
+      (status === "joint" && matches.length === 1) ||
+      (status === "ambiguous" && matches.length > 1)
+    ) ||
+    matches.some((a) => a?.result !== "pass") ||
+    new Set(matches).size !== matches.length ||
+    additional.some(
+      (a) =>
+        a.result === "unknown" || (a.result === "pass" && !matches.includes(a)),
+    )
+  )
+    throw Error();
+  return matches[0];
+}
 
 function Experiment({ row, digest }: { row: Trial; digest: string }) {
   const [extra, setExtra] = useState<Followup>();
@@ -208,7 +256,8 @@ function Experiment({ row, digest }: { row: Trial; digest: string }) {
         )
       )
         throw Error();
-      if (!reread) choose(report.additional[0]);
+      if (!reread) choose(validateTriplets(report) ?? report.additional[0]);
+      else if (report.diagnosis !== null) throw Error();
       setExtra(report);
       setState("idle");
     } catch {
@@ -274,11 +323,19 @@ function Experiment({ row, digest }: { row: Trial; digest: string }) {
                   <span>
                     미확인{" "}
                     {triples.filter((a) => a.result === "unknown").length}건 ·
-                    최종 원인 판정 전
+                    배포 근거에서 제외
                   </span>
                 </>
               )}
             </div>
+          )}
+          {extra?.diagnosis && (
+            <Finding
+              followup
+              row={{ diagnosis: extra.diagnosis, arms: triples }}
+              arm={arm}
+              choose={choose}
+            />
           )}
         </section>
       )}
