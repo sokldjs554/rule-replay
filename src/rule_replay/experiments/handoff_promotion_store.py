@@ -64,7 +64,12 @@ class Register:
         self.execute(self.peer, "UPDATE {table} SET clock=clock+? WHERE id=1", (seconds,))
 
     def switch(self, change: Change, *, peer=False, rollback=False) -> Route | None:
-        """One SQL compare-and-set. The simulated wall clock is checked at write time."""
+        with self.transition(change, peer=peer, rollback=rollback) as (_, route):
+            return None if rollback else route
+
+    @contextmanager
+    def transition(self, change: Change, *, peer=False, rollback=False):
+        """Keep the guarded update and any dependent receipt in one transaction."""
         validate_change(change)
         r, a = change.expected, change.approval
         conn = self.peer if peer else self.worker
@@ -91,15 +96,13 @@ class Register:
                     change.checked_at,
                 ),
             ).fetchone()
+            yield conn, Route(*row) if row else None
         except BaseException:
             self.execute(conn, "ROLLBACK")
             raise
         self.execute(conn, "ROLLBACK" if rollback else "COMMIT")
-        if rollback or row is None:
-            return None
-        if not peer:
+        if row is not None and not rollback and not peer:
             self.writes += 1
-        return Route(*row)
 
 
 @contextmanager
