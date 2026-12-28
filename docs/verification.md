@@ -2361,3 +2361,26 @@ uv run --frozen python labs/78_attribution/attribution_demo.py --check
 uv run --frozen python labs/78_attribution/attribution_demo.py --check --postgres
 uv run --frozen python -m rule_replay.experiments.handoff_attribution_report
 ```
+
+<a id="containment-79"></a>
+
+## 실습 79 · 최초 작업자의 조건부 카나리 복구 환경
+
+[실습 79](../labs/79_containment/)는 실습 78의 임시 저장소를 열어 둔 채 최초 전환의 응답 유실부터 후속 복구까지 같은 DB에서 재현한다. SQLite와 PostgreSQL 17에서 실습 78의 18개 조건, 별도 관측 12개, 저장 경합 및 응답 유실 6개의 입력이 일치했다. 장애 지표는 임계값을 확인하기 위한 합성 수치다.
+
+두 DB의 저장소 검사에서 최초 복구를 커밋하면 세대 1, 개정 2, 5%에서 세대 2, 개정 3, 0%로 바뀌고 승인 정보가 해제됐다. 복구를 롤백하면 기존 상태가 유지됐다. 최초 작업자가 같은 요청을 반복해도 두 번째 변경은 없었다. 저장 직전 변경을 주입한 조건의 독립 조회 결과는 다음과 같다.
+
+| 변경 조건 | 최초 작업자의 복구 저장 | 최종 개정 | 최종 비율 |
+| --- | ---: | ---: | ---: |
+| 다른 작업자가 확대 | 0 | 3 | 25% |
+| 0% 복구 후 다른 요청이 다시 전환 | 0 | 4 | 5% |
+| 다른 작업자가 먼저 복구 | 0 | 3 | 0% |
+| 최초 전환 기록 누락 | 0 | 2 | 5% |
+
+표는 SQL 저장 조건을 직접 검증한 결과다. 제출 함수의 판정과 요청 횟수는 구현 후 검증한다. 조건의 순서는 고정했고 실제 서비스 요청이나 모델 추론은 수행하지 않았다.
+
+```bash
+uv run --frozen pytest -q labs/79_containment/test_containment_setup.py
+uv run --frozen python labs/79_containment/containment_demo.py
+uv run --frozen python labs/79_containment/containment_demo.py --postgres
+```
