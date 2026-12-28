@@ -403,6 +403,12 @@ export function ReplayPanel({
   function faultOptions(arm: "old" | "new") {
     return (Object.keys(faults) as Fault[])
       .filter((f) => {
+        if (f === "late_approval")
+          return (
+            arm === "new" &&
+            row.sample.references.includes("standard") &&
+            row.expected?.new === "거절"
+          );
         if (f === "wrong_clause")
           return row.sample.references.includes("fresh");
         if (f === "stale_limit")

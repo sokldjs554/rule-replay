@@ -185,3 +185,76 @@ def test_exact_partial_and_ambiguous_scores():
     assert data.mean_set_f1 == pytest.approx((2 / 3 + 1 / 2 + 0 + 0 + 1) / 5)
     controls = causes.score([((), Diagnosis("unknown"))])
     assert controls.top1 is controls.mean_set_f1 is None
+
+
+def follow(client, key, digest):
+    return client.post(f"{URL}/{key}/followup", json={"suite_digest": digest})
+
+
+def test_recheck_uses_same_ledger_once_and_never_writes_again(client, monkeypatch):
+    from rule_replay.compare import sandbox
+
+    suite = client.post(URL).json()["suite_digest"]
+    calls = []
+    write, read = sandbox.record, sandbox.observe
+
+    def record(path, *args):
+        calls.append(("write", path))
+        return write(path, *args)
+
+    def observe(path):
+        calls.append(("read", path))
+        return read(path)
+
+    monkeypatch.setattr(sandbox, "record", record)
+    monkeypatch.setattr(sandbox, "observe", observe)
+    res = follow(client, "X19", suite)
+    assert res.status_code == 200
+    data = res.json()
+    assert data["release_evidence"] is False
+    assert len(calls) == 32
+    assert len({p for _, p in calls}) == 16
+    for i in range(0, 32, 2):
+        assert calls[i][0] == "write"
+        assert calls[i + 1] == ("read", calls[i][1])
+        assert not calls[i][1].exists()
+    assert len(data["initial"]) == len(data["additional"]) == 16
+    assert all(a["writes"] is None and a["result"] == "unknown" for a in data["initial"])
+    assert all(a["writes"] == ["ticket"] and a["result"] == "pass" for a in data["additional"])
+    assert data["kind"] == "reread"
+
+
+def test_persistent_outage_preserves_unknown(client, monkeypatch):
+    from rule_replay.compare import sandbox
+
+    suite = client.post(URL).json()["suite_digest"]
+
+    def outage(path):
+        import sqlite3
+
+        raise sqlite3.OperationalError("private")
+
+    monkeypatch.setattr(sandbox, "observe", outage)
+    res = follow(client, "X19", suite)
+    assert res.status_code == 200 and "private" not in res.text
+    assert len(res.json()["additional"]) == 16
+    assert all(a["result"] == "unknown" and a["writes"] is None for a in res.json()["additional"])
+
+
+def test_triplet_followup_is_separate_and_version_bound(client):
+    original = client.post(URL).json()
+    suite = original["suite_digest"]
+    assert follow(client, "X20", "0" * 64).status_code == 409
+    assert follow(client, "X18", suite).status_code == 422
+    assert follow(client, "X99", suite).status_code == 404
+    res = follow(client, "X20", suite)
+    assert res.status_code == 200
+    data = res.json()
+    assert data["kind"] == "triples" and data["release_evidence"] is False
+    assert data["initial"] == original["rows"][-1]["arms"]
+    assert [a["fixed"] for a in data["additional"]] == [
+        list(c) for c in combinations(causes.FACTORS, 3)
+    ]
+    passed = [a for a in data["additional"] if a["result"] == "pass"]
+    assert len(passed) == 1 and passed[0]["writes"] == [] and passed[0]["decision"] == "거절"
+    assert client.post(URL).json() == original

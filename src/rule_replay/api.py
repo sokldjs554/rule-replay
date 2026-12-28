@@ -212,6 +212,18 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         with database.connect() as conn:
             return causes.run(conn)
 
+    @api.post("/v1/audits/causes/{trial_id}/followup")
+    def followup_causes(trial_id: str, body: causes.FollowupRequest) -> causes.Followup:
+        if body.suite_digest != causes.suite_digest():
+            raise HTTPException(409, "사례집이 변경됐습니다. 최초 분석을 다시 실행하세요.")
+        with database.connect() as conn:
+            try:
+                return causes.followup(conn, trial_id)
+            except causes.TrialNotFound as exc:
+                raise HTTPException(404, "실험을 찾을 수 없습니다.") from exc
+            except causes.Ineligible as exc:
+                raise HTTPException(422, "추가 검증 조건에 해당하지 않습니다.") from exc
+
     @api.post("/v1/audits/resolutions")
     def audit_resolutions() -> resolutions.Report:
         """Compare message, tool and verified ticket outcomes on the same recorded evidence."""

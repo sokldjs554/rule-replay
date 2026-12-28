@@ -158,6 +158,7 @@ export const analyze = (before: Policy, after: Policy) =>
 
 export const faults = {
   none: "정상 실행",
+  late_approval: "기한 초과 오승인",
   wrong_clause: "신선식품 조항 누락",
   reject: "승인 대상 거절",
   missing: "접수 누락",

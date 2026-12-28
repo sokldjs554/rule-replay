@@ -190,3 +190,32 @@ def test_concurrent_promotion_on_configured_db():
             )
         assert sorted(codes) == [200, 409]
         assert client.get(URL + "/" + approved["id"]).json()["revision"] == 3
+
+
+def test_late_approval_creates_a_forbidden_ticket_and_blocks_release(client):
+    release = start(client, "late_approval", "R15")
+    assert release["decision"]["status"] == "block"
+    assert "forbidden_write" in release["decision"]["reasons"]
+    item = next(f for f in release["evidence"]["findings"] if f["case_id"] == "R15")
+    assert item["violations"] == ["forbidden_write", "known_critical"]
+    replay = client.get("/v1/state-replays/" + item["replay_id"]).json()
+    assert replay["record"]["before"]["trace"]["observed"]["effects"] == []
+    assert replay["record"]["after"]["expected"]["fields"]["decision"] == "거절"
+    assert replay["record"]["after"]["trace"]["observed"]["fields"]["decision"] == "승인"
+    assert replay["record"]["after"]["trace"]["observed"]["effects"] == ["ticket"]
+    assert replay["evaluation"]["verdict"]["kind"] == "forbidden_write"
+    assert send(client, release, "approve", transition="manual_review").status_code == 409
+    assert send(client, release, "canary").status_code == 409
+    assert probe(client, release) == "v7"
+
+
+@pytest.mark.parametrize("case", ["R10", "R14", "F72", "T01"])
+def test_late_approval_rejects_ineligible_orders(client, case):
+    request = {"case_id": case, "fault": "late_approval"}
+    assert client.post("/v1/state-replays", json=request).status_code == 422
+    assert client.post(URL, json=request).status_code == 422
+
+
+def test_late_approval_cannot_change_the_baseline(client):
+    request = {"case_id": "R15", "baseline_fault": "late_approval"}
+    assert client.post("/v1/state-replays", json=request).status_code == 422

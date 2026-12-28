@@ -19,8 +19,37 @@
   background: #fff0ed;
   color: #a5392f;
 }
+.cause-followup {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin: 0 0 16px;
+  padding: 14px;
+  background: #f5f7ff;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+.cause-followup button {
+  background: white;
+  color: var(--accent);
+  border: 1px solid currentColor;
+  padding: 8px 14px;
+}
+.cause-followup [role="status"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--accent);
+}
+.cause-followup [role="alert"] {
+  color: #a5392f;
+}
 .cause-mode {
   display: inline-flex;
+  flex-wrap: wrap;
   border-radius: 10px;
   background: #f1f3fa;
   padding: 4px;
