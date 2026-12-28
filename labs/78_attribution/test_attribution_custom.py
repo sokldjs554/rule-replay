@@ -1,11 +1,31 @@
-"""실습 78. README의 두 회귀 사례를 직접 작성한다."""
+"""최초 저장 주체와 이후 개정 여부를 독립적으로 검증한다."""
+
+from dataclasses import replace
+from unittest.mock import Mock
+
+from attribution import resolve_once
+
+from rule_replay.experiments.handoff_attribution_inputs import Attribution
+from rule_replay.experiments.handoff_attribution_trial import example
 
 
 def test_peer_same_change_after_timeout():
-    """동일한 요청 내용으로 먼저 저장한 다른 작업자를 구별한다."""
-    raise NotImplementedError
+    ticket, view = example()
+    peer_id = "a" * 64
+    assert peer_id != ticket.operation
+    peer_receipt = replace(view.receipt, operation=peer_id)
+    lookup = Mock(return_value=replace(view, receipt=peer_receipt))
+
+    assert resolve_once(ticket, lookup) == Attribution("peer", "current")
+    lookup.assert_called_once_with(ticket)
+    assert lookup.call_args.args[0] is ticket
 
 
 def test_return_to_five_is_not_current():
-    """비율이 다시 5%여도 최초 전환 이후 변경된 상태를 구별한다."""
-    raise NotImplementedError
+    ticket, view = example()
+    later = replace(view.current, revision=4, percent=5)
+    lookup = Mock(return_value=replace(view, current=later))
+
+    assert resolve_once(ticket, lookup) == Attribution("self", "superseded")
+    lookup.assert_called_once_with(ticket)
+    assert lookup.call_args.args[0] is ticket
