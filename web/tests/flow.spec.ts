@@ -3874,3 +3874,81 @@ test("rollout contrast shows a probe exposure even after a rejected advance", as
   await expect(panel.locator('[data-exposed="true"]')).toHaveText("v7 → v8");
   await expect(panel.locator(".rct-summary")).toContainText("위험 1회");
 });
+
+test("block a late approval from replay through release", async ({ page }) => {
+  await navigate(page, "실행 분석");
+  await page.getByRole("combobox", { name: "평가 사례" }).selectOption("R15");
+  const verdict = page
+    .getByRole("region", { name: "회귀 판정" })
+    .locator("strong");
+  await expect(verdict).toHaveText("정상 유지");
+  await expect(
+    page
+      .getByRole("combobox", { name: "기존 실행 조건" })
+      .locator('option[value="late_approval"]'),
+  ).toHaveCount(0);
+  const candidate = page.getByRole("combobox", { name: "후보 실행 조건" });
+  await candidate.selectOption("late_approval");
+  await expect(verdict).toHaveText("금지된 쓰기");
+  await candidate.selectOption("none");
+  await expect(verdict).toHaveText("정상 유지");
+  await navigate(page, "배포 관제");
+  await page
+    .getByRole("combobox", { name: "새 검증 조건" })
+    .selectOption("late_approval");
+  await page.getByRole("button", { name: "새 검증 실행" }).click();
+  await expect(page.getByRole("region", { name: "배포 판정" })).toContainText(
+    "배포 차단",
+  );
+  await expect(page.getByRole("button", { name: "승인 검토" })).toHaveCount(0);
+  await page.getByRole("button", { name: /R15.*금지된 쓰기/ }).click();
+  await expect(page.locator(".rel-proof")).toContainText("기대 거절");
+});
+
+test("follow up unknown causes without rewriting initial metrics", async ({
+  page,
+}) => {
+  await navigate(page, "판정 감사");
+  await page.getByRole("button", { name: "원인 분석" }).click();
+  const panel = page.getByRole("region", { name: "원인 분석" });
+  const button = (name: RegExp) => panel.getByRole("button", { name });
+  await button(/미확인 2/).click();
+  const detail = panel.getByRole("region", { name: "추가 검증" });
+  await button(/원장 다시 확인/).click();
+  await expect(detail).toContainText("재조회 성공 16/16");
+  await expect(detail).toContainText("교체 전 원장 · 접수");
+  await expect(
+    panel.getByRole("row", { name: /^실제 원장/ }).locator("td"),
+  ).toHaveText(["조회 실패", "조회 실패"]);
+  await button(/X20/).click();
+  await expect(detail).not.toContainText("재조회 성공");
+  await page.route(
+    "**/causes/X20/followup",
+    async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        json: { ...(await response.json()), suite_digest: "stale" },
+      });
+    },
+    { times: 1 },
+  );
+  await button(/세 요소 교체/).click();
+  await expect(detail.getByRole("alert")).toBeVisible();
+  await expect(button(/세 요소 10/)).toHaveCount(0);
+  await button(/세 요소 교체/).click();
+  await expect(detail).toContainText("통과 1/10");
+  const arms = panel.getByRole("group", { name: "교체 조건" });
+  await expect(arms.getByRole("button")).toHaveCount(10);
+  await arms.getByRole("button", { name: /통과/ }).click();
+  await expect(
+    panel.getByRole("row", { name: /^최종 검증/ }).locator("td"),
+  ).toHaveText(["실패", "통과"]);
+  await expect(panel.locator(".cause-summary")).toContainText("11 / 12");
+  await expect(button(/미확인 2/)).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+});

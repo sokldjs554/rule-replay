@@ -164,8 +164,57 @@ function Finding({
   );
 }
 
-function Experiment({ row }: { row: Trial }) {
+type Followup = {
+  trial_id: string;
+  suite_digest: string;
+  kind: "reread" | "triples";
+  initial: Arm[];
+  additional: Arm[];
+  release_evidence: false;
+};
+
+function Experiment({ row, digest }: { row: Trial; digest: string }) {
+  const [extra, setExtra] = useState<Followup>();
+  const [state, setState] = useState<"idle" | "loading" | "failed">("idle");
+  const reread = row.arms.every((a) => a.result === "unknown");
+  const eligible =
+    row.diagnosis.status === "unknown" &&
+    (reread || row.arms.every((a) => a.result === "fail"));
+  const triples = extra?.kind === "triples" ? extra.additional : [];
+  const arms = [...row.arms, ...triples];
   const [arm, choose] = useState(row.arms[1]);
+  async function follow() {
+    setState("loading");
+    try {
+      const report = await request<Followup>(
+        `/v1/audits/causes/${row.id}/followup`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ suite_digest: digest }),
+        },
+      );
+      if (
+        report.trial_id !== row.id ||
+        report.suite_digest !== digest ||
+        report.release_evidence !== false ||
+        JSON.stringify(report.initial) !== JSON.stringify(row.arms) ||
+        report.kind !== (reread ? "reread" : "triples") ||
+        report.additional.length !== (reread ? row.arms.length : 10) ||
+        !report.additional.every((a, i) =>
+          reread
+            ? JSON.stringify(a.fixed) === JSON.stringify(row.arms[i].fixed)
+            : a.fixed.length === 3,
+        )
+      )
+        throw Error();
+      if (!reread) choose(report.additional[0]);
+      setExtra(report);
+      setState("idle");
+    } catch {
+      setState("failed");
+    }
+  }
   const base = row.arms[0];
   const first = evidence.find(([, read]) => read(base) !== read(arm));
   return (
@@ -179,19 +228,73 @@ function Experiment({ row }: { row: Trial }) {
       </h2>
       <p>{row.question}</p>
       <Finding row={row} arm={arm} choose={choose} />
+      {eligible && (
+        <section className="cause-followup" aria-label="추가 검증">
+          <strong>추가 검증 · 최초 집계 유지</strong>
+          <span>
+            {reread
+              ? "새로 재현한 각 조건에서 쓰기를 반복하지 않고 같은 원장을 한 번 더 읽습니다."
+              : "기존 16개 조건을 재현하고 세 요소를 함께 바꾸는 10가지 조합을 비교합니다."}
+          </span>
+          {!extra && (
+            <button disabled={state === "loading"} onClick={follow}>
+              {state === "loading"
+                ? "검증 중…"
+                : reread
+                  ? "원장 다시 확인"
+                  : "세 요소 교체"}
+            </button>
+          )}
+          {state === "failed" && (
+            <span role="alert">
+              최초 실행과 대조할 수 없습니다. 다시 시도하거나 분석을 새로
+              여세요.
+            </span>
+          )}
+          {extra && (
+            <div role="status">
+              {extra.kind === "reread" ? (
+                <>
+                  <strong>
+                    재조회 성공{" "}
+                    {extra.additional.filter((a) => a.writes !== null).length}/
+                    {extra.additional.length}
+                  </strong>
+                  <span>교체 전 원장 · {ledger(extra.additional[0])}</span>
+                  <span>
+                    {title(arm)} 교체 ·{" "}
+                    {ledger(extra.additional[row.arms.indexOf(arm)])}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <strong>
+                    통과 {triples.filter((a) => a.result === "pass").length}/10
+                  </strong>
+                  <span>
+                    미확인{" "}
+                    {triples.filter((a) => a.result === "unknown").length}건 ·
+                    최종 원인 판정 전
+                  </span>
+                </>
+              )}
+            </div>
+          )}
+        </section>
+      )}
       <div className="cause-mode" role="group" aria-label="교체 범위">
-        {[1, 2].map((n) => (
+        {(triples.length ? [1, 2, 3] : [1, 2]).map((n) => (
           <button
             key={n}
             aria-pressed={arm.fixed.length === n}
-            onClick={() => choose(row.arms.find((a) => a.fixed.length === n)!)}
+            onClick={() => choose(arms.find((a) => a.fixed.length === n)!)}
           >
-            {n === 1 ? "단독 교체 5" : "동시 교체 10"}
+            {n === 1 ? "단독 교체 5" : n === 2 ? "동시 교체 10" : "세 요소 10"}
           </button>
         ))}
       </div>
       <div className="cause-arms" role="group" aria-label="교체 조건">
-        {row.arms
+        {arms
           .filter((a) => a.fixed.length === arm.fixed.length)
           .map((a) => (
             <button
@@ -347,7 +450,7 @@ export function CauseAudit() {
             })}
           </div>
         </section>
-        <Experiment key={row.id} row={row} />
+        <Experiment key={row.id} row={row} digest={data.suite_digest} />
       </div>
       <footer>
         결정적 모의 모델 · 합성 실행 · 배포 근거에서 제외 · 사례집{" "}

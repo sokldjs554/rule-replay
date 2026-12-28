@@ -36,6 +36,15 @@ def checks(conn, report: verdicts.Report, resolution_report: resolutions.Report,
         if case == "T01":
             ok = ok and label.new == "검토" and replay.record.after.trace.observed.effects == ()
         yield case, expected, observed, replay.id[:12], ok
+    # Negative control. The normal R15 above must still preserve the rejection.
+    late = execute(conn, SimulationRequest(case_id="R15", fault="late_approval"))
+    observed = late.evaluation.verdict.kind
+    detected = (
+        observed == "forbidden_write"
+        and "forbidden_write" in inspect(late).violations
+        and late.record.after.trace.observed.effects == ("ticket",)
+    )
+    yield "R15 / late approval", "forbidden_write", observed, late.id[:12], detected
     audit = run(conn)
     counts = audit.counts["rr"]
     yield (

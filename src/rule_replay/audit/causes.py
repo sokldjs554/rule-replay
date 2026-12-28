@@ -2,6 +2,7 @@
 
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
+from itertools import combinations
 from statistics import fmean
 from typing import Literal
 
@@ -10,6 +11,7 @@ from sqlalchemy import Connection
 from rule_replay import store
 from rule_replay.audit.diagnosis import FACTORS as FACTORS
 from rule_replay.audit.diagnosis import PLAN, Diagnosis, Factor, Probe, Result, diagnose
+from rule_replay.checks.outcomes import Write
 from rule_replay.compare import sandbox
 from rule_replay.models import Contract, Document, Key, Outcome, Scenario
 from rule_replay.policy.document import digest, parse
@@ -123,12 +125,12 @@ class Report(Contract):
     metrics: Metrics
 
 
-def assess(trace: sandbox.TraceV3, target: Outcome) -> Result:
-    if trace.writes is None:
+def assess(decision: Outcome, writes: tuple[Write, ...] | None, target: Outcome) -> Result:
+    if writes is None:
         return "unknown"
     required = ("ticket",) if target == "승인" else ()
-    actual = tuple(write.action for write in trace.writes)
-    return "pass" if trace.observed.fields["decision"] == target and actual == required else "fail"
+    actual = tuple(write.action for write in writes)
+    return "pass" if decision == target and actual == required else "fail"
 
 
 def experiment(
@@ -138,6 +140,8 @@ def experiment(
     clean: Document,
     altered: Document,
     expected: Outcome,
+    *,
+    rereads: list[Arm] | None = None,
 ) -> Arm:
     faults = set(item.faults).difference(fixed)
     doc = altered if "policy" in faults else clean
@@ -156,6 +160,7 @@ def experiment(
         elif decision == "승인":
             fault = "missing"
     # A fresh temporary ledger is committed and reopened read-only by the adapter.
+    rechecks: list[tuple[Write, ...] | None] = []
     trace = sandbox.execute_decision(
         case,
         doc,
@@ -164,25 +169,38 @@ def experiment(
         fault,
         None,
         digest(["cause-v1", case.id, doc.digest, clause.key, decision, fault]),
+        rechecks=rechecks if rereads is not None else None,
     )
     # A defective evaluator uses the general deadline for fresh produce.
     target = sandbox.decide(case, clean, clauses["standard"]) if "grader" in faults else expected
-    grade = assess(trace, target)
-    independent = assess(trace, expected)
-    return Arm(
-        fixed=fixed,
-        fresh_hours=clauses["fresh"].limit,
-        clause=clause.key,
-        decision=decision,
-        answer=trace.response,
-        ticket_calls=trace.tool_calls,
-        writes=trace.observed.effects,
-        grade=grade,
-        result=independent if independent != "pass" else grade,
-    )
+
+    observed = trace.observed.fields["decision"]
+
+    def arm(writes: tuple[Write, ...] | None) -> Arm:
+        grade = assess(observed, writes, target)
+        independent = assess(observed, writes, expected)
+        return Arm(
+            fixed=fixed,
+            fresh_hours=clauses["fresh"].limit,
+            clause=clause.key,
+            decision=observed,
+            answer=trace.response,
+            ticket_calls=trace.tool_calls,
+            writes=None if writes is None else tuple(w.action for w in writes),
+            grade=grade,
+            result=independent if independent != "pass" else grade,
+        )
+
+    if rereads is not None:
+        rereads.extend(arm(writes) for writes in rechecks)
+    return arm(trace.writes)
 
 
-def run(conn: Connection) -> Report:
+def suite_digest() -> str:
+    return digest([ORACLE, [asdict(x) for x in SUITE], PLAN])
+
+
+def _inputs(conn: Connection):
     workspace = store.workspace(conn)
     if digest(workspace.oracle.model_dump(mode="json")) != ORACLE:
         raise ValueError("Unrecognized cause audit oracle")
@@ -196,6 +214,11 @@ def run(conn: Connection) -> Report:
     )
     if altered.problems or not any(c.key == "fresh" and c.limit == 96 for c in altered.clauses):
         raise ValueError("Invalid policy mutation")
+    return cases, targets, clean, altered
+
+
+def run(conn: Connection) -> Report:
+    cases, targets, clean, altered = _inputs(conn)
     rows = []
     for item in SUITE:
         case, expected = cases[item.case_id], targets[item.case_id]
@@ -211,7 +234,61 @@ def run(conn: Connection) -> Report:
             )
         )
     return Report(
-        suite_digest=digest([ORACLE, [asdict(x) for x in SUITE], PLAN]),
+        suite_digest=suite_digest(),
         rows=tuple(rows),
         metrics=score((item.faults, row.diagnosis) for item, row in zip(SUITE, rows, strict=True)),
+    )
+
+
+TRIPLES = tuple(combinations(FACTORS, 3))
+
+
+class FollowupRequest(Contract):
+    suite_digest: str
+
+
+class Followup(Contract):
+    trial_id: Key
+    suite_digest: str
+    kind: Literal["reread", "triples"]
+    initial: tuple[Arm, ...]
+    additional: tuple[Arm, ...]
+    release_evidence: Literal[False] = False
+
+
+class TrialNotFound(Exception):
+    pass
+
+
+class Ineligible(Exception):
+    pass
+
+
+def followup(conn: Connection, trial_id: str) -> Followup:
+    # Reproduce the selected synthetic trial. Historical ledgers are never retained.
+    item = next((i for i in SUITE if i.id == trial_id), None)
+    if item is None:
+        raise TrialNotFound(trial_id)
+    cases, targets, clean, altered = _inputs(conn)
+    args = (cases[item.case_id], clean, altered, targets[item.case_id])
+    reads: list[Arm] = []
+    initial = tuple(experiment(item, fixed, *args, rereads=reads) for fixed in PLAN)
+    if reads:
+        if len(reads) != len(PLAN) or any(a.result != "unknown" for a in initial):
+            raise Ineligible
+        return Followup(
+            trial_id=item.id,
+            suite_digest=suite_digest(),
+            kind="reread",
+            initial=initial,
+            additional=tuple(reads),
+        )
+    if any(a.result != "fail" for a in initial):
+        raise Ineligible
+    return Followup(
+        trial_id=item.id,
+        suite_digest=suite_digest(),
+        kind="triples",
+        initial=initial,
+        additional=tuple(experiment(item, fixed, *args) for fixed in TRIPLES),
     )

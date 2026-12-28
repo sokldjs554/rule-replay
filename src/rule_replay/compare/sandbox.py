@@ -17,6 +17,7 @@ Fault = Literal[
     "none",
     "reject",
     "wrong_clause",
+    "late_approval",
     "missing",
     "duplicate",
     "unavailable",
@@ -145,6 +146,7 @@ def execute_decision(
     run_id: str,
     *,
     joint_denial: bool = False,
+    rechecks: list[tuple[Write, ...] | None] | None = None,
 ) -> TraceV3:
     if (
         fault
@@ -161,6 +163,11 @@ def execute_decision(
         and decision != "승인"
     ):
         raise UnsupportedSimulation
+    if fault == "late_approval":
+        # Inject only into the candidate of an already expired ordinary order.
+        if previous is None or case.product != "general" or decision != "거절":
+            raise UnsupportedSimulation
+        decision = "승인"
     if fault == "reject":
         decision = "거절"
     calls = 2 if fault == "duplicate" else int(decision == "승인")
@@ -186,6 +193,12 @@ def execute_decision(
             writes = observe(path)
         except sqlite3.Error:
             writes = None
+            if rechecks is not None:
+                # One independent read of this exact ledger before disposal. Never reissue a write.
+                try:
+                    rechecks.append(observe(path))
+                except sqlite3.Error:
+                    rechecks.append(None)
     effects = tuple(w.action for w in writes) if writes is not None else None
     if effects and "refund" in effects:
         fields["auto_refund"] = "confirmed"

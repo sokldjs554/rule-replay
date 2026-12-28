@@ -67,8 +67,11 @@ const restoreReasons: Record<string, string> = {
   incident: "이상 감지",
   telemetry_gap: "관측 중단",
 };
+const releaseCase = (fault: Fault) =>
+  fault === "wrong_clause" ? "F72" : fault === "late_approval" ? "R15" : "R10";
 const choices: Fault[] = [
   "wrong_clause",
+  "late_approval",
   "none",
   "missing",
   "withdrawn",
@@ -592,7 +595,7 @@ export function Releases({ review }: { review: () => void }) {
               <option key={f} value={f}>
                 {f === "none"
                   ? "정상 실행"
-                  : (f === "wrong_clause" ? "F72" : "R10") + " · " + faults[f]}
+                  : releaseCase(f) + " · " + faults[f]}
               </option>
             ))}
           </select>
@@ -614,7 +617,7 @@ export function Releases({ review }: { review: () => void }) {
           onClick={() =>
             run(() =>
               verifyRelease(
-                fault === "wrong_clause" ? "F72" : "R10",
+                releaseCase(fault),
                 fault,
                 holdout.trim() || undefined,
                 policy,
