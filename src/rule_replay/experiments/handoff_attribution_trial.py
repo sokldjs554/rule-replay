@@ -1,5 +1,7 @@
 """Replay lost replies from one isolated, approved control. Never touch a live route."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 
 from rule_replay.experiments import handoff_promotion_report, handoff_promotion_trial
@@ -12,7 +14,7 @@ from rule_replay.experiments.handoff_attribution_inputs import (
     binding,
     validate_snapshot,
 )
-from rule_replay.experiments.handoff_attribution_store import journal
+from rule_replay.experiments.handoff_attribution_store import Journal, journal
 from rule_replay.experiments.handoff_promotion import promote_once
 from rule_replay.experiments.handoff_promotion_inputs import Attempt, Change, Review
 from rule_replay.experiments.reconcile_pg import Postgres
@@ -81,6 +83,15 @@ def _inject(name: str, stored: Snapshot) -> Snapshot | None:
 
 
 def capture(review: Review, name: str, pg: Postgres | None = None) -> Case:
+    with live_case(review, name, pg) as (case, _):
+        return case
+
+
+@contextmanager
+def live_case(
+    review: Review, name: str, pg: Postgres | None = None
+) -> Iterator[tuple[Case, Journal]]:
+    """Keep the isolated register open for a guarded follow-up on the same transition."""
     if name not in EXPECTED:
         raise ValueError("등록되지 않은 실행 조건입니다.")
     with journal(pg) as log:
@@ -125,7 +136,7 @@ def capture(review: Review, name: str, pg: Postgres | None = None) -> Case:
         observed = _inject(name, stored)
         if observed is not None:
             validate_snapshot(observed)
-        return Case(name, ticket, stored, observed, db.writes)
+        yield Case(name, ticket, stored, observed, db.writes), log
 
 
 def scenarios(pg: Postgres | None = None) -> tuple[Case, ...]:
