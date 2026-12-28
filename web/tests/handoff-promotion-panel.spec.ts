@@ -28,6 +28,7 @@ test("separate worker attempts from independently read state", async ({
   await page.getByRole("link", { name: "전환 검증", exact: true }).click();
   await expect(page.locator("#handoff-cutoff-panel")).toBeHidden();
   await expect(page.locator(".period strong")).toHaveText(["14건", "12건"]);
+  await expect(page.locator(".period path")).toBeHidden();
   await checkLost(page);
   if (process.env.RR_CAPTURE)
     await page.screenshot({
@@ -81,6 +82,7 @@ test("separate worker attempts from independently read state", async ({
   await checkLost(page);
   await page.getByRole("link", { name: "공통 구간", exact: true }).click();
   await expect(root).toBeHidden();
+  await expect(page.locator(".period path")).toBeVisible();
 });
 
 test("one-shot promotion via read-only API", async ({ page }) => {

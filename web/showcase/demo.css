@@ -107,6 +107,14 @@ h1 {
 .period div:last-child small {
   color: var(--accent);
 }
+.period.independent svg {
+  width: 1px;
+  height: 28px;
+  background: #bdc7f5;
+}
+.period.independent path {
+  display: none;
+}
 .period svg {
   color: #8190d7;
 }

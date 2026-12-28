@@ -449,17 +449,20 @@ async function start() {
         "aria-current",
         link.hash === current ? "page" : "false",
       );
+    period.classList.toggle("independent", inspectingPromotion);
     period.setAttribute(
       "aria-label",
-      reserving || recoveryView
-        ? "두 모델의 전체 실험 규모"
-        : checking
-          ? "기한 내 거절 처리 방식"
-          : comparing
-            ? "비교 모델"
-            : deadline
-              ? "신선식품 품질 문제의 기준 판정"
-              : "정책 변경",
+      inspectingPromotion
+        ? "기존 명단과 합성 대조의 심사 건수"
+        : reserving || recoveryView
+          ? "두 모델의 전체 실험 규모"
+          : checking
+            ? "기한 내 거절 처리 방식"
+            : comparing
+              ? "비교 모델"
+              : deadline
+                ? "신선식품 품질 문제의 기준 판정"
+                : "정책 변경",
     );
     const recoveryLabels = inspectingWrites
       ? [
