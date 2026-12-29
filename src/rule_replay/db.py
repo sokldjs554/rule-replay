@@ -171,3 +171,21 @@ evaluation_queue = scoped(
     FK(["project_id", "job_id"], ["registry_objects.project_id", "registry_objects.id"]),
     sa.Index("ix_evaluation_ready", "project_id", "state", "due"),
 )
+
+release_alerts = scoped(
+    "release_alerts",
+    C("release_id", key, primary_key=True),
+    C("revision", sa.Integer, primary_key=True),
+    C("created_ns", sa.BigInteger, nullable=False),
+    C("at", sa.BigInteger, nullable=False),
+    C("kind", key, nullable=False),
+    C("delivery", key, nullable=False),
+    C("claimed_at", sa.BigInteger),
+    C("http_status", sa.Integer),
+    FK(
+        ["project_id", "release_id", "revision"],
+        ["release_events.project_id", "release_events.release_id", "release_events.revision"],
+    ),
+    sa.Index("ix_alert_recent", "project_id", "created_ns"),
+    sa.Index("ix_alert_dispatch", "project_id", "delivery", "created_ns"),
+)

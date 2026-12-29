@@ -83,6 +83,7 @@ from rule_replay.models import AnalyzeRequest, Comparison, Workspace
 from rule_replay.policy.analysis import compare
 from rule_replay.policy.document import parse
 from rule_replay.registry.api import routes as registry_routes
+from rule_replay.release import alerts
 from rule_replay.release.service import routes as release_routes
 from rule_replay.reviews.rounds import routes as review_routes
 
@@ -117,9 +118,14 @@ def create_app(
         dependencies=[Depends(verify_project)],
     )
 
-    api.include_router(release_routes(database))
+    api.include_router(release_routes(database, alerts.enabled(settings)))
     api.include_router(review_routes(database))
     api.include_router(registry_routes(database, settings))
+
+    @api.get("/v1/alerts")
+    def recent_alerts() -> list[alerts.Alert]:
+        with database.connect() as conn:
+            return alerts.recent(conn)
 
     @api.middleware("http")
     async def request_id(request: Request, call_next):
