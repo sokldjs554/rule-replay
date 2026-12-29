@@ -50,11 +50,25 @@ function verified(report: Report) {
     report.release_evidence !== false ||
     rows.length !== 8 ||
     seen.size !== 8 ||
-    rows.some(
-      ({ case: [a, b, k] }) =>
+    rows.some((row) => {
+      const [a, b, k] = row.case;
+      const clean = !issues.includes(code(row.case));
+      return (
+        row.case.length !== 3 ||
         !directions.some((d) => d === a + " → " + b) ||
-        !Object.hasOwn(resource, k),
-    ) ||
+        !Object.hasOwn(resource, k) ||
+        (row.changed !== null && typeof row.changed !== "boolean") ||
+        (clean && row.changed !== false) ||
+        checks.some(([field, , expected]) => {
+          const value = row[field];
+          if (clean) return value !== expected;
+          return (
+            value !== null &&
+            (!Number.isInteger(value) || value < 100 || value > 599)
+          );
+        })
+      );
+    }) ||
     new Set(issues).size !== issues.length ||
     issues.some((id) => !seen.has(id)) ||
     assessment.status !==

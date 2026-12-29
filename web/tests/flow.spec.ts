@@ -4049,6 +4049,11 @@ test("isolation audit shows both directions, changed data and gaps", async ({
     }
     const response = await route.fetch();
     const json = await response.json();
+    if (round === 2) {
+      delete json.rows[2].changed;
+      await route.fulfill({ response, json });
+      return;
+    }
     json.rows[2].changed = true;
     json.rows[3].peer_write = null;
     json.assessment = {
@@ -4060,6 +4065,9 @@ test("isolation audit shows both directions, changed data and gaps", async ({
   });
   await panel.getByRole("button", { name: "다시 검증" }).click();
   await expect(panel.getByRole("alert")).toBeVisible();
+  await expect(table).toHaveCount(0);
+  await panel.getByRole("button", { name: "다시 검증" }).click();
+  await expect(panel.getByRole("alert")).toBeVisible({ timeout: 12000 });
   await expect(table).toHaveCount(0);
   await panel.getByRole("button", { name: "다시 검증" }).click();
   await expect(panel.getByRole("status")).toContainText("노출 감지", {

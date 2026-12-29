@@ -2,7 +2,7 @@ import os
 import sqlite3
 from collections.abc import Mapping
 from contextlib import asynccontextmanager
-from threading import Lock
+from threading import BoundedSemaphore
 from typing import Annotated
 from uuid import uuid4
 
@@ -263,17 +263,17 @@ def create_app(
             headers={"Content-Disposition": 'attachment; filename="rule-replay-reliability.json"'},
         )
 
-    isolation_lock = Lock()
+    isolation_slots = BoundedSemaphore(2)
 
     @api.post("/v1/audits/isolation", dependencies=[projects.require("owner")])
     def audit_isolation() -> isolation_trial.Report:
         """Only the two disposable fixtures are probed. No client-selected targets."""
-        if not isolation_lock.acquire(blocking=False):
+        if not isolation_slots.acquire(blocking=False):
             raise HTTPException(429, "격리 검증이 실행 중입니다. 잠시 후 다시 시도하세요.")
         try:
             return isolation_trial.run()
         finally:
-            isolation_lock.release()
+            isolation_slots.release()
 
     @api.post("/v1/audits/causes")
     def audit_causes() -> causes.Report:

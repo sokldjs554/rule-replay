@@ -124,24 +124,25 @@ def test_probe_detects_a_committed_change_despite_a_404(monkeypatch):
 
 def test_overlapping_drill_does_not_mix_results_or_leave_lock_held(client, monkeypatch):
     from concurrent.futures import ThreadPoolExecutor
-    from threading import Event
+    from threading import Barrier, Event
 
     from rule_replay.audit import isolation_trial
 
-    started, release = Event(), Event()
+    started, release = Barrier(3, timeout=10), Event()
 
     def wait_then_fail():
-        started.set()
-        assert release.wait(8)
+        if not release.is_set():
+            started.wait()
+            assert release.wait(10)
         raise ValueError("setup")
 
     monkeypatch.setattr(isolation_trial, "run", wait_then_fail)
-    with ThreadPoolExecutor(1) as pool:
-        first = pool.submit(client.post, URL)
+    with ThreadPoolExecutor(2) as pool:
+        first, second = (pool.submit(client.post, URL) for _ in range(2))
         try:
-            assert started.wait(8)
+            started.wait()
             assert client.post(URL).status_code == 429
         finally:
             release.set()
-        assert first.result().status_code == 503
+        assert first.result().status_code == second.result().status_code == 503
     assert client.post(URL).status_code == 503
