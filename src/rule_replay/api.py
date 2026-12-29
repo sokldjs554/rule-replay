@@ -3,10 +3,10 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException, Path, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
-from sqlalchemy import Engine, exc
+from sqlalchemy import Engine, exc, select
 
 from rule_replay import db, projects, store
 from rule_replay.audit import causes, claim_recovery, claims, reliability, resolutions, verdicts
@@ -86,7 +86,23 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         if engine is None:
             database.dispose()
 
-    api = FastAPI(title="Rule Replay", version="0.1.0", lifespan=lifespan)
+    def verify_project(request: Request):
+        if request.url.path == "/healthz":
+            return
+        # Never reopen a protected default workspace if the server loses its keyring.
+        with database.connect() as conn:
+            required = conn.scalar(
+                select(db.projects.c.require_auth).where(db.projects.c.id == projects.current())
+            )
+        if required is None or required != (request.state.project_role is not None):
+            raise HTTPException(403, "프로젝트 접근 설정과 초기화 상태를 확인하세요.")
+
+    api = FastAPI(
+        title="Rule Replay",
+        version="0.1.0",
+        lifespan=lifespan,
+        dependencies=[Depends(verify_project)],
+    )
 
     api.include_router(release_routes(database))
     api.include_router(review_routes(database))
@@ -197,6 +213,10 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         with database.connect() as conn:
             for name in credentials or (projects.DEFAULT,):
                 with projects.project(name):
+                    if conn.scalar(
+                        select(db.projects.c.require_auth).where(db.projects.c.id == name)
+                    ) != (credentials is not None):
+                        raise ValueError("Project configuration mismatch")
                     store.workspace(conn)
         return {"status": "ready"}
 

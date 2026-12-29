@@ -41,7 +41,8 @@ def validate(before: Document, after: Document, scenarios: list[Scenario], oracl
         raise ValueError("반품 사례와 정답표 범위 불일치")
 
 
-def seed(conn: Connection):
+def seed(conn: Connection, *, require_auth: bool = False):
+    require_auth = require_auth or project_id() != PROJECT
     documents = [parse(Policy.model_validate_json(data_file(v))) for v in ("v7", "v8")]
     scenarios = [Scenario.model_validate(v) for v in json.loads(data_file("cases"))]
     oracle = Oracle.model_validate_json(data_file("oracle"))
@@ -56,8 +57,14 @@ def seed(conn: Connection):
             x.case_id: x for x in oracle.labels
         }:
             raise ValueError("기존 데이터와 다른 버전입니다. 덮어쓰지 않습니다.")
+        if require_auth:
+            conn.execute(
+                db.projects.update()
+                .where(db.projects.c.id == project_id(), db.projects.c.require_auth.is_(False))
+                .values(require_auth=True)
+            )
         return "unchanged"
-    conn.execute(db.projects.insert().values(id=project_id()))
+    conn.execute(db.projects.insert().values(id=project_id(), require_auth=require_auth))
 
     def put(table, **row):
         conn.execute(table.insert().values(project_id=project_id(), **row))
@@ -154,6 +161,7 @@ def workspace(conn: Connection) -> Workspace:
 
 if __name__ == "__main__":
     with db.make_engine().begin() as conn:
-        for name in projects.keyring() or (PROJECT,):
+        keys = projects.keyring()
+        for name in keys or (PROJECT,):
             with project(name):
-                print(f"{name} / {DATASET} · {seed(conn)}")
+                print(f"{name} / {DATASET} · {seed(conn, require_auth=keys is not None)}")

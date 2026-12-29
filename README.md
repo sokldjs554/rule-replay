@@ -85,6 +85,30 @@ npm run dev --prefix web
 
 Make 사용자는 첫 터미널에서 `make install && make init && make api`, 두 번째 터미널에서 `make web`을 실행해도 된다. 기본은 로컬 SQLite다. Docker Compose v2, OpenSSL, Make가 있으면 초기화와 API 시작 명령을 `make postgres`로 대체할 수 있다. 최초 실행 때 .env에 로컬 전용 암호를 생성한다. DB는 127.0.0.1:55432에 연결한다. 종료할 때 `docker compose stop db`를 사용한다.
 
+### 여러 프로젝트를 한 DB에서 사용하기
+
+기존 로컬 `commerce`는 기본 샌드박스다. 아래 예시는 기존 DB와 분리한 SQLite 파일에 `alpha`, `beta`를 만든다. 두 프로젝트는 같은 합성 반품 데이터를 독립적으로 초기화한다. 공개 데모에는 이 API나 키를 넣지 않는다.
+
+```bash
+export DATABASE_URL=sqlite:///./project-demo.db
+export RR_PROJECT_KEYS="$(python3 -c 'import json,secrets; print(json.dumps({p:{"owner":secrets.token_urlsafe(32)} for p in ("alpha","beta")}))')"
+make init
+make api
+```
+
+다른 터미널에서 `make web`을 실행한다. API 터미널에서 키를 복사하려면 `make api` 전에 아래 명령을 사용한다. 맥에서 현재 프로젝트 키만 클립보드로 보낸다. 프로젝트를 바꿀 때는 같은 셸에서 `alpha`를 `beta`로 바꾼다. 키를 새로 생성하면 이전 키는 다음 서버 시작부터 유효하지 않다.
+
+```bash
+python3 -c 'import os,json,sys; sys.stdout.write(json.loads(os.environ["RR_PROJECT_KEYS"])["alpha"]["owner"])' | pbcopy
+```
+
+- `RR_PROJECT_KEYS`는 프로젝트 ID별로 역할과 키를 지정하는 JSON이다. ID는 영문 소문자로 시작하는 1~40자이며 소문자, 숫자, `_`, `-`를 허용한다. 키는 영문·숫자·`_`·`-`로 된 32~128자 난수다. 키 재사용, 중복 항목, 비어 있는 설정, 기존 `RR_*_TOKEN`과 혼용을 거부한다. 서버 환경에서만 설정하고 저장소, 브라우저 저장소, URL에는 넣지 않는다.
+- `make init`은 DB를 마이그레이션하고 지정된 프로젝트마다 인증을 활성화한다. 기존 `commerce`를 설정에 포함하면 해당 프로젝트도 보호 대상으로 전환된다. 키를 지우고 초기화를 반복해도 인증은 해제되지 않는다. API는 키를 시작할 때 읽는다. 키 자체는 DB에 저장하지 않는다.
+- 데이터 API에는 `X-Project`와 `Authorization: Bearer …`가 모두 필요하다. 브라우저는 이 탭의 메모리에서만 키를 사용한다. 상단 프로젝트 버튼으로 전환하면 재인증한다. 검토 회차와 배포 ID는 프로젝트별로 분리한다. 인증이 필요한 증거 파일은 같은 권한으로 받아 다운로드한다.
+- 모든 역할에 조회와 저장 없는 비교를 허용한다. `evaluate`는 프롬프트·데이터·추적·실험·실행 기록 등록, 감사 기록 생성과 배포 검증·관측을 담당한다. `approve`는 데이터 승인과 제외, 검토 회차와 투표, 배포 승인·전환·복구를 담당한다. `owner`는 해당 프로젝트의 모든 작업을 할 수 있다. 역할별 토큰은 데모용이며 개인 계정 인증 기능은 없다.
+- `RR_WORKER_MODE=external`에서 `uv run --frozen python -m rule_replay.worker --project alpha --once`처럼 동일한 DB에 대해 프로젝트마다 실행한다. 작업자는 서버의 DB 접근 권한을 가진 신뢰 주체다. 권한 경계는 API와 애플리케이션의 쿼리에 있고 DB 관리자에 대한 행 수준 보안은 제공하지 않는다.
+- 읽기 전용 합성 벤치마크와 기존 공개 측정값은 공통이다. 같은 실행 내용은 같은 근거 해시를 가질 수 있다. 저장된 행의 키에는 항상 프로젝트 ID가 포함된다. [실습 81](labs/81_isolation/)에서 두 프로젝트의 실제 응답과 DB 상태를 비교한다.
+
 ### 직접 확인해 보기
 
 1. **변경 검토**에서 10일 사례와 15일 사례를 연다. 두 건 모두 같은 조항에 연결되지만 새 정답이 달라지는 것은 10일 사례다.

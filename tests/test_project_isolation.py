@@ -298,3 +298,58 @@ def test_interleaved_requests_on_configured_adapter(monkeypatch):
                 column = table.c.id if table is db.projects else table.c.project_id
                 conn.execute(table.delete().where(column.in_(names)))
         engine.dispose()
+
+
+def test_protected_commerce_cannot_reopen_without_credentials(engine, monkeypatch):
+    keys = keyring("commerce")
+    monkeypatch.setenv("RR_PROJECT_KEYS", json.dumps(keys))
+    with engine.begin() as conn:
+        assert store.seed(conn, require_auth=True) == "unchanged"
+    with TestClient(create_app(engine)) as client:
+        assert client.get(WORKSPACE, headers=headers(keys, "commerce")).status_code == 200
+    monkeypatch.delenv("RR_PROJECT_KEYS")
+    with engine.begin() as conn:
+        store.seed(conn)
+    with TestClient(create_app(engine)) as client:
+        assert client.get(WORKSPACE).status_code == 403
+        assert client.post("/v1/reviews").status_code == 403
+        assert client.get("/v1/registry").status_code == 403
+
+
+def test_legacy_server_does_not_open_after_provisioning(engine):
+    with TestClient(create_app(engine)) as client:
+        assert client.get(WORKSPACE).status_code == 200
+        with engine.begin() as conn:
+            store.seed(conn, require_auth=True)
+        assert client.get(WORKSPACE).status_code == 403
+
+
+def test_standalone_worker_requires_explicit_project_for_protected_database(engine, monkeypatch):
+    import subprocess
+    import sys
+
+    keys = keyring("commerce", "beta")
+    monkeypatch.setenv("RR_WORKER_MODE", "external")
+    monkeypatch.setenv("RR_PROJECT_KEYS", json.dumps(keys))
+    with engine.begin() as conn:
+        for name in keys:
+            with store.project(name):
+                store.seed(conn, require_auth=True)
+    with TestClient(create_app(engine)) as client:
+        paths = {}
+        for name in keys:
+            response = client.post(
+                "/v1/experiments",
+                json=EXPERIMENT,
+                headers=headers(keys, name) | {"Idempotency-Key": "cli"},
+            )
+            paths[name] = response.json()["status_url"]
+        cmd = [sys.executable, "-m", "rule_replay.worker", "--once"]
+        env = {**os.environ, "DATABASE_URL": str(engine.url)}
+        del env["RR_PROJECT_KEYS"]
+        assert subprocess.run(cmd, env=env, timeout=20, capture_output=True).returncode == 2
+        subprocess.run(cmd + ["--project", "beta"], env=env, timeout=20, check=True)
+        for name, expected in (("commerce", "queued"), ("beta", "completed")):
+            assert (
+                client.get(paths[name], headers=headers(keys, name)).json()["status"] == expected
+            )

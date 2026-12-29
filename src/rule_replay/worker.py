@@ -4,6 +4,7 @@ import argparse
 import logging
 import time
 
+from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
 
 from rule_replay import db, projects
@@ -23,6 +24,12 @@ def main():
         parser.error("Invalid --project")
     engine = db.make_engine()
     try:
+        with engine.connect() as conn:
+            protected = conn.scalar(
+                select(db.projects.c.require_auth).where(db.projects.c.id == name)
+            )
+        if protected is None or (protected and not args.project):
+            parser.error("Select a provisioned --project")
         while True:
             try:
                 worked = perform_for(name, engine)
