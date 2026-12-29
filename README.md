@@ -397,6 +397,20 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 [데스크톱](docs/release-desktop.png) · [모바일](docs/release-mobile.png) · [배포 판정 함수](src/rule_replay/release/gate.py) · [통합 검사](tests/test_release.py)
 
+### 프로젝트별 배포 알림
+
+`make init`으로 마이그레이션한 뒤 **배포 관제 → 최근 알림**에서 현재 프로젝트의 최근 10건을 확인한다. 새 검증 조건에서 신선식품 조항 누락을 실행하면 차단 알림이 생긴다. 항목을 누르면 해당 훈련의 최신 판정을 연다. 화면은 열려 있는 동안 요청 완료 3초 후에 다시 조회한다. 연결이 끊기면 기존 목록을 비우고 자동으로 재연결한다.
+
+배포 차단, 관측 공백, 성능 저하, 이상 감지 후 복구, 일반 복구를 배포 이력과 한 트랜잭션에 기록한다. 자동 복구가 발생한 관측은 복구 알림 한 건으로 남긴다. 승인 대기와 정상 관측은 제외한다. 기존 이력에는 알림을 소급 생성하지 않는다.
+
+**Slack Incoming Webhook은 기본적으로 꺼져 있다.** 연동하려는 경우에만 다음 설정을 사용한다. 워커는 DB 접근 권한을 가진 운영자가 관리한다.
+
+1. API와 별도 관측 프로세스에서 `RR_ALERT_PROJECTS`에 전송을 허용할 프로젝트 이름을 쉼표로 구분해 지정한다. 예를 들어 단일 프로젝트는 `commerce`다. 이 설정 이후 새로 생기는 해당 프로젝트 알림만 전송 대기열에 들어간다. 미지정 시 화면 전용이다.
+2. 워커 환경에만 `RR_SLACK_WEBHOOKS`를 프로젝트 이름과 해당 채널의 HTTPS 웹훅 주소를 연결한 JSON 객체로 주입한다. 비밀 저장소를 사용하고 URL은 Git, 브라우저, 명령 인수, 채팅에 남기지 않는다. 허용 호스트는 `hooks.slack.com`이다.
+3. 실제 전송을 원할 때 같은 DB에서 `uv run --frozen python -m rule_replay.release.dispatch --project commerce`를 실행한다. 프로젝트별로 워커를 구동한다. 1초 간격으로 한 건씩 확인한다. `--once`는 한 번 확인하며 대기 건이 있으면 실제로 보낸다. 중단하려면 워커를 먼저 종료한다. API 설정을 해제해도 이미 대기 중이던 항목은 남는다.
+
+메시지는 샌드박스 표시, 사건 종류, 프로젝트 이름, 배포 ID, 리비전만 포함한다. 네트워크 전송 전에 DB의 작업 점유를 확정한다. HTTP 200과 본문 `ok`를 함께 확인하면 전송 완료로 표시한다. 나머지 응답은 보류하며 연결 유실이나 60초 이상 남은 전송 중 항목은 워커가 수신 미확인으로 바꾼다. 자동 재전송은 [실습 82](labs/82_alerts/) 제출 후 연결한다. 로컬 검증은 `uv run --frozen pytest -q tests/test_release_alerts.py`로 실행하며 실제 채널을 호출하지 않는다.
+
 서버는 실행 기록, 정책, 데이터, 정답표, 실험 기록, 코드 해시와 선택한 검토 회차를 대조한다. T01의 합의 또는 조정 결과가 필수다. 나머지 배포 사례 중 해당 회차에서 검토를 시작한 사례도 판정이 끝나고 원래 정답표 초안과 일치해야 한다. 검토가 추가되면 이전 검증을 재사용할 수 없다. 새 입력 28건은 배포 판단에 포함하지 않는다. 검토자와 작성자는 샌드박스에 고정한 별도 역할이며 실사용자 인증은 제공하지 않는다. 기본 훈련의 표본 검사는 고정된 반품 사례 11개 전체에 한정한다. 조항 검색 실험 A→B의 성공률 차이 95% 구간 하한은 보조 조건이다. 개인정보 검사는 합성 답변의 이메일·전화번호 형태에 한정한다. 운영 배포 자격을 검증하는 용도로 사용할 수 없다.
 
 ### 고위험 배포의 표본 검증
@@ -743,6 +757,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | GET /v1/reviews/{id}/seats/{seat} | a, b, arbiter 중 한 역할의 검토 목록과 최초 판정 일치도를 반환한다. |
 | POST /v1/reviews/{id}/seats/{seat}/{case_id} | target, clause, old, new, note를 제출한다. 같은 역할의 재제출이나 조정 대상이 아닌 사례의 조정은 409다. |
 | GET /v1/reviews/{id}/snapshot | 전체 판정 완료 시 근거와 판정 원본을 포함한 예비 정답표를 반환한다. 미완료는 409다. |
+| GET /v1/alerts | 현재 프로젝트의 최근 배포 알림을 최신순으로 최대 10건 반환한다. 웹훅 주소와 응답 본문은 포함하지 않는다. |
 | POST /v1/releases | case_id와 선택적 fault, review_id, holdout_id, sample_policy(기본 standard 또는 high_risk)로 반품 세트를 검증한다. evidence.sampling의 trials와 assessment에서 사례별 출처 및 주문군 판정을 조회한다. 검토 회차가 없으면 승인할 수 없다. 기준 실행은 정상으로 고정한다. |
 | GET /v1/releases/{id} | 이력과 저장 증거를 재확인하고 현재 결정을 반환한다. |
 | POST /v1/releases/{id}/approve | 검토한 bundle과 revision, transition 값 manual_review로 24시간 모의 승인을 요청한다. |

@@ -1,6 +1,7 @@
 """Exercise the release API and delivery worker against disposable databases."""
 
 import json
+import os
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
 
@@ -219,3 +220,38 @@ def test_manual_restoration_is_distinct_from_incident(client):
     active = send(client, approve(client, start(client)), "canary").json()
     assert send(client, active, "rollback", reason="manual", restore="v7").status_code == 200
     assert [r["kind"] for r in feed(client)] == ["restored"]
+
+
+@pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="requires migrated DB")
+def test_simultaneous_claims_on_configured_database():
+    from threading import Barrier
+    from uuid import uuid4
+
+    engine = db.make_engine()
+    name = "alerts-" + uuid4().hex
+    ready = Barrier(2, timeout=10)
+    posts = []
+
+    def record(text):
+        posts.append(text)
+        return 200, True
+
+    def run():
+        with store.project(name):
+            ready.wait()
+            return dispatch.once(engine, record)
+
+    try:
+        with store.project(name), engine.begin() as conn:
+            store.seed(conn)
+            service.verify(conn, service.Start(case_id="R10", fault="reject"), notify=True)
+        with ThreadPoolExecutor(2) as pool:
+            futures = [pool.submit(run) for _ in range(2)]
+            assert {f.result() for f in futures} == {"sent", None}
+        assert len(posts) == 1 and name in posts[0]
+    finally:
+        with engine.begin() as conn:
+            for table in reversed(db.metadata.sorted_tables):
+                column = table.c.id if table is db.projects else table.c.project_id
+                conn.execute(table.delete().where(column == name))
+        engine.dispose()
