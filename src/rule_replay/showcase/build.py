@@ -89,6 +89,8 @@ class Sample(Contract):
     before: Side
     after: Side
     verdict: Literal["intended_change", "regression", "review", "forbidden_write"]
+    completion: Literal["supported", "contradicted", "unknown"] | None
+    resolution: Literal["resolved", "unresolved", "unknown"]
     gate: Literal["hold", "block"]
     reasons: tuple[
         Literal["false_completion", "known_critical", "policy", "approval", "forbidden_write"], ...
@@ -119,7 +121,13 @@ def sample(conn: Connection, case: str, fault: str, commit: str) -> Sample:
     run = replay.read(conn, ref.replay_id)
     if run is None or run.record.request.fault != fault or run.record.request.case_id != case:
         raise ValueError("Missing source evidence")
+    # The six fixed responses contain at most one completion claim.
+    completions = [c.label for c in run.grounding.after.claims if c.kind == "completed"]
+    if len(completions) != int(fault != "reject") or run.resolution.after.goal != "ticket":
+        raise ValueError("Unexpected claim count or goal in the public replay")
     return Sample(
+        completion=completions[0] if completions else None,
+        resolution=run.resolution.after.status,
         case=case,
         fault=fault,
         before=project(run.record.before),

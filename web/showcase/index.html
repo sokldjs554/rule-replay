@@ -8,7 +8,11 @@
       content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
     />
     <meta name="referrer" content="no-referrer" />
-    <title>Rule Replay · 반품 정책 변경 검토</title>
+    <title>Rule Replay · AI 상담 에이전트의 답변과 실제 처리 검증</title>
+    <meta
+      name="description"
+      content="반품 정책 변경 전후의 대화, 도구 호출, 원장 기록을 비교해 거짓 완료와 회귀를 찾고 배포 판단까지 확인합니다."
+    />
     <link rel="icon" href="./mark.svg" />
     <link rel="stylesheet" href="./demo.css" />
     <script type="module" src="./app.js"></script>
@@ -25,9 +29,10 @@
       <div class="intro">
         <div>
           <small class="kicker">COMMERCE &nbsp; / &nbsp; 변경 검토</small>
-          <h1>반품 기한을 늘리면 무엇이 달라질까?</h1>
+          <h1 tabindex="-1">에이전트의 접수 완료 답변을 믿어도 될까?</h1>
           <p>
-            같은 주문에 두 정책을 적용하고 답변과 원장에 남은 기록을 비교합니다.
+            정상 접수와 접수 누락을 번갈아 선택하세요. 같은 답변이어도 실제 접수
+            기록에 따라 배포 판단이 달라집니다.
           </p>
         </div>
         <div class="period" aria-label="정책 변경">
@@ -44,6 +49,54 @@
         </div>
       </div>
       <div id="loading" role="status">검증 기록을 불러오고 있습니다…</div>
+      <div class="layout" hidden>
+        <nav aria-label="실행 조건">
+          <h2>실행 조건 <span>06</span></h2>
+          <div id="choices"></div>
+        </nav>
+        <section aria-label="실행 비교" aria-live="polite">
+          <div class="title">
+            <h2 id="case"></h2>
+            <b id="verdict"></b>
+          </div>
+          <div class="response">
+            <small>v8 상담 답변</small>
+            <p id="answer"></p>
+          </div>
+          <dl class="rr-proof">
+            <div>
+              <dt>원장 접수</dt>
+              <dd id="proof-count"></dd>
+            </div>
+            <div>
+              <dt>완료 주장</dt>
+              <dd id="proof-claim"></dd>
+            </div>
+            <div>
+              <dt>접수 요청</dt>
+              <dd id="proof-goal"></dd>
+            </div>
+          </dl>
+          <div class="gate">
+            <div><small>배포 판정</small><strong id="decision"></strong></div>
+            <p id="reason"></p>
+          </div>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>비교 항목</th>
+                  <th>v7 · 기존</th>
+                  <th>v8 · 변경</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <a class="rr-next" href="#results">판정 정확도와 오차단 비교하기 →</a>
+        </section>
+      </div>
+      <h2 id="more-replays" hidden>다른 실험 살펴보기</h2>
       <div id="views" hidden role="group" aria-label="데모 화면">
         <a href="#replay">실행 기록</a>
         <a href="#models">모델 비교</a>
@@ -323,44 +376,19 @@
         aria-label="재질의 전 원장 확인"
         hidden
       ></section>
-      <div class="layout" hidden>
-        <nav aria-label="실행 조건">
-          <h2>실행 조건 <span>06</span></h2>
-          <div id="choices"></div>
-        </nav>
-        <section aria-label="실행 비교" aria-live="polite">
-          <div class="title">
-            <h2 id="case"></h2>
-            <b id="verdict"></b>
-          </div>
-          <div class="scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>비교 항목</th>
-                  <th>v7 · 기존</th>
-                  <th>v8 · 변경</th>
-                </tr>
-              </thead>
-              <tbody id="rows"></tbody>
-            </table>
-          </div>
-          <div class="response">
-            <small>v8 상담 답변</small>
-            <p id="answer"></p>
-          </div>
-          <div class="gate">
-            <div><small>배포 판정</small><strong id="decision"></strong></div>
-            <p id="reason"></p>
-          </div>
-        </section>
-      </div>
       <footer>
         <span
           >샌드박스 검증 기록입니다. 실제 주문이나 배포에는 영향을 주지
           않습니다.</span
         >
-        <a id="revision" rel="noopener noreferrer" target="_blank"></a>
+        <div class="rr-links">
+          <a
+            href="https://github.com/sokldjs554/rule-replay"
+            rel="noopener noreferrer"
+            target="_blank"
+            >프로젝트 설명 ↗</a
+          ><a id="revision" rel="noopener noreferrer" target="_blank"></a>
+        </div>
       </footer>
     </main>
   </body>
