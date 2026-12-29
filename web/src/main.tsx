@@ -1,5 +1,5 @@
 import { openProject, projectName, ProjectRequired } from "./project";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Activity,
@@ -47,7 +47,6 @@ import {
 import { Registry } from "./registry";
 import { ReviewDesk } from "./reviews";
 import { AuditPanel } from "./audit";
-import { Releases } from "./releases";
 import { Experiments } from "./experiments";
 import { TravelPanel } from "./travel";
 import { ConsentPanel } from "./consent";
@@ -57,6 +56,10 @@ import { TransitionPanel } from "./transition";
 import { CaseDialog, Diff, Documents, Editor } from "./policy";
 import "pretendard/dist/web/variable/pretendardvariable.css";
 import "./style.css";
+
+const Releases = lazy(() =>
+  import("./releases").then((m) => ({ default: m.Releases })),
+);
 
 const nav = [
   ["변경 검토", ArrowLeftRight],
@@ -579,7 +582,9 @@ function App({ workspace: w }: { workspace: Workspace }) {
                 <p>임시 정책은 배포할 수 없습니다. 원본을 복원해 주세요.</p>
               </section>
             ) : (
-              <Releases review={() => select(9)} />
+              <Suspense fallback={<p>배포 관제를 불러오는 중입니다.</p>}>
+                <Releases review={() => select(9)} />
+              </Suspense>
             ))}
           {tab === 6 &&
             (preview ? (

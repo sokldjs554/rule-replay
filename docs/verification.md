@@ -2449,3 +2449,15 @@ uv run --frozen pytest -q labs/81_isolation tests/test_isolation_audit.py tests/
 uv run --frozen python labs/81_isolation/isolation_demo.py --assess
 npm test --prefix web -- flow.spec.ts --grep 'isolation audit shows' --workers=2
 ```
+
+### 실습 82 준비 · 배포 알림
+
+- 이전 스키마에 이력 한 건을 넣고 업그레이드했다. 이력 한 건이 유지됐고 알림은 0건이었다. 새 배포 트랜잭션을 취소했을 때도 알림 목록이 비었다.
+- 두 워커가 대기 중인 같은 알림을 가져가려 할 때 모의 수신 횟수는 한 번이었다. HTTP 200이어도 확인 본문이 없으면 보류했다. 응답 유실 및 처리 도중 워커가 사라진 경우에는 자동으로 재발송하지 않았다.
+- Slack 요청의 연결 대상만 테스트용 루프백 HTTP 서버로 바꿔 경로, JSON 본문, 수신 확인을 검증했다. Slack 계정, 인증서, 실제 채널 전달은 검증 범위에 포함되지 않는다.
+- 다른 세션에서 차단을 발생시키고 데스크톱과 모바일에서 목록 갱신, 연결 장애 후 복구, 해당 배포 열기를 확인했다. 빌드 중 초기 JS 파일 크기가 501.27 kB에 도달해 경고가 발생했다. 배포 관제 코드를 해당 화면을 열 때 불러오도록 바꾸자 461.17 kB로 줄었다.
+
+```bash
+uv run --frozen pytest -q tests/test_release_alerts.py labs/82_alerts/test_alert_setup.py
+npm test --prefix web -- flow.spec.ts --grep 'release alerts recover' --workers=2
+```

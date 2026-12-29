@@ -14,7 +14,7 @@ from rule_replay.compare import replay
 from rule_replay.compare.sandbox import SimulationRequest, UnsupportedSimulation
 from rule_replay.models import Contract, Key
 from rule_replay.policy.document import digest
-from rule_replay.release import gate, monitor
+from rule_replay.release import alerts, gate, monitor
 from rule_replay.release.evidence import Evidence, SamplePolicy, collect
 
 Hash = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
@@ -150,7 +150,7 @@ def encode(event: Event):
     )
 
 
-def append(conn: Connection, release_id: str, revision: int, event: Event):
+def append(conn: Connection, release_id: str, revision: int, event: Event, notify: bool):
     body = encode(event)
     try:
         conn.execute(
@@ -164,6 +164,8 @@ def append(conn: Connection, release_id: str, revision: int, event: Event):
         )
     except IntegrityError as exc:
         raise HTTPException(409, "다른 작업이 먼저 반영됐습니다. 다시 조회하세요.") from exc
+
+    alerts.record(conn, release_id, revision, event, notify)
 
 
 def view(key: str, events: tuple[Event, ...], proof: Evidence, at: int) -> Release:
@@ -220,7 +222,7 @@ def view(key: str, events: tuple[Event, ...], proof: Evidence, at: int) -> Relea
     )
 
 
-def verify(conn: Connection, body: Start) -> Release:
+def verify(conn: Connection, body: Start, *, notify: bool = False) -> Release:
     request = SimulationRequest(
         **body.model_dump(exclude={"review_id", "holdout_id", "sample_policy"})
     )
@@ -255,7 +257,7 @@ def verify(conn: Connection, body: Start) -> Release:
         evidence=ids,
         decision=judge(proof, None, at, 1),
     )
-    append(conn, key, 1, first)
+    append(conn, key, 1, first, notify)
     return view(key, (first,), proof, at)
 
 
@@ -266,7 +268,9 @@ def recollect(conn: Connection, first: Event) -> Evidence:
     )
 
 
-def transition(conn: Connection, key: str, action: Action, body: Target) -> Release:
+def transition(
+    conn: Connection, key: str, action: Action, body: Target, *, notify: bool = False
+) -> Release:
     events = history(conn, key)
     latest = events[-1]
     if body.revision != len(events) or body.bundle != events[0].bundle:
@@ -331,17 +335,20 @@ def transition(conn: Connection, key: str, action: Action, body: Target) -> Rele
         previous=digest([key, len(events), encode(latest)]),
         reason=reason,
     )
-    append(conn, key, len(events) + 1, event)
+    append(conn, key, len(events) + 1, event, notify)
     return view(key, (*events, event), proof, at)
 
 
-def routes(database: Engine) -> APIRouter:
+def routes(database: Engine, destinations: frozenset[str]) -> APIRouter:
     router = APIRouter(prefix="/v1/releases", tags=["sandbox releases"])
+
+    def notify():
+        return store.project_id() in destinations
 
     @router.post("", status_code=201, dependencies=[projects.require("evaluate")])
     def create(body: Start) -> Release:
         with database.begin() as conn:
-            return verify(conn, body)
+            return verify(conn, body, notify=notify())
 
     @router.get("/{key}")
     def read(key: Key) -> Release:
@@ -353,27 +360,27 @@ def routes(database: Engine) -> APIRouter:
     @router.post("/{key}/approve", dependencies=[projects.require("approve")])
     def approve(key: Key, body: Review) -> Release:
         with database.begin() as conn:
-            return transition(conn, key, "approve", body)
+            return transition(conn, key, "approve", body, notify=notify())
 
     @router.post("/{key}/canary", dependencies=[projects.require("approve")])
     def promote(key: Key, body: Target) -> Release:
         with database.begin() as conn:
-            return transition(conn, key, "canary", body)
+            return transition(conn, key, "canary", body, notify=notify())
 
     @router.post("/{key}/observe", dependencies=[projects.require("evaluate")])
     def observe(key: Key, body: Observation) -> Release:
         with database.begin() as conn:
-            return transition(conn, key, "observe", body)
+            return transition(conn, key, "observe", body, notify=notify())
 
     @router.post("/{key}/advance", dependencies=[projects.require("approve")])
     def advance(key: Key, body: Target) -> Release:
         with database.begin() as conn:
-            return transition(conn, key, "advance", body)
+            return transition(conn, key, "advance", body, notify=notify())
 
     @router.post("/{key}/rollback", dependencies=[projects.require("approve")])
     def restore(key: Key, body: Rollback) -> Release:
         with database.begin() as conn:
-            return transition(conn, key, "rollback", body)
+            return transition(conn, key, "rollback", body, notify=notify())
 
     @router.post("/{key}/probe", dependencies=[projects.require("evaluate")])
     def probe(key: Key, body: Probe):

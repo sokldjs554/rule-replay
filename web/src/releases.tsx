@@ -32,6 +32,7 @@ import {
 import { RepeatPreview } from "./repeats";
 import { RolloutPanel } from "./rollout-panel";
 import "./releases.css";
+import { ReleaseAlerts } from "./release-alerts";
 
 const reasons: Record<string, string> = {
   required_change: "필수 변경 누락",
@@ -584,6 +585,13 @@ export function Releases({ review }: { review: () => void }) {
   };
   return (
     <div className="release">
+      <ReleaseAlerts
+        current={r?.id}
+        revision={r?.revision}
+        busy={busy}
+        active={active}
+        open={(id) => void run(() => readRelease(id))}
+      />
       <div className="rel-controls">
         <label>
           새 검증 조건

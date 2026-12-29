@@ -4085,3 +4085,42 @@ test("isolation audit shows both directions, changed data and gaps", async ({
     ),
   ).toBeTruthy();
 });
+
+test("release alerts recover and show a committed change from another session", async ({
+  page,
+}, info) => {
+  await page.route("**/v1/alerts", (route) =>
+    route.fulfill({ status: 503, json: { detail: "temporarily unavailable" } }),
+  );
+  await navigate(page, "배포 관제");
+  const panel = page.getByRole("region", { name: "프로젝트 배포 알림" });
+  await expect(panel).toContainText("연결 중단");
+  await page.unroute("**/v1/alerts");
+  await panel.getByRole("button", { name: "다시 연결" }).click();
+  await expect(panel).toContainText("3초마다 갱신");
+  const response = await page.request.post("/v1/releases", {
+    data: { case_id: "R10", fault: "reject" },
+  });
+  expect(response.status()).toBe(201);
+  const { id } = await response.json();
+  await panel.getByRole("button", { name: /최근 알림/ }).click();
+  const entry = panel.getByRole("listitem").filter({ hasText: id.slice(0, 8) });
+  await expect(entry).toContainText("배포 차단", { timeout: 8000 });
+  await expect(entry).toContainText("화면 전용");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+  if (process.env.RR_CAPTURE)
+    await page.screenshot({
+      path: process.env.RR_CAPTURE + "/alerts-" + info.project.name + ".png",
+    });
+  await entry.getByRole("button").click();
+  await expect(page.getByRole("region", { name: "배포 판정" })).toContainText(
+    "배포 차단",
+  );
+  await expect(page.getByRole("combobox", { name: "검증 조건" })).toHaveValue(
+    "reject",
+  );
+});
