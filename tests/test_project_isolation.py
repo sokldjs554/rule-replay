@@ -207,6 +207,8 @@ def test_scoped_worker_and_fenced_completion(engine, monkeypatch):
         with store.project("alpha"), engine.begin() as conn:
             assert not queue.finish(conn, ticket, {"status": "failed"})
         with store.project("beta"), engine.begin() as conn:
+            foreign = queue.Ticket(ticket.job_id, ticket.attempt, "alpha")
+            assert not queue.finish(conn, foreign, {"status": "failed"})
             assert queue.finish(conn, ticket, {"status": "failed"})
         for name, key, status in zip(keys, ids, ("completed", "failed"), strict=True):
             res = client.get("/v1/experiments/runs/" + key, headers=headers(keys, name))
