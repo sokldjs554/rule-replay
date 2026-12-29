@@ -17,7 +17,8 @@
     <header>
       <div class="bar">
         <b><img src="./mark.svg" alt="" width="32" height="32" />Rule Replay</b>
-        <span>합성 데이터 · 읽기 전용</span>
+        <a id="results-link" href="#results" hidden>성과 비교</a
+        ><span>합성 데이터 · 읽기 전용</span>
       </div>
     </header>
     <main>
@@ -61,6 +62,65 @@
         <a href="#reservation">중복 방지</a>
         <a href="#reconcile">접수 복구</a>
       </div>
+      <section id="results-panel" hidden aria-label="기술 성과 비교">
+        <div class="rs-top">
+          <div>
+            <small class="kicker">01 &nbsp; / &nbsp; 배포 판정</small>
+            <h2>답변과 실제 접수는 일치할까?</h2>
+          </div>
+          <label
+            >비교 조건
+            <select id="rs-fault">
+              <option value="missing">접수 누락</option>
+              <option value="unavailable">원장 조회 불가</option>
+              <option value="reject">기존 정책대로 거절</option>
+              <option value="wrong_clause">신선식품 오접수</option>
+              <option value="none">정상 접수</option>
+            </select></label
+          >
+        </div>
+        <div class="rs-pair" id="rs-cases" aria-live="polite"></div>
+        <div class="rs-top">
+          <div>
+            <small class="kicker">02 &nbsp; / &nbsp; 측정 결과</small>
+            <h2>채점 기준이 바꾼 결과</h2>
+          </div>
+          <label
+            >측정 항목
+            <select id="rs-metric">
+              <option value="verdicts">판정 정확도</option>
+              <option value="resolution">거짓 해결</option>
+              <option value="causes">원인 분석</option>
+              <option value="models">모델별 최초 정답</option>
+              <option value="retest">신규 조건 재평가</option>
+            </select></label
+          >
+        </div>
+        <div id="rs-measure" aria-live="polite"></div>
+        <div class="rs-top">
+          <div>
+            <small class="kicker">03 &nbsp; / &nbsp; 알림 전달</small>
+            <h2>전송에 실패하면 다시 보낼까?</h2>
+          </div>
+          <div class="rs-controls">
+            <label
+              >응답
+              <select id="rs-status"></select
+            ></label>
+            <label
+              >시도
+              <select id="rs-attempt">
+                <option value="1">1회</option>
+                <option value="2">2회</option>
+                <option value="3">3회</option>
+                <option value="4">4회</option>
+              </select></label
+            >
+          </div>
+        </div>
+        <p id="rs-plan" aria-live="polite"></p>
+        <p>저장된 예시만 사용합니다. 실제 발송이나 배포는 일어나지 않습니다.</p>
+      </section>
       <nav id="recovery-nav" aria-label="접수 복구 단계" hidden>
         <a href="#reconcile">응답 유실</a>
         <a href="#deferred">시간 초과 재확인</a>

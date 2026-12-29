@@ -8,7 +8,7 @@ from typing import Literal
 
 from sqlalchemy import Connection
 
-from rule_replay import db, store
+from rule_replay import db, results, store
 from rule_replay.compare import replay
 from rule_replay.experiments import (
     boundary_report,
@@ -51,6 +51,8 @@ from rule_replay.experiments import (
 )
 from rule_replay.models import Contract, Outcome
 from rule_replay.release import service
+from rule_replay.release.alert_inputs import Failure
+from rule_replay.release.alert_policy import decide
 from rule_replay.showcase.inputs import FILES, Check, Manifest, asset, observe
 from rule_replay.showcase.parity import check_build
 
@@ -147,6 +149,23 @@ def revision() -> str:
     return git("rev-parse", "HEAD")
 
 
+def alert_examples() -> list[dict]:
+    examples = []
+    for status, wait in ((429, 7), (503, 60), (503, 61), (200, None), (None, None)):
+        for attempt in range(1, 5):
+            plan = decide(Failure(attempt, status, wait))
+            examples.append(
+                dict(
+                    status=status,
+                    retry_after=wait,
+                    attempt=attempt,
+                    action=plan.action,
+                    delay=plan.delay,
+                )
+            )
+    return examples
+
+
 def evidence(commit: str) -> bytes:
     engine = db.make_engine("sqlite://")
     try:
@@ -176,6 +195,8 @@ def evidence(commit: str) -> bytes:
         read_only=True,
         release_evidence=False,
         samples=rows,
+        results=results.measure(),
+        alert_examples=alert_examples(),
         policy_pairs=policy_report.report().model_dump(mode="json"),
         policy_repairs=repair_report.report().model_dump(mode="json"),
         return_triage=triage_report.report().model_dump(mode="json"),
@@ -228,6 +249,8 @@ def _render() -> tuple[Manifest, dict[str, bytes]]:
         data[name] = path.read_bytes()
     # The same ES module and scoped styles render the app and the five-file static site.
     for name, source in (
+        ("app.js", "results-panel.js"),
+        ("demo.css", "results-panel.css"),
         ("app.js", "policy-panel.js"),
         ("demo.css", "policy-panel.css"),
         ("app.js", "triage-panel.js"),
