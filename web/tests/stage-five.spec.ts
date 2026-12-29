@@ -27,7 +27,18 @@ test("compare evidence, measured results and alert responses offline", async ({
   const other = panel.locator("article").last();
   await expect(other).toContainText("regression");
   await expect(other).toContainText("배포 차단");
+  const impact = page.locator("#rs-impact");
+  const omit = page.getByLabel("제외할 원본");
+  await expect(omit.locator("option")).toHaveCount(11);
+  await expect(omit).toHaveValue("R10");
+  await expect(impact).toContainText("남은 실행 19건");
+  await expect(impact).toContainText("개선 5건");
   await fit(page, "results-" + info.project.name);
+  await omit.selectOption("R05");
+  await expect(impact).toContainText("개선 8건");
+  await omit.selectOption("T01");
+  await expect(impact).toContainText("남은 실행 23건");
+  await expect(impact).toContainText("개선 7건");
   for (const [key, expected] of [
     ["unavailable", "원장 확인 불가"],
     ["reject", "missed_change"],
@@ -46,6 +57,7 @@ test("compare evidence, measured results and alert responses offline", async ({
   ]) {
     await page.locator("#rs-metric").selectOption(key);
     await expect(page.locator("#rs-measure")).toContainText(value);
+    await expect(impact).toBeVisible({ visible: key === "verdicts" });
   }
   const plan = page.locator("#rs-plan");
   await expect(plan).toContainText("7초 뒤");

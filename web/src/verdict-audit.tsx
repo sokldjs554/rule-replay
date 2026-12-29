@@ -34,7 +34,85 @@ type Row = {
   before: Observation;
   after: Observation;
 };
-type Report = VerdictScores & { rows: Row[]; suite_digest: string };
+const stabilityLabels = {
+  robust: "모든 제외 조건에서 개선 유지",
+  fragile: "일부 제외 조건에서 개선 소멸",
+  no_gain: "전체 순개선 없음",
+  insufficient: "비교할 원본 부족",
+};
+type Impact = {
+  omitted: string;
+  remaining: number;
+  gained: number;
+  lost: number;
+};
+type Report = VerdictScores & {
+  rows: Row[];
+  suite_digest: string;
+  influence: { status: keyof typeof stabilityLabels; rows: Impact[] };
+};
+
+function Influence({
+  report,
+  inspect,
+  active,
+}: {
+  report: Report;
+  inspect: (caseId: string) => void;
+  active: boolean;
+}) {
+  const { status, rows } = report.influence;
+  const [choice, pick] = useState("");
+  const selected =
+    rows.find((r) => r.omitted === choice) ??
+    rows.reduce<Impact | undefined>(
+      (weak, r) =>
+        !weak || r.gained - r.lost < weak.gained - weak.lost ? r : weak,
+      undefined,
+    );
+  if (!selected) return <p>{stabilityLabels[status]}</p>;
+  const count = report.rows.length - selected.remaining;
+  return (
+    <section className="va-impact" aria-label="원본별 영향">
+      <div>
+        <h3>원본별 영향</h3>
+        <strong>{stabilityLabels[status]}</strong>
+      </div>
+      <p>
+        원본 {rows.length}건을 하나씩 제외해 비교했습니다. 아래 목록의 필터와
+        무관하게 전체 실행 {report.rows.length}건에서 다시 계산한 결과입니다.
+      </p>
+      <div>
+        <label>
+          제외할 원본{" "}
+          <select
+            value={selected.omitted}
+            onChange={(e) => {
+              pick(e.target.value);
+              if (active) inspect(e.target.value);
+            }}
+          >
+            {rows.map((r) => (
+              <option key={r.omitted}>{r.omitted}</option>
+            ))}
+          </select>
+        </label>
+        <span role="status">
+          남은 실행 <b>{selected.remaining}건</b> · 개선{" "}
+          <b>{selected.gained}건</b> · 손실 <b>{selected.lost}건</b>
+        </span>
+        <button
+          aria-pressed={active}
+          onClick={() => inspect(active ? "" : selected.omitted)}
+        >
+          {active
+            ? "전체 목록으로"
+            : selected.omitted + " 실행 " + count + "건 보기"}
+        </button>
+      </div>
+    </section>
+  );
+}
 
 function Run({
   arm,
@@ -111,7 +189,9 @@ export function VerdictAudit() {
   const [failed, setFailed] = useState(false);
   const [revision, retry] = useState(0);
   const [method, setMethod] = useState<Method>("previous");
-  const [filter, setFilter] = useState<"all" | "changed" | Cell>("all");
+  const [filter, setFilter] = useState<
+    "all" | "changed" | `source:${string}` | Cell
+  >("all");
   const [id, select] = useState("");
   useEffect(() => {
     let live = true;
@@ -148,6 +228,10 @@ export function VerdictAudit() {
     );
   const differences = data.rows.filter((r) => r.previous !== r.versioned);
   const cell = typeof filter === "object" ? filter : undefined;
+  const source =
+    typeof filter === "string" && filter.startsWith("source:")
+      ? filter.slice(7)
+      : "";
   const rows = cell
     ? data.rows.filter(
         (r) =>
@@ -156,7 +240,9 @@ export function VerdictAudit() {
       )
     : filter === "changed"
       ? differences
-      : data.rows;
+      : source
+        ? data.rows.filter((r) => r.reference.case_id === source)
+        : data.rows;
   const show = (value: typeof filter) => {
     if (filter !== value) {
       select("");
@@ -182,6 +268,16 @@ export function VerdictAudit() {
         }}
         onCell={(value) => show(value ?? "all")}
       />
+      <Influence
+        report={data}
+        active={!!source}
+        inspect={(caseId) => show(caseId ? `source:${caseId}` : "all")}
+      />
+      {source && (
+        <p className="va-selection">
+          {source} · 제외한 실행 {rows.length}건
+        </p>
+      )}
       {cell && (
         <div className="va-selection" role="status">
           {verdictLabels[cell.expected]} → {verdictLabels[cell.predicted]} ·{" "}

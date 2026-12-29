@@ -274,3 +274,58 @@
     min-height: 44px;
   }
 }
+
+.va-impact {
+  background: white;
+  border: 1px solid var(--edge);
+  padding: 18px 20px;
+  border-radius: 14px;
+  margin: 16px 0;
+}
+.va-impact > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+.va-impact h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.va-impact strong {
+  font-size: 0.8rem;
+  color: var(--accent);
+}
+.va-impact p {
+  margin: 5px 0 14px;
+  color: var(--muted);
+}
+.va-impact select,
+.va-impact button {
+  font: inherit;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  padding: 7px 11px;
+  background: white;
+}
+.va-impact select {
+  margin-left: 6px;
+}
+.va-impact button {
+  margin-left: auto;
+  color: var(--accent);
+  font-weight: 650;
+  background: #f2f4ff;
+}
+.va-impact button[aria-pressed="true"] {
+  color: white;
+  background: var(--accent);
+}
+@media (max-width: 620px) {
+  .va-impact {
+    padding: 14px;
+  }
+  .va-impact button {
+    width: 100%;
+  }
+}

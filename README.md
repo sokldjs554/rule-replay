@@ -497,6 +497,8 @@ API와 웹을 실행한 뒤 왼쪽 메뉴에서 **운영 지표**를 연다. 현
 
 오차단율은 정답이 의도한 변경인 세 건 중 차단한 비율이다. 검토 보류는 오분류에 포함될 수 있지만 차단으로 세지 않는다.
 
+[실습 83](labs/83_influence/)의 **원본별 영향**에서 한 주문의 변형을 모두 빼고도 개선이 남는지 확인한다. 선택한 주문의 실행만 따로 볼 수 있으며, 제외 분석은 항상 전체 24건에서 출발한다. [원본별 결과와 해석](docs/results.md#원본-하나를-빼도-개선이-유지되는가)을 참조한다.
+
 [데스크톱](docs/verdict-audit-desktop.png) · [모바일](docs/verdict-audit-mobile.png) · [실습 18](labs/18_confusion/)
 
 ### 주장 근거 비교
@@ -755,7 +757,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | POST /v1/audits/causes/{trial_id}/followup | 최초 응답의 `suite_digest`를 JSON 본문으로 보낸다. 선택한 실험의 재현과 추가 관측을 분리해 반환한다. 추가 응답의 `diagnosis`는 세 요소 검증에서 `joint`, `ambiguous`, `unknown` 중 하나를 상태로 갖고 원장 재조회에서는 `null`이다. 알 수 없는 실험은 404, 버전 불일치는 409, 추가 검증 대상 밖은 422다. |
 | POST /v1/audits/resolutions | 본문 없이 요청한다. 반품 접수 24건의 세 방식별 상태, 동의와 저장 기록, 별도 답변·회귀 판정과 원본 실행 ID를 반환한다. `metrics`에 방식별 거짓 해결 통계와 `statuses` 순서의 F1을 담는다. |
 | POST /v1/audits/claims | 본문 없이 요청한다. 주장별 판정, 원문 위치, 출처, 분류 예문, 원본 실행 ID와 검사별 집계(`metrics.rules`, `metrics.model`, `metrics.hybrid`)를 반환한다. `recovery`에 보류 문장별 재검토 내역과 전후 집계를 담는다. |
-| POST /v1/audits/verdicts | 본문 없이 요청한다. 실행 24건과 판정 순서 `labels`, 구정책 고정 `metrics.previous`, 판본별 `metrics.versioned`를 반환한다. 각 집계에는 혼동행렬, 판정별 F1, macro F1, 정상 변경 수와 오차단 건수 및 비율이 들어간다. |
+| POST /v1/audits/verdicts | 본문 없이 요청한다. 실행 24건과 판정 순서 `labels`, 구정책 고정 `metrics.previous`, 판본별 `metrics.versioned`와 원본별 제외 분석 `influence`를 반환한다. 각 집계에는 혼동행렬, 판정별 F1, macro F1, 정상 변경 수와 오차단 건수 및 비율이 들어간다. |
 | POST /v1/audits/returns | 본문 없이 요청한다. 합성 실행을 저장하거나 재사용해 5개 방식의 판정, 교체 실험 결과 및 오류 집계를 반환한다. |
 | POST /v1/experiments | `Idempotency-Key`와 `{"mode":"recorded","pair":"BE","capture":"…","cap_microusd":396000}`으로 요청한다. `capture`에는 GET /v1/experiments/returns의 `capture.digest`를 넣는다. 202와 실험 ID, 상태 URL을 반환한다. |
 | GET /v1/experiments/runs | 공용 한도, 예약액, 현재 잔액과 최근 작업을 반환한다. |

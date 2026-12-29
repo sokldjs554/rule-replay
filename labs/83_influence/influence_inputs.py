@@ -1,26 +1,5 @@
-"""실습 83의 공개 입출력 형식."""
+"""실습 83과 판정 감사가 같은 구현을 사용한다."""
 
-from dataclasses import dataclass
-from typing import Literal
+from rule_replay.audit.influence_inputs import Impact, Stability, Trial
 
-
-@dataclass(frozen=True)
-class Trial:
-    id: str
-    case_id: str
-    previous_ok: bool
-    versioned_ok: bool
-
-
-@dataclass(frozen=True)
-class Impact:
-    omitted: str
-    remaining: int
-    gained: int
-    lost: int
-
-
-@dataclass(frozen=True)
-class Stability:
-    status: Literal["robust", "fragile", "no_gain", "insufficient"]
-    rows: tuple[Impact, ...]
+__all__ = ["Impact", "Stability", "Trial"]

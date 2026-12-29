@@ -2485,3 +2485,16 @@ npm test --prefix web -- flow.spec.ts --grep 'release alerts' --workers=2
 uv run --frozen pytest -q labs/46_parity tests/test_operations.py tests/test_results.py labs/83_influence/test_influence_setup.py
 npm test --prefix web -- stage-five.spec.ts showcase.spec.ts projects.spec.ts --workers=2
 ```
+
+## 실습 83 · 원본별 영향
+
+제출한 `assess`는 원본별 실행·개선·손실 수를 한 번 집계한 뒤 전체에서 각 원본의 기여분을 뺀다. [통합 테스트](../tests/test_influence.py)에서 원본을 직접 제거하는 독립 구현과 대조했다. 원본이 반복된 4회 실행의 정답 여부 조합 256개와 역순 입력을 검사한다. 실습 테스트에는 원본 한 건, 동점, 손실 우세와 중복 ID가 포함된다.
+
+[판정 감사](../src/rule_replay/audit/verdicts.py)의 동일한 24회 실행에서 [원본별 결과](results.md#원본-하나를-빼도-개선이-유지되는가)를 산출한다. `POST /v1/audits/verdicts`의 `influence.rows`에는 원본 ID와 남은 실행·개선·손실 수만 담긴다. 이 분석으로 배포를 승인하지 않는다.
+
+```bash
+uv run --frozen pytest -q labs/83_influence tests/test_influence.py tests/test_verdict_audit.py tests/test_results.py
+uv run --frozen python labs/83_influence/influence_demo.py --assess
+uv run --frozen python -m rule_replay.results --check docs/results.md
+npm test --prefix web -- flow.spec.ts stage-five.spec.ts --grep 'omitted source|compare evidence'
+```
