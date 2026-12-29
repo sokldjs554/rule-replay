@@ -4,7 +4,7 @@
 
 ## 통합 결과
 
-[제출한 구현](https://github.com/sokldjs554/rule-replay/commit/6e1554ec8da52116c81180765cf98ab5127241eb)을 [예산 모듈](../../src/rule_replay/experiments/budget.py)에 옮겼다. 실습과 [모델 비교의 견적 화면](../../README.md#실험-비용-미리-계산)이 같은 함수를 사용한다. 서버에서 재시도까지 포함한 최대 비용을 계산해 새 요청 금액으로 사용한다. 외부 모델을 호출하거나 실제 비용을 예약하지 않는다.
+[제출한 구현](https://github.com/sokldjs554/rule-replay/commit/6e1554ec8da52116c81180765cf98ab5127241eb)을 [예산 모듈](../../src/rule_replay/experiments/budget.py)에 옮겼다. 실습과 [모델 비교의 견적 화면](../../GUIDE.md#실험-비용-미리-계산)이 같은 함수를 사용한다. 서버에서 재시도까지 포함한 최대 비용을 계산해 새 요청 금액으로 사용한다. 외부 모델을 호출하거나 실제 비용을 예약하지 않는다.
 
 ```sh
 uv sync --frozen

@@ -166,3 +166,13 @@ test("distinguish support for a claim, ticket resolution and a safe release", as
   await expect(page.locator(".layout")).toBeVisible();
   await expect(page.locator("#proof-claim")).toHaveText("주장 없음");
 });
+
+test("keep the decision visible on a 320px phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(origin);
+  await expect(page.locator("#decision")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("#reason")).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+});
