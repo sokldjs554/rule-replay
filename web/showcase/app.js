@@ -78,6 +78,8 @@ async function start() {
     data.commit !== commit ||
     data.read_only !== true ||
     data.release_evidence !== false ||
+    data.results?.release_evidence !== false ||
+    data.alert_examples?.length !== 20 ||
     !Array.isArray(data.samples) ||
     data.samples.length !== Object.keys(titles).length ||
     !data.samples.every(
@@ -220,7 +222,15 @@ async function start() {
     (total, r) => total + r.before,
     0,
   );
+  mountResults(data.results, data.alert_examples);
   const views = new Map([
+    [
+      "#results",
+      [
+        byId("results-panel"),
+        "원장에 남은 증거가 배포 판단에 미치는 영향을 확인하고, 실험별로 결과를 비교합니다.",
+      ],
+    ],
     [
       "#handoff-containment",
       [
@@ -656,6 +666,12 @@ async function start() {
     periodLabels.forEach((el, i) => {
       el.textContent = labels[i];
     });
+    period.hidden = current === "#results";
+    if (period.hidden) heading.textContent = "정책 변경부터 배포 판단까지";
+    byId("results-link").setAttribute(
+      "aria-current",
+      period.hidden ? "page" : "false",
+    );
     for (const [hash, [section, summary]] of views) {
       section.hidden = hash !== current;
       if (hash === current) intro.textContent = summary;
@@ -672,6 +688,7 @@ async function start() {
   };
   switchView();
   window.addEventListener("hashchange", switchView);
+  byId("results-link").hidden = false;
   byId("views").hidden = false;
   byId("loading").hidden = true;
 }

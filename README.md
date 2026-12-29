@@ -4,6 +4,8 @@
 
 일반 상품의 반품 기한을 7일에서 14일로 늘리면 어떤 상담 사례를 다시 검증해야 할까? Rule Replay는 두 정책의 변경 근거, 관련 사례, 버전별 기대 결과를 한 화면에 보여 준다.
 
+[기술 성과와 재현 방법](docs/results.md) · [판정과 성과 비교 데모](https://rule-replay-showcase.ykh13571.chatgpt.site/#results) · [운영 지표](#운영-지표)
+
 [개발 실습](labs/) · [모바일 화면](docs/review-mobile.png) · [영향 지도](docs/impact-map.png) · [실행 분석](docs/trace-desktop.png) · [회귀 판정](docs/verdict-desktop.png) · [답변 근거](docs/grounding-desktop.png) · [요청 해결](docs/resolution-desktop.png) · [모델 비교](docs/models-desktop.png) · [정책 검토함](docs/reviews-desktop.png) · [배포 관제](docs/release-desktop.png) · [판정 감사](docs/audit-desktop.png) · [버전 관리](docs/registry-desktop.png) · [Python SDK](sdk/) · [검증 기록](docs/verification.md)
 
 ![변경 검토 화면](docs/review-desktop.png)
@@ -386,6 +388,14 @@ uv run --frozen python labs/48_policy_pairs/pairs_demo.py --check
 
 [데스크톱](docs/reviews-desktop.png) · [모바일](docs/reviews-mobile.png) · [새 검토 입력](src/rule_replay/data/review_cases.json) · [검증 내역](docs/verification.md#정책-검토함과-배포-승인)
 
+## 운영 지표
+
+API와 웹을 실행한 뒤 왼쪽 메뉴에서 **운영 지표**를 연다. 현재 프로젝트의 읽기 권한으로 3초마다 조회한다. 일시 정지 후 최근 요청을 오류로 필터링하고 행을 열면 응답의 `X-Request-Id`와 대조할 수 있다. 경로는 템플릿만 표시한다.
+
+- 요청 추이는 현재 API 인스턴스의 최근 5분을 15초 간격으로 나눈다. 최대 512건이며 초과 시 잘림을 표시한다. p95는 응답 헤더가 준비될 때까지 걸린 시간이다. 재시작하면 요청 통계가 초기화된다. 여러 인스턴스의 통합 통계로 해석하면 안 된다.
+- 운영 지표 및 알림 목록 조회, 권한 거절과 미등록 경로는 집계에서 제외한다. 평가 대기열과 알림 상태, 예약된 모의 예산은 프로젝트 DB의 현재 값이다. 실행 기록은 최근 SDK 추적 20개에서 사용 제외 대상을 뺀 표본이다.
+- 공개 데모에는 로컬 운영 데이터가 없다. [성과 비교](https://rule-replay-showcase.ykh13571.chatgpt.site/#results)에서 고정된 예시로 알림 재시도 규칙을 시험할 수 있다.
+
 ## 배포 관제
 
 기존 설치는 먼저 `uv run --frozen alembic upgrade head`를 실행한다. 이 훈련은 각 검증 ID의 독립된 합성 요청에만 적용된다. 실제 운영 트래픽을 전환하거나 외부 서비스를 배포하지 않는다.
@@ -726,6 +736,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 
 | 요청 | 결과 |
 |---|---|
+| GET /v1/operations | 현재 프로젝트의 요청 지연과 오류, 평가 작업, 알림, 모의 예산, 실행 기록 요약 |
 | GET /v1/registry | 등록한 템플릿, 별칭 이력, 데이터 판본과 사용 상태를 조회한다. |
 | POST /v1/artifacts · GET /v1/artifacts/{id} | template과 선택적 parent로 프롬프트 판본을 등록하거나 ID로 조회한다. |
 | PUT /v1/aliases/{name} | prompt_id와 현재 revision으로 별칭을 갱신한다. 첫 연결은 revision 0이다. |

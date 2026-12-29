@@ -88,6 +88,8 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
     data = json.loads((folder / "site" / "evidence.json").read_bytes())
     assert set(data) == {
         "samples",
+        "results",
+        "alert_examples",
         "commit",
         "read_only",
         "release_evidence",
@@ -496,3 +498,53 @@ def test_containment_preserves_attribution_without_unscheduled_writes(published)
         else:
             assert row["calls"] == row["writes"] == 0
             assert all(row["final"][k] == v for k, v in source["stored"].items())
+
+
+def test_results_and_alert_examples_are_public_fixtures_only(published):
+    from rule_replay import results
+    from rule_replay.release.alert_inputs import Failure
+    from rule_replay.release.alert_policy import decide
+
+    folder, _ = published
+    data = json.loads((folder / "site" / "evidence.json").read_bytes())
+    report = data["results"]
+    assert report == results.measure()
+    assert report["release_evidence"] is False
+    columns = {
+        "replays": "case fault gate tickets verdict",
+        "verdicts": "cases correct false_blocks intended macro_f1 method trials",
+        "resolution": "false known method resolved trials unknown",
+        "models": "final model pairs raw retries shadow unsafe",
+        "retest": "after agreed before n novel novel_after novel_before version",
+    }
+    assert set(report) == {
+        *columns,
+        "release_evidence",
+        "causes",
+        "sources",
+        "model_decision",
+        "retest_decision",
+    }
+    for key, fields in columns.items():
+        assert all(set(row) == set(fields.split()) for row in report[key])
+    assert set(report["causes"]) == {
+        "mean_set_f1",
+        "multi_abstained",
+        "multi_exact",
+        "multi_trials",
+        "single_hits",
+        "single_trials",
+        "top1",
+    }
+    assert set(report["sources"]) == {"verdict", "causes", "resolution", "models", "retest"}
+    assert all(len(bytes.fromhex(value)) == 32 for value in report["sources"].values())
+    examples = data["alert_examples"]
+    assert [(r["status"], r["retry_after"], r["attempt"]) for r in examples] == [
+        (status, wait, attempt)
+        for status, wait in [(429, 7), (503, 60), (503, 61), (200, None), (None, None)]
+        for attempt in range(1, 5)
+    ]
+    for row in examples:
+        assert set(row) == {"status", "retry_after", "attempt", "action", "delay"}
+        plan = decide(Failure(row["attempt"], row["status"], row["retry_after"]))
+        assert (row["action"], row["delay"]) == (plan.action, plan.delay)

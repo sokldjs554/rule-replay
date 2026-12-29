@@ -3,6 +3,7 @@ import sqlite3
 from collections.abc import Mapping
 from contextlib import asynccontextmanager
 from threading import BoundedSemaphore
+from time import monotonic
 from typing import Annotated
 from uuid import uuid4
 
@@ -11,7 +12,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy import Engine, exc, select
 
-from rule_replay import db, projects, store
+from rule_replay import db, operations, projects, store
 from rule_replay.audit import (
     causes,
     claim_recovery,
@@ -82,6 +83,7 @@ from rule_replay.holdout.review_blocks import Vote
 from rule_replay.models import AnalyzeRequest, Comparison, Workspace
 from rule_replay.policy.analysis import compare
 from rule_replay.policy.document import parse
+from rule_replay.registry.api import permission
 from rule_replay.registry.api import routes as registry_routes
 from rule_replay.release import alerts
 from rule_replay.release.service import routes as release_routes
@@ -122,6 +124,13 @@ def create_app(
     api.include_router(review_routes(database))
     api.include_router(registry_routes(database, settings))
 
+    meter = operations.Meter()
+
+    @api.get("/v1/operations", dependencies=[permission("read", settings)])
+    def read_operations() -> operations.Snapshot:
+        with database.connect() as conn:
+            return meter.read(conn)
+
     @api.get("/v1/alerts")
     def recent_alerts() -> list[alerts.Alert]:
         with database.connect() as conn:
@@ -129,6 +138,7 @@ def create_app(
 
     @api.middleware("http")
     async def request_id(request: Request, call_next):
+        identifier = uuid4().hex
         # All data routes, including downloads and background work, share one scope.
         if request.url.path in (
             "/healthz",
@@ -146,12 +156,24 @@ def create_app(
             else:
                 request.state.project_role = role
                 with projects.project(name):
-                    response = await call_next(request)
+                    started = monotonic()
+                    status = 500
+                    try:
+                        response = await call_next(request)
+                        status = response.status_code
+                    finally:
+                        route = getattr(request.scope.get("route"), "path", None)
+                        if (
+                            route
+                            and route not in ("/v1/operations", "/v1/alerts")
+                            and status != 403
+                        ):
+                            meter.record(f"{request.method} {route}", identifier, status, started)
                 response.headers["X-Project"] = name
                 if role is not None:
                     response.headers["X-Project-Role"] = role
             response.headers["Cache-Control"] = "no-store"
-        response.headers["X-Request-Id"] = uuid4().hex
+        response.headers["X-Request-Id"] = identifier
         return response
 
     @api.exception_handler(RequestValidationError)
