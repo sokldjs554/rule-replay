@@ -2474,3 +2474,14 @@ npm test --prefix web -- flow.spec.ts --grep 'release alerts recover' --workers=
 uv run --frozen pytest -q labs/82_alerts tests/test_release_alerts.py
 npm test --prefix web -- flow.spec.ts --grep 'release alerts' --workers=2
 ```
+
+## 성과 비교와 운영 지표
+
+성과 표는 `uv run --frozen python -m rule_replay.results --check docs/results.md`로 다시 계산해 검증한다. [해석과 한계](results.md)에서 합성 실행 수와 원본 사례 수, 확인할 수 없었던 해결 판단을 구분한다.
+
+첫 통합 검사에서 공개 데이터에 `results`와 `alert_examples`를 추가한 뒤 기존 내보내기 허용 목록과 달라 실습 46의 여섯 조건이 모두 실패했다. 두 필드를 목록에 명시하고, 표별 열과 출처 해시, 알림 예시 20개와 실제 재시도 정책의 일치를 검사한다. 프로젝트별 운영 지표는 이 목록에 포함하지 않는다.
+
+```bash
+uv run --frozen pytest -q labs/46_parity tests/test_operations.py tests/test_results.py labs/83_influence/test_influence_setup.py
+npm test --prefix web -- stage-five.spec.ts showcase.spec.ts projects.spec.ts --workers=2
+```
