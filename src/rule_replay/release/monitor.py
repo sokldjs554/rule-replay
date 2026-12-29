@@ -32,8 +32,13 @@ class Window(Contract):
     slot: int
 
 
-def bucket(conversation):
+def recorded_bucket(conversation):
+    # The frozen rollout datasets were captured under the original sandbox.
     return int(digest([store.PROJECT, conversation]), 16) % 100
+
+
+def bucket(conversation):
+    return int(digest([store.project_id(), conversation]), 16) % 100
 
 
 def serve(conversation, percent, arms, replay_id):

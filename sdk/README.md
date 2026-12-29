@@ -21,7 +21,9 @@ uv run --no-project --with ./sdk python sdk/example.py
 
 ## 접근 범위
 
-기본값은 로컬 commerce 샌드박스다. 새 판본·추적·평가 API에서 RR_READ_TOKEN, RR_EVALUATE_TOKEN, RR_APPROVE_TOKEN 중 하나라도 서버 환경에 지정하면 해당 API는 Bearer 인증을 요구한다. 읽기는 모든 등록 토큰에 허용하며, 등록·추적·평가는 EVALUATE, 데이터 사용 확인·중지·제외는 APPROVE가 필요하다. 이 설정은 기존 샌드박스 화면의 사용자 인증을 제공하지 않는다. 웹의 버전 관리 화면과 기본 예제는 토큰을 사용하지 않는 로컬 시연용이다. 기본 요청 한도는 서버 프로세스당 분당 600회이고 RR_REGISTRY_RPM으로 조정한다.
+[다중 프로젝트 모드](../README.md#여러-프로젝트를-한-db에서-사용하기)에서는 `Client(project="alpha", token=os.environ["RR_ALPHA_KEY"])`처럼 해당 프로젝트의 키를 사용한다. 클라이언트마다 별도로 생성한다. 키는 HTTPS 또는 로컬 루프백을 통해 헤더로만 보낸다.
+
+기본값은 로컬 commerce 샌드박스다. 새 판본·추적·평가 API에서 RR_READ_TOKEN, RR_EVALUATE_TOKEN, RR_APPROVE_TOKEN 중 하나라도 서버 환경에 지정하면 해당 API는 Bearer 인증을 요구한다. 읽기는 모든 등록 토큰에 허용하며, 등록·추적·평가는 EVALUATE, 데이터 사용 확인·중지·제외는 APPROVE가 필요하다. 이 설정은 기존 샌드박스 화면의 사용자 인증을 제공하지 않는다. 기본 예제는 로컬 시연용이다. 웹에서 프로젝트 인증이 필요하면 다중 프로젝트 모드를 사용한다. 기본 레지스트리 요청 한도는 프로젝트별 서버 프로세스당 분당 600회이고 RR_REGISTRY_RPM으로 조정한다.
 
 ## Five Whys Agent
 

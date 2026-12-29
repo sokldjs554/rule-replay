@@ -2426,3 +2426,14 @@ uv run --frozen python labs/79_containment/containment_demo.py --check
 uv run --frozen python labs/79_containment/containment_demo.py --check --postgres
 uv run --frozen python -m rule_replay.experiments.handoff_containment_report
 ```
+
+## 실습 81 · 프로젝트 격리 검증
+
+- 한 DB에서 두 합성 프로젝트가 같은 요청 키를 사용해도 별개의 실험과 결과가 만들어진다. 양방향 검증에서는 프롬프트·검토·배포·실험 각각의 소유자 조회와 교차 요청을 비교한다. [입력 재현 방법](../labs/81_isolation/)은 임시 DB만 사용한다.
+- 보호된 기본 프로젝트에서 키 설정이 사라졌을 때 기존 샌드박스로 열리는 문제를 막기 위해 인증 필요 여부를 DB에 기록했다. 같은 서버에서 보호를 활성화한 뒤 다음 요청을 거절하는 경우와 재시작 후 거절하는 경우를 모두 검사한다.
+- [첫 통합 검사](https://github.com/sokldjs554/rule-replay/actions/runs/52431606247)에서 복구 실험이 예전 작업자 티켓을 만들 때 프로젝트 ID가 빠져 중단됐다. 최초 시도에 프로젝트 ID를 넣고 작업 ID와 시도 번호가 같아도 프로젝트가 다르면 결과 저장을 거절하는 검사를 추가했다. 로컬에서 복구·작업자·격리 검사 65개가 통과했다.
+
+```bash
+uv run --frozen pytest -q tests/test_project_isolation.py tests/test_worker.py tests/test_recovery.py
+uv run --frozen python labs/81_isolation/isolation_demo.py
+```

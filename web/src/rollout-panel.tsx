@@ -1,3 +1,4 @@
+import { ProjectLink } from "./project-link";
 import { useEffect, useState } from "react";
 import { ChevronDown, Download, History } from "lucide-react";
 import { request } from "./api";
@@ -367,10 +368,10 @@ function Viewer({ capture, stats, summaries }: Report) {
       )}
       <footer>
         <small>각 조건 20회 · 모의 시간 · {capture.digest.slice(0, 12)}</small>
-        <a href={url + ".json"} download="rule-replay-rollout.json">
+        <ProjectLink href={url + ".json"} download="rule-replay-rollout.json">
           <Download size={16} />
           전체 기록 JSON
-        </a>
+        </ProjectLink>
       </footer>
     </>
   );

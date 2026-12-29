@@ -1,3 +1,4 @@
+import { ProjectLink } from "./project-link";
 import { useEffect, useState } from "react";
 import { Activity, ChevronDown, Download } from "lucide-react";
 import { request } from "./api";
@@ -273,9 +274,9 @@ function Distribution({ report }: { report: Report }) {
           로컬 HTTP · {info.os} {info.machine} · SQLite {info.sqlite} ·{" "}
           {info.digest.slice(0, 12)}
         </small>
-        <a href={url + ".csv"} download="rule-replay-api-timing.csv">
+        <ProjectLink href={url + ".csv"} download="rule-replay-api-timing.csv">
           <Download size={16} /> 전체 회차 CSV
-        </a>
+        </ProjectLink>
       </footer>
     </>
   );

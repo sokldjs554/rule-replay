@@ -1,3 +1,4 @@
+import { projectFetch, storageKey } from "./project";
 export type Policy = {
   version: string;
   text: string;
@@ -137,15 +138,7 @@ export function combine(ws: Workspace, diff: Comparison): Row[] {
   });
 }
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, {
-    signal: AbortSignal.timeout(12000),
-    ...init,
-  });
-  if (!response.ok)
-    throw Error(
-      (await response.json().catch(() => null))?.detail ||
-        "서버에 연결할 수 없습니다.",
-    );
+  const response = await projectFetch(path, init);
   return response.json();
 }
 export const load = () => request<Workspace>("/v1/workspace");
@@ -586,13 +579,13 @@ export type ReviewSheet = {
 };
 const roundKey = "rr.sandbox.reviewRounds";
 export const reviewIds = () =>
-  (sessionStorage.getItem(roundKey) ?? "")
+  (sessionStorage.getItem(storageKey(roundKey)) ?? "")
     .split(",")
     .filter((s) => /^[a-f0-9]{32}$/.test(s));
 export const activeReview = () => reviewIds()[0] ?? null;
 export function rememberRound(id: string) {
   sessionStorage.setItem(
-    roundKey,
+    storageKey(roundKey),
     [id, ...reviewIds().filter((v) => v !== id)].join(","),
   );
 }

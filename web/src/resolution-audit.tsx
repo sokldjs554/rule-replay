@@ -1,3 +1,4 @@
+import { ProjectLink } from "./project-link";
 import { useEffect, useState } from "react";
 import { ChevronRight, ExternalLink } from "lucide-react";
 import {
@@ -140,14 +141,14 @@ function Detail({ row }: { row: Row }) {
           {verdictLabels[row.verdict]}
         </div>
       </div>
-      <a
+      <ProjectLink
         href={"/v1/state-replays/" + encodeURIComponent(row.replay_id)}
         target="_blank"
         rel="noreferrer"
       >
         원본 기록 열기 · {row.replay_id.slice(0, 12)}
         <ExternalLink size={14} />
-      </a>
+      </ProjectLink>
     </article>
   );
 }

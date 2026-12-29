@@ -189,7 +189,8 @@ def trial(folder, fault, number):
                 require(ticket.attempt == 2, "Bad recovery fence")
             ready = monotonic_ns()
             with engine.begin() as conn:
-                stale = queue.finish(conn, queue.Ticket(job, 1), {"status": "failed"})
+                original = queue.Ticket(job, 1, store.project_id())
+                stale = queue.finish(conn, original, {"status": "failed"})
                 require(not stale, "Late completion changed state")
                 if fault != "duplicate":
                     # Reconcile with a fresh read before retrying any business operation.

@@ -30,7 +30,7 @@ def review(conn: Connection, directory: Path, *, score: bool = False) -> dict:
         raise ValueError("Expected a paired round")
     a, b = read("a", freeze.Sheet), read("b", freeze.Sheet)
     source = freeze.check_packet(conn, data, a.draft)
-    key = digest([store.PROJECT, "transition-round", plan.registration_key()])
+    key = digest([store.project_id(), "transition-round", plan.registration_key()])
     if get(conn, "transition-round", key)["packet"] != source:
         raise ValueError("Round not registered")
     freeze.validate_pair(data, a, b)

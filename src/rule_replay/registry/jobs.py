@@ -139,7 +139,7 @@ def enqueue(conn, job: Job, key: str):
 def lookup(conn, key):
     row = conn.execute(
         store.selected(
-            db.registry_objects, kind="result", id=digest([store.PROJECT, "result", key])
+            db.registry_objects, kind="result", id=digest([store.project_id(), "result", key])
         )
     ).one_or_none()
     return checked(row) if row else None
@@ -167,6 +167,11 @@ def compute(conn, key):
     if evaluation["version"] != job["grader"]:
         raise ValueError("Mismatched grader")
     return {"status": "completed", "evaluation": evaluation}
+
+
+def perform_for(project_id: str, database: Engine, key: str | None = None):
+    with store.project(project_id):
+        return perform(database, key)
 
 
 def perform(database: Engine, key: str | None = None):

@@ -1,3 +1,4 @@
+import { ProjectLink } from "./project-link";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   Check,
@@ -166,10 +167,13 @@ function ExperimentTable({ report: r }: { report: ExperimentReport }) {
             </button>
           ))}
         </div>
-        <a download="rule-replay-top1.json" href="/v1/experiments/returns">
+        <ProjectLink
+          download="rule-replay-top1.json"
+          href="/v1/experiments/returns"
+        >
           <Download />
           기록 다운로드
-        </a>
+        </ProjectLink>
       </div>
       <div className="bench-summary" aria-live="polite">
         <Score

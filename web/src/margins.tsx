@@ -1,3 +1,4 @@
+import { ProjectLink } from "./project-link";
 import { useEffect, useState } from "react";
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { request, type ExperimentReport } from "./api";
@@ -294,9 +295,9 @@ function Explorer({ cases }: { cases: Cases }) {
           별도 CPU 측정 · 사례 {rows.length}개 × {scores.repeats}회 ·{" "}
           {scores.digest.slice(0, 12)}
         </small>
-        <a href={url} download="rule-replay-scores.json">
+        <ProjectLink href={url} download="rule-replay-scores.json">
           점수 다운로드
-        </a>
+        </ProjectLink>
       </footer>
     </section>
   );

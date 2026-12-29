@@ -19,7 +19,12 @@ def scoped(name, *columns):
     )
 
 
-projects = sa.Table("projects", metadata, C("id", key, primary_key=True))
+projects = sa.Table(
+    "projects",
+    metadata,
+    C("id", key, primary_key=True),
+    C("require_auth", sa.Boolean, nullable=False, server_default=sa.false()),
+)
 agents = scoped("agents", C("id", key, primary_key=True), C("adapter", key, nullable=False))
 policies = scoped(
     "policies",

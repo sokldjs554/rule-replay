@@ -16,7 +16,7 @@ Hash = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 
 
 def checksum(kind, body):
-    return digest([store.PROJECT, kind, body])
+    return digest([store.project_id(), kind, body])
 
 
 def checked(row):
@@ -34,12 +34,12 @@ def get(conn: Connection, kind: str, key: str) -> dict:
 
 def put(conn: Connection, kind: str, body: dict, *, request_key: str | None = None) -> str:
     content = checksum(kind, body)
-    key = content if request_key is None else digest([store.PROJECT, kind, request_key])
+    key = content if request_key is None else digest([store.project_id(), kind, request_key])
     insert = postgres if conn.dialect.name == "postgresql" else sqlite
     stmt = (
         insert(db.registry_objects)
         .values(
-            project_id=store.PROJECT,
+            project_id=store.project_id(),
             id=key,
             kind=kind,
             body=body,
@@ -69,7 +69,7 @@ def append(conn: Connection, stream: str, previous: int, object_id: str, action:
     stmt = (
         insert(db.registry_events)
         .values(
-            project_id=store.PROJECT,
+            project_id=store.project_id(),
             stream=stream,
             revision=previous + 1,
             object_id=object_id,

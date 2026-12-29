@@ -1,3 +1,4 @@
+import { ProjectLink } from "./project-link";
 import { useEffect, useRef, useState } from "react";
 import {
   Activity,
@@ -267,10 +268,10 @@ function Viewer({ capture: data, summaries, target_us }: Report) {
           <br />
           로컬 모의 실험 · {data.digest.slice(0, 12)}
         </small>
-        <a href={url + ".json"} download="rule-replay-recovery.json">
+        <ProjectLink href={url + ".json"} download="rule-replay-recovery.json">
           <Download size={16} />
           전체 기록 JSON
-        </a>
+        </ProjectLink>
       </footer>
     </>
   );

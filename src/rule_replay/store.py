@@ -5,12 +5,14 @@ from importlib.resources import files
 
 from sqlalchemy import Connection, select
 
-from rule_replay import db
+from rule_replay import db, projects
 from rule_replay.models import Document, Oracle, Policy, Scenario, Workspace
 from rule_replay.policy.analysis import compare
 from rule_replay.policy.document import digest, parse
+from rule_replay.projects import current as project_id
+from rule_replay.projects import project as project
 
-PROJECT = "commerce"
+PROJECT = projects.DEFAULT  # Source of the published single-project captures.
 AGENT = "returns-agent"
 DATASET = "returns-dev-01"
 REVISION = "r1"
@@ -39,14 +41,15 @@ def validate(before: Document, after: Document, scenarios: list[Scenario], oracl
         raise ValueError("반품 사례와 정답표 범위 불일치")
 
 
-def seed(conn: Connection):
+def seed(conn: Connection, *, require_auth: bool = False):
+    require_auth = require_auth or project_id() != PROJECT
     documents = [parse(Policy.model_validate_json(data_file(v))) for v in ("v7", "v8")]
     scenarios = [Scenario.model_validate(v) for v in json.loads(data_file("cases"))]
     oracle = Oracle.model_validate_json(data_file("oracle"))
     validate(*documents, scenarios, oracle)
     if any(doc.problems for doc in documents) or oracle.revision != REVISION:
         raise ValueError("검증되지 않은 시드 형식")
-    if conn.scalar(select(db.projects.c.id).where(db.projects.c.id == PROJECT)):
+    if conn.scalar(select(db.projects.c.id).where(db.projects.c.id == project_id())):
         current = workspace(conn)
         if current.oracle.model_dump(exclude={"labels"}) != oracle.model_dump(
             exclude={"labels"}
@@ -54,11 +57,17 @@ def seed(conn: Connection):
             x.case_id: x for x in oracle.labels
         }:
             raise ValueError("기존 데이터와 다른 버전입니다. 덮어쓰지 않습니다.")
+        if require_auth:
+            conn.execute(
+                db.projects.update()
+                .where(db.projects.c.id == project_id(), db.projects.c.require_auth.is_(False))
+                .values(require_auth=True)
+            )
         return "unchanged"
-    conn.execute(db.projects.insert().values(id=PROJECT))
+    conn.execute(db.projects.insert().values(id=project_id(), require_auth=require_auth))
 
     def put(table, **row):
-        conn.execute(table.insert().values(project_id=PROJECT, **row))
+        conn.execute(table.insert().values(project_id=project_id(), **row))
 
     put(db.agents, id=AGENT, adapter="synthetic")
     for doc in documents:
@@ -96,7 +105,7 @@ def seed(conn: Connection):
 
 
 def selected(table, **filters):
-    return select(table).where(table.c.project_id == PROJECT).filter_by(**filters)
+    return select(table).where(table.c.project_id == project_id()).filter_by(**filters)
 
 
 def load_cases(conn: Connection) -> list[Scenario]:
@@ -152,4 +161,7 @@ def workspace(conn: Connection) -> Workspace:
 
 if __name__ == "__main__":
     with db.make_engine().begin() as conn:
-        print(f"{PROJECT} / {DATASET} · {seed(conn)}")
+        keys = projects.keyring()
+        for name in keys or (PROJECT,):
+            with project(name):
+                print(f"{name} / {DATASET} · {seed(conn, require_auth=keys is not None)}")

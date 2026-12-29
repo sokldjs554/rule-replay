@@ -12,7 +12,7 @@ from pydantic import Field, TypeAdapter, field_validator, model_validator
 from sqlalchemy import Connection, Engine
 from sqlalchemy.exc import IntegrityError
 
-from rule_replay import db, store
+from rule_replay import db, projects, store
 from rule_replay.models import Contract, Document, Key, Outcome, Scenario, Workspace
 from rule_replay.policy.document import digest
 from rule_replay.reviews.metrics import Versions, by_version
@@ -169,7 +169,7 @@ def create(conn: Connection) -> str:
     body = packet(store.workspace(conn)).model_dump(mode="json")
     conn.execute(
         db.review_rounds.insert().values(
-            project_id=store.PROJECT, id=key, body=body, digest=digest([key, body])
+            project_id=store.project_id(), id=key, body=body, digest=digest([key, body])
         )
     )
     return key
@@ -248,7 +248,7 @@ def submit(conn: Connection, key: str, seat: Seat, case_id: str, body: Submissio
     try:
         conn.execute(
             db.review_votes.insert().values(
-                project_id=store.PROJECT,
+                project_id=store.project_id(),
                 round_id=key,
                 case_id=case_id,
                 seat=seat,
@@ -307,7 +307,7 @@ def snapshot(conn: Connection, key: str):
 def routes(database: Engine) -> APIRouter:
     router = APIRouter(prefix="/v1/reviews", tags=["sandbox reviews"])
 
-    @router.post("", status_code=201)
+    @router.post("", status_code=201, dependencies=[projects.require("approve")])
     def start() -> Sheet:
         with database.begin() as conn:
             return sheet(conn, create(conn), "a")
@@ -322,7 +322,11 @@ def routes(database: Engine) -> APIRouter:
         with database.connect() as conn:
             return sheet(conn, key, seat)
 
-    @router.post("/{key}/seats/{seat}/{case_id}", status_code=201)
+    @router.post(
+        "/{key}/seats/{seat}/{case_id}",
+        status_code=201,
+        dependencies=[projects.require("approve")],
+    )
     def vote(key: Key, seat: Seat, case_id: Key, body: Submission) -> Sheet:
         with database.begin() as conn:
             submit(conn, key, seat, case_id, body)
