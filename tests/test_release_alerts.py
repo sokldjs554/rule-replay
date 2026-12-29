@@ -38,6 +38,9 @@ def test_emitted_only_at_commit_and_local_by_default(client, engine):
             at=release["history"][0]["at"],
             kind="blocked",
             delivery="local",
+            attempts=0,
+            retry_at_ms=None,
+            http_status=None,
         )
     ]
     assert dispatch.once(engine, lambda _: pytest.fail("local events must stay local")) is None
@@ -99,7 +102,7 @@ def test_competing_workers_send_once_without_holding_transaction(queued, engine)
         assert "R10" not in text and "{" not in text
         entered.set()
         assert release.wait(8)
-        return 200, True
+        return dispatch.Reply(200, True)
 
     with ThreadPoolExecutor(1) as pool:
         future = pool.submit(dispatch.once, engine, post)
@@ -114,15 +117,27 @@ def test_competing_workers_send_once_without_holding_transaction(queued, engine)
     assert dispatch.once(engine, post) is None
 
 
-@pytest.mark.parametrize("status", [200, 302, 400, 429, 503, None])
-def test_unconfirmed_delivery_is_never_silently_replayed(queued, engine, status):
+@pytest.mark.parametrize(
+    ("status", "expected"),
+    [
+        (200, "unknown"),
+        (204, "unknown"),
+        (302, "stopped"),
+        (400, "stopped"),
+        (500, "stopped"),
+        (429, "retry"),
+        (503, "retry"),
+        (None, "unknown"),
+    ],
+)
+def test_unconfirmed_delivery_is_never_silently_replayed(queued, engine, status, expected):
     def post(_):
         if status is None:
             raise TimeoutError("do not disclose")
-        return status, False
+        return dispatch.Reply(status, False)
 
     outcome = dispatch.once(engine, post)
-    assert outcome == ("unknown" if status is None else "paused")
+    assert outcome == expected
     assert feed(queued)[0]["delivery"] == outcome
     assert dispatch.once(engine, post) is None
 
@@ -157,7 +172,10 @@ def test_wrong_destination_and_configuration_fail_closed():
         alerts.enabled({"RR_ALERT_PROJECTS": "*"})
 
 
-def test_webhook_over_loopback_only(monkeypatch, queued, engine):
+@pytest.mark.parametrize(
+    "scenario", ["ok", "retry", "truncated", "long", "invalid_status", "duplicate_header"]
+)
+def test_webhook_over_loopback_only(monkeypatch, queued, engine, now_ns, scenario):
     import http.client
     from http.server import BaseHTTPRequestHandler, HTTPServer
     from threading import Thread
@@ -173,9 +191,18 @@ def test_webhook_over_loopback_only(monkeypatch, queued, engine):
             calls.append(
                 (self.path, self.headers["Content-Type"], json.loads(self.rfile.read(length)))
             )
-            self.send_response(200)
+            if len(calls) == 1 and scenario in ("retry", "duplicate_header"):
+                self.send_response(429)
+                self.send_header("Retry-After", "5")
+                if scenario == "duplicate_header":
+                    self.send_header("Retry-After", "10")
+                self.end_headers()
+                return
+            self.send_response(600 if scenario == "invalid_status" else 200)
+            if scenario == "truncated":
+                self.send_header("Content-Length", "5")
             self.end_headers()
-            self.wfile.write(b"ok")
+            self.wfile.write(b"ok" + b" " * 14 + b"suffix" if scenario == "long" else b"ok")
 
     with HTTPServer(("127.0.0.1", 0), Receiver) as server:
 
@@ -190,20 +217,39 @@ def test_webhook_over_loopback_only(monkeypatch, queued, engine):
         hook = dispatch.webhook(
             "commerce", json.dumps({"commerce": "https://hooks.slack.com/services/A/B/C"})
         )
-        assert dispatch.once(engine, hook) == "sent"
+        expected = {
+            "duplicate_header": "paused",
+            "truncated": "unknown",
+            "long": "unknown",
+            "invalid_status": "unknown",
+        }.get(scenario, "sent")
+        if scenario == "retry":
+            assert dispatch.once(engine, hook) == "retry"
+            thread.join(5)
+            now_ns[0] += 5 * 10**9 - 1
+            assert dispatch.once(engine, lambda _: pytest.fail("early")) is None
+            now_ns[0] += 1
+            thread = Thread(target=server.handle_request)
+            thread.start()
+        assert dispatch.once(engine, hook) == expected
         thread.join(5)
 
     notice = feed(queued)[0]
-    assert calls == [
-        (
-            "/services/A/B/C",
-            "application/json",
-            {
-                "text": f"[Rule Replay · sandbox] 배포 차단 · commerce · {notice['release_id']} / r1"
-            },
-        )
-    ]
-    assert notice["delivery"] == "sent"
+    assert notice["attempts"] == (2 if scenario == "retry" else 1)
+    assert (
+        calls
+        == [
+            (
+                "/services/A/B/C",
+                "application/json",
+                {
+                    "text": f"[Rule Replay · sandbox] 배포 차단 · commerce · {notice['release_id']} / r1"
+                },
+            )
+        ]
+        * notice["attempts"]
+    )
+    assert notice["delivery"] == expected
 
 
 def test_rollback_after_degradation_only_emits_one_recovery(client, monkeypatch):
@@ -223,7 +269,8 @@ def test_manual_restoration_is_distinct_from_incident(client):
 
 
 @pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="requires migrated DB")
-def test_simultaneous_claims_on_configured_database():
+@pytest.mark.parametrize("retry", [False, True])
+def test_simultaneous_claims_on_configured_database(retry, monkeypatch):
     from threading import Barrier
     from uuid import uuid4
 
@@ -234,7 +281,7 @@ def test_simultaneous_claims_on_configured_database():
 
     def record(text):
         posts.append(text)
-        return 200, True
+        return dispatch.Reply(200, True)
 
     def run():
         with store.project(name):
@@ -245,6 +292,11 @@ def test_simultaneous_claims_on_configured_database():
         with store.project(name), engine.begin() as conn:
             store.seed(conn)
             service.verify(conn, service.Start(case_id="R10", fault="reject"), notify=True)
+        if retry:
+            monkeypatch.setattr(dispatch, "clock_ns", lambda: 100_000_000_000)
+            with store.project(name):
+                assert dispatch.once(engine, lambda _: dispatch.Reply(503, False)) == "retry"
+            monkeypatch.setattr(dispatch, "clock_ns", lambda: 102_000_000_000)
         with ThreadPoolExecutor(2) as pool:
             futures = [pool.submit(run) for _ in range(2)]
             assert {f.result() for f in futures} == {"sent", None}
@@ -255,3 +307,97 @@ def test_simultaneous_claims_on_configured_database():
                 column = table.c.id if table is db.projects else table.c.project_id
                 conn.execute(table.delete().where(column == name))
         engine.dispose()
+
+
+@pytest.fixture
+def now_ns(monkeypatch):
+    current = [1_700_000_000_999_001_000]
+    monkeypatch.setattr(dispatch, "clock_ns", lambda: current[0])
+    return current
+
+
+def test_due_time_survives_reconnect_and_is_measured_after_response(queued, engine, now_ns):
+    def slow(_):
+        now_ns[0] += 4_000_000_000
+        return dispatch.Reply(429, False, "7")
+
+    assert dispatch.once(engine, slow) == "retry"
+    alert = feed(queued)[0]
+    assert alert["attempts"] == 1 and alert["http_status"] == 429
+    assert alert["retry_at_ms"] == 1_700_000_012_000
+    restarted = db.make_engine(str(engine.url))
+    try:
+        now_ns[0] += 6_999_999_999
+        assert dispatch.once(restarted, lambda _: pytest.fail("early")) is None
+        now_ns[0] += 1
+        assert dispatch.once(restarted, lambda _: dispatch.Reply(200, True)) == "sent"
+        assert dispatch.once(restarted, lambda _: pytest.fail("duplicate")) is None
+    finally:
+        restarted.dispose()
+    final = feed(queued)[0]
+    assert final["attempts"] == 2 and final["retry_at_ms"] is None and final["http_status"] == 200
+
+
+@pytest.mark.parametrize("lost", [False, True])
+def test_fourth_attempt_cannot_requeue(queued, engine, now_ns, lost):
+    for n, delay in enumerate((2, 4, 8), 1):
+        assert dispatch.once(engine, lambda _: dispatch.Reply(503, False, "1")) == "retry"
+        assert feed(queued)[0]["attempts"] == n
+        now_ns[0] += delay * 10**9 - 1
+        assert dispatch.once(engine, lambda _: pytest.fail("early")) is None
+        now_ns[0] += 1
+
+    def last(_):
+        if lost:
+            raise TimeoutError
+        return dispatch.Reply(429, False, "2")
+
+    assert dispatch.once(engine, last) == ("unknown" if lost else "stopped")
+    now_ns[0] += 120 * 10**9
+    assert dispatch.once(engine, lambda _: pytest.fail("fifth attempt")) is None
+    final = feed(queued)[0]
+    assert final["attempts"] == 4 and final["retry_at_ms"] is None
+    assert final["http_status"] == (None if lost else 429)
+
+
+@pytest.mark.parametrize(
+    ("header", "expected"),
+    [
+        ("60", "retry"),
+        ("61", "stopped"),
+        ("9" * 5000, "stopped"),
+        ("-1", "paused"),
+        ("2, 7", "paused"),
+        ("invalid", "paused"),
+        ("Tue, 14 Nov 2023 22:13:32 GMT", "retry"),
+    ],
+)
+def test_server_deadline_is_respected(queued, engine, now_ns, header, expected):
+    assert dispatch.once(engine, lambda _: dispatch.Reply(503, False, header)) == expected
+    notice = feed(queued)[0]
+    if expected == "retry":
+        delay = 60 if header == "60" else 12
+        assert notice["retry_at_ms"] == 1_700_000_001_000 + delay * 1000
+    else:
+        assert notice["retry_at_ms"] is None
+    assert "retry_after" not in notice
+
+
+def test_waiting_retry_does_not_block_another_alert(queued, engine, now_ns):
+    assert dispatch.once(engine, lambda _: dispatch.Reply(429, False, "60")) == "retry"
+    key = start(queued, "missing")["id"]
+    assert dispatch.once(engine, lambda _: dispatch.Reply(200, True)) == "sent"
+    items = feed(queued)
+    assert items[0]["release_id"] == key
+    assert [row["delivery"] for row in items] == ["sent", "retry"]
+
+
+def test_worker_returning_after_expired_claim_cannot_requeue(queued, engine, now_ns):
+    def stale(_):
+        now_ns[0] += 61 * 10**9
+        assert dispatch.once(engine, lambda _: pytest.fail("duplicate")) is None
+        return dispatch.Reply(503, False)
+
+    assert dispatch.once(engine, stale) == "unknown"
+    assert feed(queued)[0]["delivery"] == "unknown"
+    assert dispatch.once(engine, lambda _: pytest.fail("expired")) is None

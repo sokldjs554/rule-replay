@@ -7,10 +7,15 @@ import os
 import re
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
+from email.utils import format_datetime, parsedate_to_datetime
 
-from sqlalchemy import Engine, and_
+from sqlalchemy import Engine, and_, or_
 
 from rule_replay import db, projects, store
+from rule_replay.release.alert_inputs import Failure
+from rule_replay.release.alert_policy import decide
+from rule_replay.release.alerts import Delivery
 
 table = db.release_alerts
 c = table.c
@@ -21,7 +26,61 @@ TITLES = {
     "incident": "이상 감지 · v7 복구",
     "restored": "v7 복구",
 }
-Post = Callable[[str], tuple[int, bool]]
+SECOND = 1_000_000_000
+
+
+@dataclass(frozen=True)
+class Reply:
+    status: int
+    confirmed: bool
+    retry_after: str | None = None
+
+
+Post = Callable[[str], Reply]
+
+
+def clock_ns() -> int:
+    return time.time_ns()
+
+
+def retry_seconds(raw: str | None, received: int) -> int | None:
+    """Accept delay-seconds or a GMT HTTP date. Never retry early on invalid input."""
+    if raw is None:
+        return None
+    value = raw.strip(" \t")
+    if value.isascii() and value.isdecimal():
+        digits = value.lstrip("0") or "0"
+        # All values of three or more significant digits exceed the policy limit.
+        return int(digits) if len(digits) <= 2 else 100
+    if not re.fullmatch(
+        r"[A-Za-z]{3}, [0-9]{2} [A-Za-z]{3} [0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2} GMT", value
+    ):
+        raise ValueError("Invalid Retry-After")
+    parsed = parsedate_to_datetime(value)
+    if format_datetime(parsed, usegmt=True) != value:
+        raise ValueError("Inconsistent HTTP date")
+    target = int(parsed.timestamp()) * SECOND
+    return max(0, (target - received + SECOND - 1) // SECOND)
+
+
+def resolve(attempt: int, reply: Reply | None, received: int) -> tuple[Delivery, int | None]:
+    if reply and reply.status == 200 and reply.confirmed:
+        return "sent", None
+    status = reply.status if reply else None
+    delay = None
+    if reply and status in (429, 503):
+        try:
+            delay = retry_seconds(reply.retry_after, received)
+        except (ValueError, OverflowError, OSError):
+            # Malformed or repeated headers must not be treated as permission to retry.
+            return "paused", None
+    plan = decide(Failure(attempt, status, delay))
+    if plan.action == "review":
+        return "unknown", None
+    if plan.action == "stop":
+        return "stopped", None
+    assert plan.delay is not None
+    return "retry", received + plan.delay * SECOND
 
 
 def webhook(project: str, raw: str) -> Post:
@@ -54,16 +113,20 @@ def webhook(project: str, raw: str) -> Post:
                 headers={"Content-Type": "application/json"},
             )
             response = conn.getresponse()
-            return response.status, response.read(16).strip() == b"ok"
+            # Read one byte beyond the bound to avoid accepting a truncated prefix.
+            body = response.read(17) if response.status == 200 else b""
+            confirmed = response.length in (None, 0) and len(body) <= 16 and body.strip() == b"ok"
+            return Reply(response.status, confirmed, response.getheader("Retry-After"))
         finally:
             conn.close()
 
     return post
 
 
-def once(engine: Engine, post: Post) -> str | None:
+def once(engine: Engine, post: Post) -> Delivery | None:
     project = store.project_id()
-    now = int(time.time())
+    instant = clock_ns()
+    now = instant // SECOND
     with engine.begin() as conn:
         # A crash after the request may mean it was already delivered.
         conn.execute(
@@ -71,8 +134,13 @@ def once(engine: Engine, post: Post) -> str | None:
             .where(c.project_id == project, c.delivery == "sending", c.claimed_at <= now - 60)
             .values(delivery="unknown")
         )
+        eligible = or_(
+            and_(c.delivery == "queued", c.attempts == 0),
+            and_(c.delivery == "retry", c.attempts.between(1, 3), c.retry_at_ns <= instant),
+        )
         row = conn.execute(
-            store.selected(table, delivery="queued")
+            store.selected(table)
+            .where(eligible)
             .order_by(c.created_ns, c.release_id, c.revision)
             .limit(1)
         ).first()
@@ -81,27 +149,35 @@ def once(engine: Engine, post: Post) -> str | None:
         identity = and_(
             c.project_id == project, c.release_id == row.release_id, c.revision == row.revision
         )
+        attempt = row.attempts + 1
         result = conn.execute(
             table.update()
-            .where(identity, c.delivery == "queued")
-            .values(delivery="sending", claimed_at=now)
+            .where(identity, eligible, c.attempts == row.attempts)
+            .values(
+                delivery="sending",
+                claimed_at=now,
+                attempts=attempt,
+                retry_at_ns=None,
+                http_status=None,
+            )
         )
         if result.rowcount != 1:
             return None
 
     text = f"[Rule Replay · sandbox] {TITLES[row.kind]} · {project} · {row.release_id} / r{row.revision}"
     try:
-        status, confirmed = post(text)
+        reply = post(text)
     except (OSError, http.client.HTTPException):
-        status, delivery = None, "unknown"
-    else:
-        # Hold failures for the lab 82 policy. Do not infer receipt from HTTP alone.
-        delivery = "sent" if status == 200 and confirmed else "paused"
+        reply = None
+    if reply and not 100 <= reply.status <= 599:
+        reply = None
+    delivery, retry_at = resolve(attempt, reply, clock_ns())
+    status = reply.status if reply else None
     with engine.begin() as conn:
         result = conn.execute(
             table.update()
-            .where(identity, c.delivery == "sending", c.claimed_at == now)
-            .values(delivery=delivery, http_status=status)
+            .where(identity, c.delivery == "sending", c.claimed_at == now, c.attempts == attempt)
+            .values(delivery=delivery, http_status=status, retry_at_ns=retry_at)
         )
         return delivery if result.rowcount == 1 else "unknown"
 

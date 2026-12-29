@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from .service import Event
 
 Kind = Literal["blocked", "gap", "degraded", "incident", "restored"]
-Delivery = Literal["local", "queued", "sending", "sent", "paused", "unknown"]
+Delivery = Literal["local", "queued", "sending", "sent", "paused", "unknown", "retry", "stopped"]
 
 
 class Alert(Contract):
@@ -22,6 +22,9 @@ class Alert(Contract):
     at: int
     kind: Kind
     delivery: Delivery
+    attempts: int
+    retry_at_ms: int | None
+    http_status: int | None
 
 
 def enabled(settings: Mapping[str, str]) -> frozenset[str]:
@@ -77,6 +80,11 @@ def recent(conn: Connection) -> list[Alert]:
             at=row.at,
             kind=row.kind,
             delivery=row.delivery,
+            attempts=row.attempts,
+            retry_at_ms=(row.retry_at_ns + 999_999) // 1_000_000
+            if row.retry_at_ns is not None
+            else None,
+            http_status=row.http_status,
         )
         for row in rows
     ]
