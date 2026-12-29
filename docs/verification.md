@@ -2461,3 +2461,16 @@ npm test --prefix web -- flow.spec.ts --grep 'isolation audit shows' --workers=2
 uv run --frozen pytest -q tests/test_release_alerts.py labs/82_alerts/test_alert_setup.py
 npm test --prefix web -- flow.spec.ts --grep 'release alerts recover' --workers=2
 ```
+
+### 실습 82 통합 · 재시도와 응답 유실
+
+- 실습 39개를 기본 CI에 포함했다. 제출 코드를 별도 대조할 때 시도 4종, HTTP 100~599, 서버 대기 64종(없음, 0~61초, 10⁴⁰초)과 응답 유실 4건을 검사했다. 128,004개 입력에서 재시도 372건, 중단 102,028건, 수동 확인 25,604건으로 기대 결과와 일치했다. 이 분포는 테스트 입력의 집계다.
+- 로컬 HTTP 수신기에서 429와 5초 대기를 반환했다. 가상 시계로 예정 시각 1ns 전에는 재전송이 없고 예정 시각에 재전송 한 번으로 수신이 확인됐다. 다른 테스트에서는 DB 연결을 재생성해도 응답을 받은 시점부터 7초를 기다렸고, 대기 중인 알림 때문에 새 알림이 차단되지 않았다.
+- 이전 워커는 HTTP 200의 앞 16바이트만 확인해 뒤에 다른 내용이 있거나 본문이 잘린 경우에도 성공으로 오인할 수 있었다. 응답 길이와 읽지 못한 본문이 있는지 확인해 두 경우를 수신 미확인으로 분리했다. 중복되거나 해석할 수 없는 서버 대기는 전송 보류로 기록한다.
+- 동시 작업자 두 개가 최초 전송과 예약된 재시도 각각을 두고 경쟁할 때 한 작업자만 요청했다. 4회 시도 후 추가 전송은 없었다. 만료된 작업자가 늦게 반환한 503도 수신 미확인 상태를 덮어쓰지 못했다.
+- 이전 스키마의 여섯 상태를 임시 DB에서 마이그레이션해 상태 유지와 소급 예약 부재를 확인했다. 다운그레이드에서는 예약 건을 보류로 바꿔 대기 시간이 사라져도 발송하지 않는다. 실제 Slack 채널이나 유료 API 호출은 없었다.
+
+```bash
+uv run --frozen pytest -q labs/82_alerts tests/test_release_alerts.py
+npm test --prefix web -- flow.spec.ts --grep 'release alerts' --workers=2
+```
