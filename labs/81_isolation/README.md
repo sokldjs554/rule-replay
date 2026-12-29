@@ -2,10 +2,10 @@
 
 서로 다른 두 프로젝트가 한 데이터베이스를 사용하는 상황을 검증한다. 요청이 거절됐더라도 데이터가 바뀌었다면 노출로 처리해야 한다. 반대로 서버 장애로 응답을 확인할 수 없을 때는 격리가 검증됐다고 말할 수 없다.
 
-## 직접 작성할 파일
+## 구현과 서비스 연결
 
-- `isolation.py`에서 `assess(probes: tuple[Probe, ...]) -> Assessment`를 구현한다.
-- `test_isolation_custom.py`에서 파일에 적힌 두 상황을 모두 테스트한다.
+- [제출한 판정 함수](../../src/rule_replay/audit/isolation.py)는 실습, API, CI에서 함께 사용한다. 실습 경로의 `isolation.py`에서도 같은 함수를 가져올 수 있다.
+- [직접 작성한 테스트](test_isolation_custom.py) 2개와 계약 테스트 34개, 환경 테스트 1개를 기본 CI에서 실행한다.
 
 `isolation_inputs.py`에서 `PLAN`, `Probe`, `Assessment`를 가져올 수 있다. 판정 함수는 인자만 사용하며 DB, 토큰, HTTP 요청에 접근하지 않는다.
 
@@ -54,5 +54,3 @@ uv run --frozen python labs/81_isolation/isolation_demo.py --assess
 uv run --frozen ruff check labs/81_isolation
 uv run --frozen ruff format --check labs/81_isolation
 ```
-
-구현 전에는 계약 테스트 34개가 `NotImplementedError`로 실패한다. 기본 CI는 준비 테스트만 실행한다. 제출 후 판정 함수와 직접 쓴 테스트를 검토해 통합한다.

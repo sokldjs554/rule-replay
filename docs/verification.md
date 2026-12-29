@@ -2437,3 +2437,15 @@ uv run --frozen python -m rule_replay.experiments.handoff_containment_report
 uv run --frozen pytest -q tests/test_project_isolation.py tests/test_worker.py tests/test_recovery.py
 uv run --frozen python labs/81_isolation/isolation_demo.py
 ```
+
+### 실습 81 판정 통합
+
+- 합성 프로젝트 두 개에서 네 종류의 리소스를 양방향으로 검사했다. 8건 모두 원본 조회 200, 교차 조회 404, 키 불일치 403, 교차 변경 404였고 DB 변경이 없었다. 이 결과는 운영 DB에 대한 검증이나 배포 승인에 사용하지 않는다.
+- 변경 요청을 404로 거절하면서 기존 행을 수정하는 오류를 주입했다. 행 수가 같아도 변경된 값을 찾아 `exposed`로 판정했다. 다른 사례의 관측 누락은 별도 목록에 남는다.
+- 데스크톱과 모바일이 동시에 검사를 요청했을 때 실행 제한이 한 건이라 두 번째 요청이 거절됐다. 앱 인스턴스마다 별도 임시 DB를 두 개까지 동시에 만들 수 있게 했다. 둘 다 실행 중이면 세 번째 요청에는 429를 반환한다. 검사 실패 후 슬롯을 반환하는지도 테스트한다.
+
+```bash
+uv run --frozen pytest -q labs/81_isolation tests/test_isolation_audit.py tests/test_pr_check.py
+uv run --frozen python labs/81_isolation/isolation_demo.py --assess
+npm test --prefix web -- flow.spec.ts --grep 'isolation audit shows' --workers=2
+```

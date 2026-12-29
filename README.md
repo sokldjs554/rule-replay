@@ -109,6 +109,8 @@ python3 -c 'import os,json,sys; sys.stdout.write(json.loads(os.environ["RR_PROJE
 - `RR_WORKER_MODE=external`에서 `uv run --frozen python -m rule_replay.worker --project alpha --once`처럼 동일한 DB에 대해 프로젝트마다 실행한다. 작업자는 서버의 DB 접근 권한을 가진 신뢰 주체다. 권한 경계는 API와 애플리케이션의 쿼리에 있고 DB 관리자에 대한 행 수준 보안은 제공하지 않는다.
 - 읽기 전용 합성 벤치마크와 기존 공개 측정값은 공통이다. 같은 실행 내용은 같은 근거 해시를 가질 수 있다. 저장된 행의 키에는 항상 프로젝트 ID가 포함된다. [실습 81](labs/81_isolation/)에서 두 프로젝트의 실제 응답과 DB 상태를 비교한다.
 
+**판정 감사 → 프로젝트 격리**에서 프롬프트, 검토, 배포, 실험을 양방향으로 검사한다. 다른 프로젝트의 요청에 404를 반환해도 DB가 바뀌면 노출이다. 확인할 수 없는 관측은 근거 부족으로 표시한다. 이 검사는 매번 임시 SQLite에 합성 프로젝트를 만들어 실행하므로 운영 데이터나 운영 서버 설정의 격리 여부까지 보증하지 않는다.
+
 ### 직접 확인해 보기
 
 1. **변경 검토**에서 10일 사례와 15일 사례를 연다. 두 건 모두 같은 조항에 연결되지만 새 정답이 달라지는 것은 10일 사례다.
@@ -652,7 +654,7 @@ uv run --no-project --with ./sdk python sdk/example.py
 
 ## 정책 회귀 검사와 병합 조건
 
-저장소 루트에서 실행하면 메모리 DB에서 반품 11건을 재실행하고 감사 집계 1건, 판본별 회귀 판정 24건, 요청 해결 판정 24건과 Five Whys 기록 25건을 대조한다. R15 기한 초과 오승인 탐지 검사 1건을 더해 총 86개다. GitHub Actions의 `policy-evaluation` 작업에서 사례별 기대 판정과 관측 판정, 근거 식별자를 볼 수 있다.
+저장소 루트에서 실행하면 메모리 DB에서 반품 11건을 재실행하고 감사 집계 1건, 판본별 회귀 판정 24건, 요청 해결 판정 24건과 Five Whys 기록 25건을 대조한다. R15 기한 초과 오승인 탐지와 프로젝트 격리 검사를 각각 1건씩 더해 총 87개다. 격리 검사에서 노출이나 근거 부족이 하나라도 나오면 통과하지 못한다. GitHub Actions의 `policy-evaluation` 작업에서 사례별 기대 판정과 관측 판정, 근거 식별자를 볼 수 있다.
 
 ```sh
 uv run --frozen python -m rule_replay.pr_check
@@ -711,6 +713,7 @@ uv run --frozen python -m rule_replay.adapters.artifacts
 | POST /v1/checks/error-review | expected(통과 pass, 차단 block, 정답 없음 null), observed(pass, block, hold)와 선택적 retrieval_fixed, tool_fixed, joint_fixed(참·거짓·null)로 오류와 원인 후보를 판정한다. |
 | GET /v1/audits/reliability | 고정 실행 10건의 대조군과 5개 변이를 두 로컬 채점기로 재채점한다. `summaries`에 방식별 지표와 실행·조건별 검출 여부를 담는다. |
 | GET /v1/audits/reliability.json | 동일한 실험 입력, 채점 대상, 판정과 지표 및 근거 없는 통과 여부를 JSON으로 내려받는다. |
+| POST /v1/audits/isolation | 본문 없이 요청한다. 다중 프로젝트 모드에서는 소유자만 실행할 수 있다. 임시 DB의 합성 프로젝트 두 개로 교차 접근 8건을 검사한다. 응답에는 관측값과 판정이 담기며 배포 승인 근거로 사용하지 않는다. |
 | POST /v1/audits/causes | 본문 없이 요청한다. 20개 합성 실험에서 교체한 요소, 조항, 판단, 도구 요청, 원장, 채점기 판정과 최종 검증 결과를 반환한다. 각 행의 `diagnosis`에 진단과 최소 교체 후보를, `metrics`에 전체 지표를 담는다. |
 | POST /v1/audits/causes/{trial_id}/followup | 최초 응답의 `suite_digest`를 JSON 본문으로 보낸다. 선택한 실험의 재현과 추가 관측을 분리해 반환한다. 추가 응답의 `diagnosis`는 세 요소 검증에서 `joint`, `ambiguous`, `unknown` 중 하나를 상태로 갖고 원장 재조회에서는 `null`이다. 알 수 없는 실험은 404, 버전 불일치는 409, 추가 검증 대상 밖은 422다. |
 | POST /v1/audits/resolutions | 본문 없이 요청한다. 반품 접수 24건의 세 방식별 상태, 동의와 저장 기록, 별도 답변·회귀 판정과 원본 실행 ID를 반환한다. `metrics`에 방식별 거짓 해결 통계와 `statuses` 순서의 F1을 담는다. |

@@ -2280,7 +2280,7 @@ test("grader reliability holds the replay fixed across all five mutations", asyn
   const tabs = page
     .getByRole("group", { name: "감사 대상" })
     .getByRole("button");
-  await expect(tabs).toHaveCount(6);
+  await expect(tabs).toHaveCount(7);
   expect(
     await tabs.evaluateAll((items) =>
       items.every(
@@ -4011,4 +4011,77 @@ test("distinguish competing triplets, evidence gaps and ungrounded candidates", 
   await expect(
     panel.getByRole("group", { name: "교체 조건" }).getByRole("button").last(),
   ).toHaveAttribute("aria-pressed", "true");
+});
+
+test("isolation audit shows both directions, changed data and gaps", async ({
+  page,
+}, info) => {
+  await navigate(page, "판정 감사");
+  await page.getByRole("button", { name: "프로젝트 격리" }).click();
+  const panel = page.getByRole("region", { name: "프로젝트 격리" });
+  await expect(panel.getByRole("status")).toContainText("격리 확인", {
+    timeout: 12000,
+  });
+  const table = panel.getByRole("table", { name: "교차 접근 관측" });
+  await expect(table.getByRole("row")).toHaveCount(5);
+  await expect(table.getByRole("row", { name: /배포/ })).toContainText(
+    "변경 없음",
+  );
+  await panel.getByRole("button", { name: /beta → alpha/ }).click();
+  await expect(
+    panel.getByRole("button", { name: /beta → alpha/ }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(panel.getByRole("status")).toContainText("8/8");
+  if (process.env.RR_CAPTURE)
+    await page.screenshot({
+      path: process.env.RR_CAPTURE + "/isolation-" + info.project.name + ".png",
+      fullPage: true,
+    });
+  let round = 0;
+  await page.route("**/v1/audits/isolation", async (route) => {
+    round++;
+    if (round === 1) {
+      await route.fulfill({
+        status: 503,
+        json: { detail: "fixture unavailable" },
+      });
+      return;
+    }
+    const response = await route.fetch();
+    const json = await response.json();
+    if (round === 2) {
+      delete json.rows[2].changed;
+      await route.fulfill({ response, json });
+      return;
+    }
+    json.rows[2].changed = true;
+    json.rows[3].peer_write = null;
+    json.assessment = {
+      status: "exposed",
+      exposed: [json.rows[2].case],
+      gaps: [json.rows[3].case],
+    };
+    await route.fulfill({ response, json });
+  });
+  await panel.getByRole("button", { name: "다시 검증" }).click();
+  await expect(panel.getByRole("alert")).toBeVisible();
+  await expect(table).toHaveCount(0);
+  await panel.getByRole("button", { name: "다시 검증" }).click();
+  await expect(panel.getByRole("alert")).toBeVisible({ timeout: 12000 });
+  await expect(table).toHaveCount(0);
+  await panel.getByRole("button", { name: "다시 검증" }).click();
+  await expect(panel.getByRole("status")).toContainText("노출 감지", {
+    timeout: 12000,
+  });
+  await expect(table.getByRole("row", { name: /배포/ })).toContainText(
+    "변경 감지",
+  );
+  await expect(table.getByRole("row", { name: /실험/ })).toContainText(
+    "근거 부족",
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
 });

@@ -1,3 +1,4 @@
+import { IsolationAudit } from "./isolation-audit";
 import { ReliabilityAudit } from "./reliability-audit";
 import { CauseAudit } from "./cause-audit";
 import { ResolutionAudit } from "./resolution-audit";
@@ -59,6 +60,7 @@ const tabs = {
   "해결 판단 비교": ResolutionAudit,
   "원인 분석": CauseAudit,
   "평가기 신뢰성": ReliabilityAudit,
+  "프로젝트 격리": IsolationAudit,
 };
 export function AuditPanel() {
   const [tab, setTab] = useState<keyof typeof tabs>("채점 방식 비교");
@@ -73,8 +75,14 @@ export function AuditPanel() {
             aria-pressed={tab === name}
             onClick={() => setTab(name)}
           >
-            {name.replace(/ 비교$/, "")}
-            {name.endsWith(" 비교") && <span> 비교</span>}
+            <span>{name}</span>
+            <span className="audit-short">
+              {
+                name.split(" ")[
+                  name === "평가기 신뢰성" || name === "프로젝트 격리" ? 1 : 0
+                ]
+              }
+            </span>
           </button>
         ))}
       </div>

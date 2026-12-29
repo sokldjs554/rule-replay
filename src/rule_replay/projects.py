@@ -4,6 +4,7 @@ import json
 import os
 import re
 import secrets
+from collections.abc import Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 
@@ -41,12 +42,12 @@ def _unique(pairs):
     return dict(pairs)
 
 
-def keyring() -> Keyring | None:
-    raw = os.getenv("RR_PROJECT_KEYS")
+def keyring(settings: Mapping[str, str] = os.environ) -> Keyring | None:
+    raw = settings.get("RR_PROJECT_KEYS")
     if raw is None:
         return None
     try:
-        if any(os.getenv(f"RR_{role.upper()}_TOKEN") for role in ROLES):
+        if any(settings.get(f"RR_{role.upper()}_TOKEN") for role in ROLES):
             raise ValueError
         keys = json.loads(raw, object_pairs_hook=_unique)
         if not isinstance(keys, dict) or not keys:

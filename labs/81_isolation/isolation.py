@@ -1,8 +1,5 @@
-"""실습 81 · 프로젝트 격리 검증."""
+"""실습 81과 서비스가 같은 구현을 사용한다."""
 
-from isolation_inputs import Assessment, Probe
+from rule_replay.audit.isolation import assess
 
-
-def assess(probes: tuple[Probe, ...]) -> Assessment:
-    """양방향 관측을 검증하고 노출과 근거 부족을 구분한다."""
-    raise NotImplementedError("README.md에 따라 구현하세요.")
+__all__ = ["assess"]
