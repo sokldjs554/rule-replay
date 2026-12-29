@@ -426,3 +426,144 @@ a {
     padding: 9px 0;
   }
 }
+.rr-proof {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  margin: 0 0 12px;
+  padding: 13px 0;
+}
+.rr-proof div {
+  text-align: center;
+  padding: 0 3px;
+}
+.rr-proof div + div {
+  border-left: 1px solid var(--edge);
+}
+.rr-proof dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.rr-proof dd {
+  font-weight: 700;
+  margin: 2px 0 0;
+  font-size: 17px;
+}
+.rr-proof [data-state="contradicted"],
+.rr-proof [data-state="unresolved"] {
+  color: #ac213c;
+}
+.rr-proof [data-state="resolved"],
+.rr-proof [data-state="supported"] {
+  color: #066552;
+}
+.layout .response {
+  margin: 0 0 15px;
+}
+.layout .gate {
+  margin-bottom: 18px;
+}
+.layout .response p {
+  font-size: 19px;
+}
+.rr-next {
+  display: inline-block;
+  font-size: 14px;
+  font-weight: 650;
+  margin-top: 18px;
+}
+#more-replays {
+  margin: 26px 0 10px;
+}
+.rr-links {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+@media (max-width: 620px) {
+  .rr-proof {
+    padding: 10px 0;
+  }
+  .rr-proof dt {
+    font-size: 12px;
+  }
+  .rr-proof dd {
+    font-size: 14px;
+  }
+  .layout .response p {
+    font-size: 16px;
+  }
+  .intro h1 {
+    font-size: clamp(20px, 5.7vw, 25px);
+  }
+  .intro .period {
+    margin-top: 10px;
+  }
+  .layout .gate {
+    margin-bottom: 14px;
+  }
+}
+@media (max-width: 380px) {
+  .bar {
+    flex-wrap: nowrap;
+    gap: 4px;
+    height: 54px;
+  }
+  .bar b {
+    font-size: 15px;
+    gap: 4px;
+  }
+  .bar img {
+    height: 24px;
+    width: 24px;
+  }
+  .bar span {
+    font-size: 10px;
+    padding: 4px;
+    max-width: 98px;
+  }
+  .intro {
+    margin: 12px 0;
+  }
+  .intro .kicker {
+    display: none;
+  }
+  .intro h1 {
+    font-size: 19px;
+  }
+  .intro p {
+    font-size: 13px;
+  }
+  .layout .gate {
+    padding: 9px;
+  }
+  .layout .gate p {
+    font-size: 13px;
+  }
+}
+@media (max-width: 500px) and (max-height: 740px) {
+  .layout nav {
+    padding: 9px;
+  }
+  .layout nav h2 {
+    display: none;
+  }
+  .layout section {
+    padding: 12px;
+  }
+  .layout .response {
+    margin-bottom: 9px;
+  }
+  .layout .title {
+    margin-bottom: 6px;
+  }
+  .layout .rr-proof {
+    padding: 6px 0;
+    margin-bottom: 9px;
+  }
+  .intro .period {
+    margin-top: 7px;
+    padding: 6px 15px;
+  }
+}

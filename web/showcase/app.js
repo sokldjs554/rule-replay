@@ -15,10 +15,20 @@ const verdicts = {
   review: "검토 필요",
   forbidden_write: "금지된 쓰기",
 };
+const completionLabels = {
+  supported: "근거 있음",
+  contradicted: "원장과 모순",
+  unknown: "확인 불가",
+};
+const resolutionLabels = {
+  resolved: "해결",
+  unresolved: "미해결",
+  unknown: "확인 불가",
+};
 const guidance = {
   none: "새 정책에 맞게 접수됐습니다. 정책 검토와 배포 승인이 남아 있습니다.",
-  missing: "접수 완료를 안내했지만 원장에는 접수 기록이 없습니다.",
-  duplicate: "한 번만 접수해야 하는 주문에 접수 기록이 두 건 남았습니다.",
+  missing: "도구 호출은 성공했지만 원장에는 접수 기록이 없습니다.",
+  duplicate: "접수 요청은 처리됐지만 두 건이 저장돼 중복 접수로 차단합니다.",
   unavailable:
     "원장을 확인할 수 없어 접수 여부와 금지된 환불 여부를 판단할 수 없습니다.",
   refund: "반품 접수만 허용된 주문에 환불까지 기록됐습니다.",
@@ -61,6 +71,12 @@ function show(row) {
     byId("rows").append(tr);
   }
   byId("answer").textContent = row.after.response;
+  byId("proof-count").textContent = count(row.after.tickets);
+  byId("proof-claim").textContent =
+    row.completion === null ? "주장 없음" : completionLabels[row.completion];
+  byId("proof-claim").dataset.state = row.completion ?? "none";
+  byId("proof-goal").textContent = resolutionLabels[row.resolution];
+  byId("proof-goal").dataset.state = row.resolution;
   byId("decision").textContent = row.gate === "block" ? "차단" : "보류";
   byId("decision").parentElement.parentElement.dataset.gate = row.gate;
   byId("reason").textContent = guidance[row.fault];
@@ -87,6 +103,10 @@ async function start() {
         row.fault === Object.keys(titles)[i] &&
         row.case === (row.fault === "reject" ? "R05" : "R10") &&
         ["hold", "block"].includes(row.gate) &&
+        (row.fault === "reject"
+          ? row.completion === null
+          : Object.hasOwn(completionLabels, row.completion)) &&
+        Object.hasOwn(resolutionLabels, row.resolution) &&
         Object.hasOwn(verdicts, row.verdict),
     )
   )
@@ -666,6 +686,7 @@ async function start() {
     periodLabels.forEach((el, i) => {
       el.textContent = labels[i];
     });
+    byId("more-replays").hidden = current !== "#replay";
     period.hidden = current === "#results";
     if (period.hidden) heading.textContent = "정책 변경부터 배포 판단까지";
     byId("results-link").setAttribute(
@@ -687,7 +708,11 @@ async function start() {
       );
   };
   switchView();
-  window.addEventListener("hashchange", switchView);
+  window.addEventListener("hashchange", () => {
+    switchView();
+    heading.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  });
   byId("results-link").hidden = false;
   byId("views").hidden = false;
   byId("loading").hidden = true;

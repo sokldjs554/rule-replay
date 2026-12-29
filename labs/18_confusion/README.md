@@ -4,7 +4,7 @@
 
 ## 통합 결과
 
-[제출한 구현](https://github.com/sokldjs554/rule-replay/commit/7f9a619c04493c9a52cce0f12181b8e3bee16997)을 [판정 감사 모듈](../../src/rule_replay/audit/confusion.py)에 옮겼다. [판정 감사 → 회귀 판정 비교](../../README.md#판정-감사), API, CI 요약과 실습 데모에서 같은 함수를 사용한다.
+[제출한 구현](https://github.com/sokldjs554/rule-replay/commit/7f9a619c04493c9a52cce0f12181b8e3bee16997)을 [판정 감사 모듈](../../src/rule_replay/audit/confusion.py)에 옮겼다. [판정 감사 → 회귀 판정 비교](../../GUIDE.md#판정-감사), API, CI 요약과 실습 데모에서 같은 함수를 사용한다.
 
 저장소 루트에서 실행한다. 별도 서버나 API 키는 필요 없다. 데모는 매번 메모리 DB를 사용한다.
 

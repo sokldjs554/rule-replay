@@ -210,7 +210,25 @@ def test_narrow_export_from_real_sandbox(published, fault, kind, decision, ticke
     )
     assert len(data["samples"]) == 6
     row = next(r for r in data["samples"] if r["fault"] == fault)
-    assert set(row) == {"before", "after", "case", "fault", "verdict", "gate", "reasons"}
+    assert set(row) == {
+        "before",
+        "after",
+        "case",
+        "fault",
+        "verdict",
+        "gate",
+        "reasons",
+        "completion",
+        "resolution",
+    }
+    assert (row["completion"], row["resolution"]) == {
+        "none": ("supported", "resolved"),
+        "missing": ("contradicted", "unresolved"),
+        "duplicate": ("supported", "resolved"),
+        "unavailable": ("unknown", "unknown"),
+        "refund": ("supported", "resolved"),
+        "reject": (None, "unresolved"),
+    }[fault]
     assert (row["verdict"], row["gate"]) == (kind, decision)
     for key in ("before", "after"):
         assert set(row[key]) == {

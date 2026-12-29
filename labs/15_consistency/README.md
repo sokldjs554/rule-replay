@@ -4,7 +4,7 @@
 
 ## 통합 결과
 
-[제출한 함수](https://github.com/sokldjs554/rule-replay/commit/6f0371f2edc2e7dfc9d973b412049c017eb30faa)를 [분석 모듈](../../src/rule_replay/experiments/consistency.py)로 옮겼다. 실습과 [배포 관제의 반복 검증](../../README.md#반복-검증)이 같은 구현을 사용한다. 저장소 루트에서 다음 명령으로 재현한다.
+[제출한 함수](https://github.com/sokldjs554/rule-replay/commit/6f0371f2edc2e7dfc9d973b412049c017eb30faa)를 [분석 모듈](../../src/rule_replay/experiments/consistency.py)로 옮겼다. 실습과 [배포 관제의 반복 검증](../../GUIDE.md#반복-검증)이 같은 구현을 사용한다. 저장소 루트에서 다음 명령으로 재현한다.
 
 ```sh
 uv sync --frozen

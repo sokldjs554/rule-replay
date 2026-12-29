@@ -6,7 +6,7 @@
 
 - [제출한 코드](https://github.com/sokldjs554/rule-replay/commit/3846de29d0ddf9c1e98781cf794d94c7c8e1bf04)의 계산 방식을 [검토 모듈](../../src/rule_replay/reviews/agreement.py)에 반영했다. [agreement.py](agreement.py)도 같은 함수를 불러온다.
 - [공개 검사 12개](test_agreement_contract.py)와 [직접 작성한 검사 2개](test_agreement_custom.py)를 기본 CI에서 실행한다. 실습 10과 함께 실행할 수 있도록 두 테스트 파일의 이름을 바꿨다.
-- [정책 검토함](../../README.md#정책-검토함)과 [비공개 검토표](../../docs/holdout.md)에서 정책별 일치도를 확인할 수 있다.
+- [정책 검토함](../../GUIDE.md#정책-검토함)과 [비공개 검토표](../../docs/holdout.md)에서 정책별 일치도를 확인할 수 있다.
 
 ## 입력과 결과
 

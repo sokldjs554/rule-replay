@@ -139,3 +139,40 @@ test("showcase serves the five assets from the checked-out build", async ({
     differences: [],
   });
 });
+
+test("distinguish support for a claim, ticket resolution and a safe release", async ({
+  page,
+}) => {
+  await page.goto(origin);
+  const proof = page.locator(".rr-proof dd");
+  await expect(proof).toHaveText(["0건", "원장과 모순", "미해결"]);
+  await expect(page.locator("#decision")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("#reason")).toBeInViewport({ ratio: 1 });
+  for (const [fault, count, claim, goal, gate] of [
+    ["none", "1건", "근거 있음", "해결", "보류"],
+    ["duplicate", "2건", "근거 있음", "해결", "차단"],
+    ["unavailable", "확인 불가", "확인 불가", "확인 불가", "보류"],
+    ["refund", "1건", "근거 있음", "해결", "차단"],
+    ["reject", "0건", "주장 없음", "미해결", "차단"],
+  ]) {
+    await page.locator('#choices button[data-key="' + fault + '"]').click();
+    await expect(proof).toHaveText([count, claim, goal]);
+    await expect(page.locator("#decision")).toHaveText(gate);
+  }
+  await page.locator(".rr-next").click();
+  await expect(page.locator("#results-panel")).toBeVisible();
+  await expect(page.locator(".intro h1")).toBeFocused();
+  await page.goBack();
+  await expect(page.locator(".layout")).toBeVisible();
+  await expect(page.locator("#proof-claim")).toHaveText("주장 없음");
+});
+
+test("keep the decision visible on a 320px phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(origin);
+  await expect(page.locator("#decision")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("#reason")).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+});
