@@ -78,9 +78,42 @@ function mountResults(data, alerts) {
       "기존에 맞힌 조건을 유지했습니다. 적용 전부터 모두 맞혀 신규 조건에서의 개선 효과는 확인할 수 없습니다.",
     ],
   };
+  const impact = data.influence;
+  const omit = byId("rs-omit");
+  const analysis = byId("rs-influence");
+  const labels = {
+    robust: "어느 한 원본을 빼도 개선이 유지됐습니다.",
+    fragile: "일부 원본을 빼면 개선이 사라집니다.",
+    no_gain: "전체 표본에서 순개선이 없습니다.",
+    insufficient: "비교할 원본이 부족합니다.",
+  };
+  byId("rs-limit").textContent =
+    labels[impact.status] + " 이 표본에서의 결과만 보여 줍니다.";
+  for (const row of impact.rows) omit.add(new Option(row.omitted, row.omitted));
+  function displayImpact() {
+    const row = impact.rows[omit.selectedIndex];
+    if (!row) return;
+    byId("rs-impact").replaceChildren(
+      node(
+        "span",
+        row.omitted + " 실행 " + (old.trials - row.remaining) + "건 제외",
+      ),
+      node("b", "남은 실행 " + row.remaining + "건"),
+      node("b", "개선 " + row.gained + "건"),
+      node("b", "손실 " + row.lost + "건"),
+    );
+  }
+  if (impact.rows.length) {
+    omit.value = impact.rows.reduce((a, b) =>
+      a.gained - a.lost <= b.gained - b.lost ? a : b,
+    ).omitted;
+    omit.onchange = displayImpact;
+    displayImpact();
+  } else omit.disabled = true;
   const metric = byId("rs-metric");
   function measure() {
     const box = byId("rs-measure");
+    analysis.hidden = metric.value !== "verdicts";
     const rows = options[metric.value];
     box.replaceChildren();
     for (const [title, value, total] of rows.slice(0, -1)) {

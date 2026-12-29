@@ -119,6 +119,7 @@ def _measure(conn: Connection) -> dict:
         release_evidence=False,
         replays=drills,
         verdicts=verdict_rows,
+        influence=verdict.model_dump(mode="json", include={"influence"})["influence"],
         resolution=resolution_rows,
         causes=cause.metrics.model_dump(),
         models=model_rows,
@@ -170,6 +171,13 @@ def blocks(data: dict) -> dict[str, str]:
                     f"{r['false_blocks']}/{r['intended']}",
                 )
                 for r in data["verdicts"]
+            ],
+        ),
+        "influence": _table(
+            ("제외한 원본", "남은 실행", "개선", "손실", "순개선"),
+            [
+                (r["omitted"], r["remaining"], r["gained"], r["lost"], r["gained"] - r["lost"])
+                for r in data["influence"]["rows"]
             ],
         ),
         "resolution": _table(

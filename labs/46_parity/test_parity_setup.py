@@ -519,11 +519,29 @@ def test_results_and_alert_examples_are_public_fixtures_only(published):
     }
     assert set(report) == {
         *columns,
+        "influence",
         "release_evidence",
         "causes",
         "sources",
         "model_decision",
         "retest_decision",
+    }
+    impact = report["influence"]
+    assert set(impact) == {"status", "rows"} and impact["status"] == "robust"
+    assert len(impact["rows"]) == 11
+    assert all(set(r) == {"omitted", "remaining", "gained", "lost"} for r in impact["rows"])
+    assert {r["omitted"] for r in impact["rows"]} == {
+        "F48",
+        "F49",
+        "F72",
+        "R00",
+        "R05",
+        "R07",
+        "R08",
+        "R10",
+        "R14",
+        "R15",
+        "T01",
     }
     for key, fields in columns.items():
         assert all(set(row) == set(fields.split()) for row in report[key])

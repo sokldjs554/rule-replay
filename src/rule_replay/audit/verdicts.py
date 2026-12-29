@@ -8,6 +8,8 @@ from sqlalchemy import Connection
 
 from rule_replay import store
 from rule_replay.audit.confusion import LABELS, Metrics, Sample, score_verdicts
+from rule_replay.audit.influence import assess
+from rule_replay.audit.influence_inputs import Stability, Trial
 from rule_replay.compare import replay
 from rule_replay.compare.sandbox import SimulationRequest
 from rule_replay.models import Contract, Key, Outcome
@@ -57,6 +59,20 @@ class Report(Contract):
     rows: tuple[Row, ...]
     labels: tuple[Kind, ...] = LABELS
     metrics: Comparison
+    influence: Stability
+
+
+def trials(rows: tuple[Row, ...]) -> tuple[Trial, ...]:
+    """Pair correctness on the very same evidence before grouping by original case."""
+    return tuple(
+        Trial(
+            r.reference.id,
+            r.reference.case_id,
+            r.previous == r.reference.expected,
+            r.versioned == r.reference.expected,
+        )
+        for r in rows
+    )
 
 
 def samples(rows: tuple[Row, ...], method: Literal["previous", "versioned"]) -> tuple[Sample, ...]:
@@ -111,6 +127,7 @@ def run(conn: Connection) -> Report:
         oracle_digest=suite.oracle_digest,
         suite_digest=digest(suite.model_dump(mode="json")),
         rows=rows,
+        influence=assess(trials(rows)),
         metrics=Comparison(
             previous=score_verdicts(samples(rows, "previous")),
             versioned=score_verdicts(samples(rows, "versioned")),

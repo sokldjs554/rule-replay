@@ -14,15 +14,7 @@ def load() -> tuple[Trial, ...]:
         with engine.begin() as conn:
             db.metadata.create_all(conn)
             store.seed(conn)
-            return tuple(
-                Trial(
-                    r.reference.id,
-                    r.reference.case_id,
-                    r.previous == r.reference.expected,
-                    r.versioned == r.reference.expected,
-                )
-                for r in verdicts.run(conn).rows
-            )
+            return verdicts.trials(verdicts.run(conn).rows)
     finally:
         engine.dispose()
 

@@ -146,3 +146,35 @@
     text-align: center;
   }
 }
+#rs-influence {
+  margin-top: 16px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: #f5f7ff;
+  border: 1px solid #d4def9;
+}
+#rs-influence h3 {
+  margin: 0;
+  font-size: 16px;
+}
+#rs-influence .rs-top {
+  margin-bottom: 8px;
+}
+#results-panel #rs-impact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 16px;
+  color: #182641;
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+#rs-impact span {
+  color: var(--accent);
+  font-weight: 650;
+}
+@media (max-width: 620px) {
+  #rs-impact span {
+    width: 100%;
+  }
+}

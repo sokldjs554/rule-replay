@@ -14,10 +14,9 @@ uv run --frozen python labs/83_influence/influence_demo.py
 
 메모리 DB에서 원본 11건의 실행 24건을 읽는다. 별도 키나 서버는 필요 없다.
 
-## 직접 작성할 두 파일
+## 통합된 구현
 
-1. `influence.py`의 `assess(rows: tuple[Trial, ...]) -> Stability`를 구현한다. [타입 정의](influence_inputs.py)에서 `Impact`도 가져와 사용할 수 있다.
-2. `test_influence_custom.py`에서 전체 손실이 더 큰 경우와 한 원본을 제외하면 손실이 더 커지는 경우를 각각 새 입력으로 검증한다. 상태와 결과 행을 모두 비교한다.
+[제출 함수](../../src/rule_replay/audit/influence.py)와 [자료형](../../src/rule_replay/audit/influence_inputs.py)을 실습과 판정 감사에서 함께 사용한다. [직접 작성한 두 테스트](test_influence_custom.py)는 전체 손실 우세와 한 원본에 집중된 개선을 검증한다. 아래는 제출 시 적용한 규칙이다.
 
 ### 입력과 계산
 
@@ -53,4 +52,4 @@ uv run --frozen ruff check labs/83_influence
 uv run --frozen ruff format labs/83_influence/influence.py labs/83_influence/test_influence_custom.py
 ```
 
-제출 전에는 기본 CI에서 준비 테스트만 실행한다. 전체 실습을 지정하면 본인 구현과 추가 테스트까지 실행된다. `NotImplementedError`는 작성 전의 의도된 상태다.
+기본 CI가 실습의 테스트 21개를 모두 실행한다. [통합 테스트](../../tests/test_influence.py)에서 API와 원본 직접 제외 방식도 대조한다.

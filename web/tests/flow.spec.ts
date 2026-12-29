@@ -4176,3 +4176,27 @@ test("release alerts separate scheduled retries, stopped delivery and uncertain 
       path: process.env.RR_CAPTURE + "/retry-" + info.project.name + ".png",
     });
 });
+
+test("inspect omitted source variants without changing the full audit", async ({
+  page,
+}) => {
+  await navigate(page, "판정 감사");
+  await page.getByRole("button", { name: "회귀 판정 비교" }).click();
+  const panel = page.getByRole("region", { name: "회귀 판정 비교" });
+  const impact = panel.getByRole("region", { name: "원본별 영향" });
+  const list = panel.locator(".va-rows button");
+  await expect(impact).toContainText("모든 제외 조건에서 개선 유지");
+  await expect(impact).toContainText("남은 실행 19건 · 개선 5건 · 손실 0건");
+  await impact.getByRole("button", { name: "R10 실행 5건 보기" }).click();
+  await expect(list).toHaveCount(5);
+  await expect(list.filter({ hasText: "R10" })).toHaveCount(5);
+  await impact.getByLabel("제외할 원본").selectOption("T01");
+  await expect(list).toHaveCount(1);
+  await expect(panel.getByRole("article")).toContainText("V19 · T01");
+  await expect(impact).toContainText("남은 실행 23건 · 개선 7건 · 손실 0건");
+  await impact.getByRole("button", { name: "전체 목록으로" }).click();
+  await expect(list).toHaveCount(24);
+  await expect(
+    panel.getByRole("button", { name: /^구정책 고정/ }),
+  ).toContainText("0.5917");
+});
