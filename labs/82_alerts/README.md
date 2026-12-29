@@ -2,10 +2,10 @@
 
 배포 차단 알림을 웹훅으로 보냈다. 전송 제한으로 거절된 경우와 응답을 받기 전에 연결이 끊어진 경우는 다르다. 후자는 이미 채널에 메시지가 도착했을 수도 있다. 중복 발송을 피하면서 일시적 장애에서 복구할 다음 조치를 결정한다.
 
-## 직접 작성할 두 파일
+## 구현과 서비스 연결
 
-- [alert_policy.py](alert_policy.py)의 `decide(failure: Failure) -> Plan`을 구현한다.
-- [test_alert_policy_custom.py](test_alert_policy_custom.py)의 두 테스트를 완성한다. 필요한 import도 직접 추가한다. 마지막 시도의 응답 유실과 60초 경계를 각각 검증한다.
+- [제출한 판정 함수](../../src/rule_replay/release/alert_policy.py)를 실습과 [전송 워커](../../src/rule_replay/release/dispatch.py)에서 공유한다. 실습 경로에서도 동일한 `decide` 함수를 불러올 수 있다.
+- [직접 작성한 테스트](test_alert_policy_custom.py)는 마지막 시도의 응답 유실과 60초 경계를 각각 검증한다.
 
 [alert_inputs.py](alert_inputs.py)의 `Failure`와 `Plan`을 그대로 사용한다. 함수는 입력만 읽고 HTTP 요청, DB 변경, 대기, 난수, 시계 조회를 하지 않는다.
 
@@ -49,7 +49,7 @@ uv run --frozen python labs/82_alerts/alert_demo.py
 uv run --frozen pytest -q labs/82_alerts/test_alert_setup.py
 ```
 
-구현 전 전체 실습 테스트는 준비 1개만 통과하고 38개가 미구현으로 실패한다. 기본 CI에는 준비 검사만 포함했다. 구현 후 아래 명령으로 계약 테스트 36개와 직접 작성한 테스트 2개까지 총 39개를 확인한다.
+준비 테스트 1개, 계약 테스트 36개와 직접 작성한 테스트 2개까지 총 39개를 기본 CI에서 실행한다.
 
 ```bash
 uv run --frozen python labs/82_alerts/alert_demo.py --decide
@@ -58,4 +58,4 @@ uv run --frozen ruff check labs/82_alerts
 uv run --frozen ruff format --check labs/82_alerts
 ```
 
-현재 워커는 한 번만 발송하며 미확정 결과는 보류한다. 제출 검토 후 재시도 시각 저장, 워커 재시작 후 처리, 중복 방지와 함께 실제 전송 경로에 연결한다.
+워커는 `retry`이면 다음 전송 시각을 저장하고, `stop`이면 중단하며, `review`이면 자동 재발송 없이 수신 미확인으로 표시한다. [워커 테스트](../../tests/test_release_alerts.py)는 로컬 수신 서버와 가상 시계로 전송 재개, 응답 유실, 중복 점유 방지를 확인한다.

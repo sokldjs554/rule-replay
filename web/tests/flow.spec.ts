@@ -4124,3 +4124,55 @@ test("release alerts recover and show a committed change from another session", 
     "reject",
   );
 });
+
+test("release alerts separate scheduled retries, stopped delivery and uncertain receipts", async ({
+  page,
+}, info) => {
+  const outcomes = [
+    ["retry", 2, 429],
+    ["unknown", 4, null],
+    ["stopped", 4, 503],
+    ["unknown", 1, 200],
+    ["paused", 1, 429],
+    ["sent", 3, 200],
+  ] as const;
+  const rows = outcomes.map(([delivery, attempts, http_status], i) => ({
+    release_id: "a73b0e2" + i,
+    revision: 3,
+    kind: i % 2 ? "degraded" : "blocked",
+    at: 1700000000,
+    delivery,
+    attempts,
+    http_status,
+    retry_at_ms: delivery === "retry" ? 1700000007000 : null,
+  }));
+  await page.route("**/v1/alerts", (route) => route.fulfill({ json: rows }));
+  await navigate(page, "배포 관제");
+  const panel = page.getByRole("region", { name: "프로젝트 배포 알림" });
+  await expect(panel).toContainText("재시도 대기");
+  await panel.getByRole("button", { name: /최근 알림/ }).click();
+  const entries = panel.getByRole("listitem");
+  await expect(entries).toHaveCount(rows.length);
+  await expect(entries.first()).toContainText("HTTP 429");
+  await expect(entries.first()).toContainText("2/4회");
+  await expect(entries.first().getByLabel("재시도 가능 시각")).toHaveAttribute(
+    "datetime",
+    new Date(1700000007000).toISOString(),
+  );
+  await expect(entries.nth(1)).toContainText("수신 미확인");
+  await expect(entries.nth(1)).not.toContainText("HTTP");
+  await expect(entries.nth(2)).toContainText("재시도 중단");
+  await expect(entries.nth(3)).toContainText("수신 미확인");
+  await expect(entries.nth(4)).toContainText("전송 보류");
+  await expect(entries.nth(5)).toContainText("Slack 수신 확인");
+  await expect(panel.getByLabel("재시도 가능 시각")).toHaveCount(1);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+  if (process.env.RR_CAPTURE)
+    await page.screenshot({
+      path: process.env.RR_CAPTURE + "/retry-" + info.project.name + ".png",
+    });
+});

@@ -1,21 +1,8 @@
-"""실습 82 · 응답을 확인하지 못한 알림과 다음 조치."""
+"""실습 82의 입력 예시와 서비스 공통 자료형."""
 
-from dataclasses import dataclass
-from typing import Literal
+from rule_replay.release.alert_inputs import Failure, Plan
 
-
-@dataclass(frozen=True)
-class Failure:
-    attempt: int
-    status: int | None
-    retry_after: int | None = None
-
-
-@dataclass(frozen=True)
-class Plan:
-    action: Literal["retry", "stop", "review"]
-    delay: int | None = None
-
+__all__ = ["EXAMPLES", "Failure", "Plan"]
 
 EXAMPLES = (
     Failure(1, 429, 7),

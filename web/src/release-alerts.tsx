@@ -17,6 +17,8 @@ const delivery = {
   sent: "Slack 수신 확인",
   paused: "전송 보류",
   unknown: "수신 미확인",
+  retry: "재시도 대기",
+  stopped: "재시도 중단",
 };
 type AlertRow = {
   release_id: string;
@@ -24,6 +26,9 @@ type AlertRow = {
   at: number;
   kind: keyof typeof titles;
   delivery: keyof typeof delivery;
+  attempts: number;
+  http_status: number | null;
+  retry_at_ms: number | null;
 };
 const date = new Intl.DateTimeFormat("ko-KR", {
   month: "numeric",
@@ -33,6 +38,30 @@ const date = new Intl.DateTimeFormat("ko-KR", {
   second: "2-digit",
   hour12: false,
 });
+
+function DeliveryDetails({ row }: { row: AlertRow }) {
+  const due =
+    row.delivery === "retry" && row.retry_at_ms != null
+      ? new Date(row.retry_at_ms)
+      : null;
+  return (
+    <span className="ra-delivery">
+      <span data-state={row.delivery}>{delivery[row.delivery]}</span>
+      {row.attempts > 0 && (
+        <small>
+          {row.attempts}/4회
+          {row.http_status != null && " · HTTP " + row.http_status}
+        </small>
+      )}
+      {due && (
+        <time aria-label="재시도 가능 시각" dateTime={due.toISOString()}>
+          {date.format(due)} 이후
+        </time>
+      )}
+      {row.delivery === "unknown" && <small>채널 확인 필요</small>}
+    </span>
+  );
+}
 
 export function ReleaseAlerts({
   current,
@@ -136,7 +165,7 @@ export function ReleaseAlerts({
                 <time dateTime={new Date(row.at * 1000).toISOString()}>
                   {date.format(row.at * 1000)}
                 </time>
-                <span data-state={row.delivery}>{delivery[row.delivery]}</span>
+                <DeliveryDetails row={row} />
                 <ArrowUpRight size={16} />
               </button>
             </li>

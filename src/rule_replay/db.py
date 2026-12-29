@@ -182,6 +182,8 @@ release_alerts = scoped(
     C("delivery", key, nullable=False),
     C("claimed_at", sa.BigInteger),
     C("http_status", sa.Integer),
+    C("attempts", sa.Integer, nullable=False, server_default="0"),
+    C("retry_at_ns", sa.BigInteger),
     FK(
         ["project_id", "release_id", "revision"],
         ["release_events.project_id", "release_events.release_id", "release_events.revision"],
