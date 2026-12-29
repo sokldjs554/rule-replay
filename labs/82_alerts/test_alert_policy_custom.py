@@ -1,11 +1,13 @@
-"""아래 두 테스트의 본문과 필요한 import를 직접 작성하세요."""
+"""응답 유실 시 판정 우선순위와 서버 대기 시간의 경계를 확인한다."""
+
+from alert_inputs import Failure, Plan
+from alert_policy import decide
 
 
 def test_last_attempt_without_response():
-    """마지막 시도에서 응답이 없을 때의 조치를 검증한다."""
-    raise NotImplementedError
+    assert decide(Failure(4, None)) == Plan("review")
 
 
 def test_retry_after_boundary():
-    """같은 시도 번호에서 대기 요청 60초와 61초의 차이를 검증한다."""
-    raise NotImplementedError
+    assert decide(Failure(2, 503, 60)) == Plan("retry", 60)
+    assert decide(Failure(2, 503, 61)) == Plan("stop")
