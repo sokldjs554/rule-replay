@@ -252,10 +252,16 @@
   }
 }
 
-@media (max-width: 600px) {
+.audit-switch .audit-short {
+  display: none;
+}
+@media (max-width: 1090px) {
+  .audit-switch .audit-short {
+    display: inline;
+  }
   .audit-switch {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.35fr);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 1px;
   }
   .audit-switch button span {

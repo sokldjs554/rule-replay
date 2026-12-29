@@ -3,6 +3,7 @@
 import os
 import secrets
 from collections import defaultdict, deque
+from collections.abc import Mapping
 from math import ceil
 from time import monotonic
 from typing import Annotated
@@ -18,7 +19,7 @@ from rule_replay.registry import catalog, jobs, splits
 from rule_replay.registry.storage import Hash, append, get
 
 
-def permission(scope):
+def permission(scope, settings):
     def authorize(request: Request):
         role = request.state.project_role
         if role is not None:
@@ -26,7 +27,7 @@ def permission(scope):
                 return
             raise HTTPException(403, "이 작업의 권한이 없습니다.")
         tokens = {
-            name: os.getenv("RR_" + name.upper() + "_TOKEN")
+            name: settings.get("RR_" + name.upper() + "_TOKEN")
             for name in ("read", "evaluate", "approve")
         }
         if not any(tokens.values()):
@@ -53,12 +54,12 @@ class Render(Contract):
 RequestKey = Annotated[str, Header(alias="Idempotency-Key", pattern="^[a-zA-Z0-9_-]{1,96}$")]
 
 
-def routes(database: Engine):
+def routes(database: Engine, settings: Mapping[str, str] = os.environ):
     budgets = defaultdict(deque)
-    mode = os.getenv("RR_WORKER_MODE", "inline")
+    mode = settings.get("RR_WORKER_MODE", "inline")
     if mode not in {"inline", "external"}:
         raise ValueError("RR_WORKER_MODE must be inline or external")
-    budget = int(os.getenv("RR_REGISTRY_RPM", "600"))
+    budget = int(settings.get("RR_REGISTRY_RPM", "600"))
 
     async def limit():
         stamps = budgets[store.project_id()]
@@ -76,10 +77,10 @@ def routes(database: Engine):
     router = APIRouter(
         prefix="/v1",
         tags=["versioned evaluation"],
-        dependencies=[permission("read"), Depends(limit)],
+        dependencies=[permission("read", settings), Depends(limit)],
     )
-    write = [permission("evaluate")]
-    approve = [permission("approve")]
+    write = [permission("evaluate", settings)]
+    approve = [permission("approve", settings)]
 
     @router.get("/registry")
     def index():

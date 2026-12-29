@@ -1,5 +1,8 @@
+import os
 import sqlite3
+from collections.abc import Mapping
 from contextlib import asynccontextmanager
+from threading import Lock
 from typing import Annotated
 from uuid import uuid4
 
@@ -9,7 +12,15 @@ from fastapi.responses import JSONResponse, Response
 from sqlalchemy import Engine, exc, select
 
 from rule_replay import db, projects, store
-from rule_replay.audit import causes, claim_recovery, claims, reliability, resolutions, verdicts
+from rule_replay.audit import (
+    causes,
+    claim_recovery,
+    claims,
+    isolation_trial,
+    reliability,
+    resolutions,
+    verdicts,
+)
 from rule_replay.audit import report as audit
 from rule_replay.audit.review import Finding as ErrorFinding
 from rule_replay.checks.answer import AnswerReport, GroundingRequest, check_answer
@@ -76,8 +87,10 @@ from rule_replay.release.service import routes as release_routes
 from rule_replay.reviews.rounds import routes as review_routes
 
 
-def create_app(engine: Engine | None = None) -> FastAPI:
-    credentials = projects.keyring()
+def create_app(
+    engine: Engine | None = None, *, settings: Mapping[str, str] = os.environ
+) -> FastAPI:
+    credentials = projects.keyring(settings)
     database = engine if engine is not None else db.make_engine()
 
     @asynccontextmanager
@@ -106,7 +119,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
 
     api.include_router(release_routes(database))
     api.include_router(review_routes(database))
-    api.include_router(registry_routes(database))
+    api.include_router(registry_routes(database, settings))
 
     @api.middleware("http")
     async def request_id(request: Request, call_next):
@@ -249,6 +262,18 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             media_type="application/json",
             headers={"Content-Disposition": 'attachment; filename="rule-replay-reliability.json"'},
         )
+
+    isolation_lock = Lock()
+
+    @api.post("/v1/audits/isolation", dependencies=[projects.require("owner")])
+    def audit_isolation() -> isolation_trial.Report:
+        """Only the two disposable fixtures are probed. No client-selected targets."""
+        if not isolation_lock.acquire(blocking=False):
+            raise HTTPException(429, "격리 검증이 실행 중입니다. 잠시 후 다시 시도하세요.")
+        try:
+            return isolation_trial.run()
+        finally:
+            isolation_lock.release()
 
     @api.post("/v1/audits/causes")
     def audit_causes() -> causes.Report:

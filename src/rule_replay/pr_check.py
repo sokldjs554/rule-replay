@@ -3,14 +3,16 @@
 import argparse
 import json
 import os
+from dataclasses import asdict
 from pathlib import Path
 
 from rule_replay import db, store
 from rule_replay.adapters import desk
-from rule_replay.audit import causes, claims, resolutions, verdicts
+from rule_replay.audit import causes, claims, isolation_trial, resolutions, verdicts
 from rule_replay.audit.report import run
 from rule_replay.compare.replay import execute
 from rule_replay.compare.sandbox import SimulationRequest
+from rule_replay.policy.document import digest
 from rule_replay.registry.storage import get
 from rule_replay.release.evidence import inspect
 
@@ -177,6 +179,18 @@ def cause_summary(report: causes.Report, followup: causes.Followup) -> list[str]
     ]
 
 
+def isolation_check():
+    report = isolation_trial.run()
+    status = report.assessment.status
+    return (
+        "Project isolation",
+        "isolated",
+        status,
+        digest(asdict(report))[:12],
+        status == "isolated",
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fault", choices=["none", "missing", "reject"], default="none")
@@ -191,6 +205,7 @@ def main():
         claim_report = claims.run(conn)
         cause_report = causes.run(conn)
         followup = causes.followup(conn, "X20")
+    rows.append(isolation_check())
     failures = [row[0] for row in rows if not row[-1]]
     lines = [
         "## Rule Replay · development checks",
