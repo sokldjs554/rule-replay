@@ -1,3 +1,4 @@
+import { ProjectLink } from "./project-link";
 import { useEffect, useLayoutEffect, useState } from "react";
 import {
   ArrowRight,
@@ -538,12 +539,12 @@ export function ReviewDesk({ release }: { release: () => void }) {
         </p>
         <span>최종 수동 검토 {stats.ambiguous}건</span>
         {sheet.ready ? (
-          <a
+          <ProjectLink
             href={`/v1/reviews/${sheet.id}/snapshot`}
             download="review-draft.json"
           >
             예비 정답표 저장
-          </a>
+          </ProjectLink>
         ) : (
           <small>모든 사례의 검토가 끝나면 다운로드할 수 있습니다.</small>
         )}

@@ -28,20 +28,23 @@ def now(conn):
 class Ticket:
     job_id: str
     attempt: int
+    project_id: str
 
 
 def schedule(conn, key):
     insert = postgres if conn.dialect.name == "postgresql" else sqlite
     conn.execute(
         insert(table)
-        .values(project_id=store.PROJECT, job_id=key, state="queued", attempt=0, due=now(conn))
+        .values(
+            project_id=store.project_id(), job_id=key, state="queued", attempt=0, due=now(conn)
+        )
         .on_conflict_do_nothing()
     )
 
 
 def claim(conn, key=None):
     at = now(conn)
-    ready = (q.project_id == store.PROJECT) & q.state.in_(ACTIVE) & (q.due <= at)
+    ready = (q.project_id == store.project_id()) & q.state.in_(ACTIVE) & (q.due <= at)
     candidate = select(q.job_id).where(ready).order_by(q.due, q.job_id).limit(1)
     if conn.dialect.name == "postgresql":
         candidate = candidate.with_for_update(skip_locked=True)
@@ -54,7 +57,7 @@ def claim(conn, key=None):
     ).first()
     if not row:
         return None
-    ticket = Ticket(*row)
+    ticket = Ticket(*row, store.project_id())
     if ticket.attempt > LIMIT:
         finish(conn, ticket, {"status": "failed", "error": "worker_lost"})
         return None
@@ -63,6 +66,8 @@ def claim(conn, key=None):
 
 def finish(conn, ticket, result=None):
     """None signals a temporary failure. Publish result and terminal state together."""
+    if ticket.project_id != store.project_id():
+        return False
     at = now(conn)
     if result is None and ticket.attempt >= LIMIT:
         result = {"status": "failed", "error": "retry_exhausted"}
@@ -74,7 +79,7 @@ def finish(conn, ticket, result=None):
     accepted = conn.scalar(
         table.update()
         .where(
-            q.project_id == store.PROJECT,
+            q.project_id == store.project_id(),
             q.job_id == ticket.job_id,
             q.attempt == ticket.attempt,
             q.state == "running",

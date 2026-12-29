@@ -62,7 +62,7 @@ class Trial(Contract):
 
     @model_validator(mode="after")
     def trace(self) -> Self:
-        if tuple(monitor.bucket(c) for c in self.conversations) != (0, 99):
+        if tuple(monitor.recorded_bucket(c) for c in self.conversations) != (0, 99):
             raise ValueError("Unexpected probe buckets")
         if (self.scenario == "failure") != (self.fault != "none"):
             raise ValueError("Mismatched injected fault")

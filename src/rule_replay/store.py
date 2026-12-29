@@ -5,12 +5,14 @@ from importlib.resources import files
 
 from sqlalchemy import Connection, select
 
-from rule_replay import db
+from rule_replay import db, projects
 from rule_replay.models import Document, Oracle, Policy, Scenario, Workspace
 from rule_replay.policy.analysis import compare
 from rule_replay.policy.document import digest, parse
+from rule_replay.projects import current as project_id
+from rule_replay.projects import project as project
 
-PROJECT = "commerce"
+PROJECT = projects.DEFAULT  # Source of the published single-project captures.
 AGENT = "returns-agent"
 DATASET = "returns-dev-01"
 REVISION = "r1"
@@ -46,7 +48,7 @@ def seed(conn: Connection):
     validate(*documents, scenarios, oracle)
     if any(doc.problems for doc in documents) or oracle.revision != REVISION:
         raise ValueError("검증되지 않은 시드 형식")
-    if conn.scalar(select(db.projects.c.id).where(db.projects.c.id == PROJECT)):
+    if conn.scalar(select(db.projects.c.id).where(db.projects.c.id == project_id())):
         current = workspace(conn)
         if current.oracle.model_dump(exclude={"labels"}) != oracle.model_dump(
             exclude={"labels"}
@@ -55,10 +57,10 @@ def seed(conn: Connection):
         }:
             raise ValueError("기존 데이터와 다른 버전입니다. 덮어쓰지 않습니다.")
         return "unchanged"
-    conn.execute(db.projects.insert().values(id=PROJECT))
+    conn.execute(db.projects.insert().values(id=project_id()))
 
     def put(table, **row):
-        conn.execute(table.insert().values(project_id=PROJECT, **row))
+        conn.execute(table.insert().values(project_id=project_id(), **row))
 
     put(db.agents, id=AGENT, adapter="synthetic")
     for doc in documents:
@@ -96,7 +98,7 @@ def seed(conn: Connection):
 
 
 def selected(table, **filters):
-    return select(table).where(table.c.project_id == PROJECT).filter_by(**filters)
+    return select(table).where(table.c.project_id == project_id()).filter_by(**filters)
 
 
 def load_cases(conn: Connection) -> list[Scenario]:
@@ -152,4 +154,6 @@ def workspace(conn: Connection) -> Workspace:
 
 if __name__ == "__main__":
     with db.make_engine().begin() as conn:
-        print(f"{PROJECT} / {DATASET} · {seed(conn)}")
+        for name in projects.keyring() or (PROJECT,):
+            with project(name):
+                print(f"{name} / {DATASET} · {seed(conn)}")

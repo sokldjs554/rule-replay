@@ -191,7 +191,7 @@ def execute(conn: Connection, request: SimulationRequest) -> Replay:
     replay_id = digest(evidence)
     insert = pg_insert if conn.dialect.name == "postgresql" else sqlite_insert
     stmt = insert(db.state_replays).values(
-        project_id=store.PROJECT,
+        project_id=store.project_id(),
         digest=replay_id,
         dataset_id=ws.dataset,
         case_id=case.id,

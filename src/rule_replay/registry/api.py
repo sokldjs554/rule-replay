@@ -1,8 +1,8 @@
-"""The registry is scoped to the seeded commerce sandbox."""
+"""Versioned artifacts, datasets and evaluation jobs within one authenticated project."""
 
 import os
 import secrets
-from collections import deque
+from collections import defaultdict, deque
 from math import ceil
 from time import monotonic
 from typing import Annotated
@@ -20,8 +20,11 @@ from rule_replay.registry.storage import Hash, append, get
 
 def permission(scope):
     def authorize(request: Request):
-        if request.headers.get("X-Project", store.PROJECT) != store.PROJECT:
-            raise HTTPException(403, "프로젝트 권한이 없습니다.")
+        role = request.state.project_role
+        if role is not None:
+            if scope == "read" or role in (scope, "owner"):
+                return
+            raise HTTPException(403, "이 작업의 권한이 없습니다.")
         tokens = {
             name: os.getenv("RR_" + name.upper() + "_TOKEN")
             for name in ("read", "evaluate", "approve")
@@ -51,14 +54,14 @@ RequestKey = Annotated[str, Header(alias="Idempotency-Key", pattern="^[a-zA-Z0-9
 
 
 def routes(database: Engine):
-    # The only supported project is commerce. Budget is per process and app instance.
-    stamps = deque()
+    budgets = defaultdict(deque)
     mode = os.getenv("RR_WORKER_MODE", "inline")
     if mode not in {"inline", "external"}:
         raise ValueError("RR_WORKER_MODE must be inline or external")
     budget = int(os.getenv("RR_REGISTRY_RPM", "600"))
 
     async def limit():
+        stamps = budgets[store.project_id()]
         now = monotonic()
         while stamps and now - stamps[0] >= 60:
             stamps.popleft()
@@ -169,7 +172,7 @@ def routes(database: Engine):
             job = runs.submit(conn, body, key)
             result = runs.status(conn, job)
         if mode == "inline" and result["status"] in ("queued", "retry", "running"):
-            tasks.add_task(jobs.perform, database, job)
+            tasks.add_task(jobs.perform_for, store.project_id(), database, job)
         return result
 
     @router.get("/experiments/runs")
@@ -193,7 +196,7 @@ def routes(database: Engine):
             job = jobs.enqueue(conn, body, key)
             result = jobs.status(conn, job)
         if mode == "inline" and result["status"] in ("queued", "retry", "running"):
-            tasks.add_task(jobs.perform, database, job)
+            tasks.add_task(jobs.perform_for, store.project_id(), database, job)
         return result
 
     @router.get("/evaluations/{key}")

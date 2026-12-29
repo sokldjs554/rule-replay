@@ -1,3 +1,4 @@
+import { openProject, projectName, ProjectRequired } from "./project";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -96,7 +97,8 @@ function Sidebar({
           <Boxes />
         </span>
         <div>
-          Commerce<small>returns-agent</small>
+          {projectName() ?? "Commerce"}
+          <small>returns-agent</small>
         </div>
       </div>
       <nav>
@@ -486,10 +488,23 @@ function App({ workspace: w }: { workspace: Workspace }) {
             <ChevronRight />
           </span>
           <strong>{nav[tab][0]}</strong>
-          <span className="sandbox">
-            <CircleDot />
-            샌드박스
-          </span>
+          {projectName() ? (
+            <button
+              className="sandbox project-switch"
+              aria-label="프로젝트 전환"
+              title="프로젝트 전환"
+              onClick={() => location.reload()}
+            >
+              <Boxes />
+              <span>{projectName()}</span>
+              <ArrowLeftRight />
+            </button>
+          ) : (
+            <span className="sandbox">
+              <CircleDot />
+              샌드박스
+            </span>
+          )}
         </header>
         <div className="content">
           <div className="hero">
@@ -728,15 +743,85 @@ function App({ workspace: w }: { workspace: Workspace }) {
     </div>
   );
 }
+function ProjectLogin({ ready }: { ready: (w: Workspace) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  return (
+    <main className="project-login">
+      <form
+        autoComplete="off"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const fields = new FormData(form);
+          setBusy(true);
+          setFailed(false);
+          try {
+            ready(
+              await openProject(
+                String(fields.get("project")),
+                String(fields.get("secret")),
+              ),
+            );
+          } catch {
+            (form.elements.namedItem("secret") as HTMLInputElement).value = "";
+            setBusy(false);
+            setFailed(true);
+          }
+        }}
+      >
+        <Brand />
+        <h1>프로젝트 연결</h1>
+        <p>
+          접근 토큰은 이 탭에서만 사용합니다. 새로고침하거나 프로젝트를 전환하면
+          다시 입력해야 합니다.
+        </p>
+        <label>
+          프로젝트 ID
+          <input
+            name="project"
+            required
+            maxLength={40}
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder="commerce"
+          />
+        </label>
+        <label>
+          접근 토큰
+          <input
+            name="secret"
+            type="password"
+            required
+            autoComplete="off"
+            maxLength={128}
+          />
+        </label>
+        {failed && (
+          <p role="alert">프로젝트 ID와 접근 토큰, 서버 연결을 확인하세요.</p>
+        )}
+        <button className="primary" disabled={busy}>
+          {busy ? "연결 중…" : "프로젝트 열기"}
+          <ArrowRight size={16} />
+        </button>
+      </form>
+    </main>
+  );
+}
+
 function Root() {
+  const [locked, setLocked] = useState(false);
   const [data, setData] = useState<Workspace>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     load()
       .then(setData)
-      .catch(() => setFailed(true));
+      .catch((error) =>
+        error instanceof ProjectRequired ? setLocked(true) : setFailed(true),
+      );
   }, []);
   if (data) return <App workspace={data} />;
+  if (locked) return <ProjectLogin ready={setData} />;
   return (
     <div className="loading">
       <Brand />

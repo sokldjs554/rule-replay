@@ -1,3 +1,4 @@
+import { ProjectLink } from "./project-link";
 import { useEffect, useState } from "react";
 import { ChevronDown, Download, Layers } from "lucide-react";
 import { request } from "./api";
@@ -359,10 +360,10 @@ function Explorer({ report }: { report: Report }) {
         <small>
           로컬 HTTP · SQLite {info.sqlite} · {info.digest.slice(0, 12)}
         </small>
-        <a download="rule-replay-load.csv" href={url + ".csv"}>
+        <ProjectLink download="rule-replay-load.csv" href={url + ".csv"}>
           <Download size={16} />
           전체 단계 CSV
-        </a>
+        </ProjectLink>
       </footer>
     </>
   );

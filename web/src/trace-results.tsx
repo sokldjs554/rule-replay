@@ -1,3 +1,4 @@
+import { ProjectLink } from "./project-link";
 import { useState } from "react";
 import {
   ArrowLeftRight,
@@ -152,7 +153,7 @@ function Detail({ data }: { data: Snapshot }) {
             </button>
           ))}
         </div>
-        <a
+        <ProjectLink
           href={
             prompts
               ? "/v1/experiments/trace-prompts"
@@ -166,7 +167,7 @@ function Detail({ data }: { data: Snapshot }) {
         >
           <Download size={15} />
           전체 집계
-        </a>
+        </ProjectLink>
       </div>
       <div role="group" aria-label="사례별 비교" aria-live="polite">
         <div className="tc-arms">

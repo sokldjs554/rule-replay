@@ -45,7 +45,7 @@ def _guard(conn: Connection):
         # foreign-key check when it publishes a result while holding a queue row.
         conn.execute(
             select(db.projects.c.id)
-            .where(db.projects.c.id == store.PROJECT)
+            .where(db.projects.c.id == store.project_id())
             .with_for_update(key_share=True)
         ).one()
 
@@ -64,7 +64,7 @@ def _holds(conn: Connection):
 
 def submit(conn: Connection, request: Request, key: str) -> str:
     _guard(conn)
-    job_id = digest([store.PROJECT, "experiment", key])
+    job_id = digest([store.project_id(), "experiment", key])
     body = request.model_dump(mode="json")
     row = conn.execute(store.selected(db.registry_objects, kind="experiment", id=job_id)).first()
     if row:
@@ -111,7 +111,7 @@ def status(conn: Connection, job_id: str):
     active = row.state in queue.ACTIVE
     # No provider I/O is possible in recorded mode. Every terminal outcome
     # settles at zero in the same commit that publishes the queue result.
-    result = {} if active else get(conn, "result", digest([store.PROJECT, "result", job_id]))
+    result = {} if active else get(conn, "result", digest([store.project_id(), "result", job_id]))
     return {
         "experiment_id": job_id,
         "status_url": "/v1/experiments/runs/" + job_id,
@@ -135,7 +135,7 @@ def cancel(conn: Connection, job_id: str):
     changed = conn.scalar(
         q.update()
         .where(
-            q.c.project_id == store.PROJECT,
+            q.c.project_id == store.project_id(),
             q.c.job_id == job_id,
             q.c.state.in_(("queued", "retry")),
         )
@@ -161,7 +161,7 @@ def recent(conn: Connection):
     rows = conn.execute(
         select(obj.c.id)
         .join(q, (q.c.project_id == obj.c.project_id) & (q.c.job_id == obj.c.id))
-        .where(obj.c.project_id == store.PROJECT, obj.c.kind == "experiment")
+        .where(obj.c.project_id == store.project_id(), obj.c.kind == "experiment")
         .order_by(q.c.state.in_(queue.ACTIVE).desc(), obj.c.created_ns.desc(), obj.c.id)
         .limit(5)
     ).all()

@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy import Engine, exc
 
-from rule_replay import db, store
+from rule_replay import db, projects, store
 from rule_replay.audit import causes, claim_recovery, claims, reliability, resolutions, verdicts
 from rule_replay.audit import report as audit
 from rule_replay.audit.review import Finding as ErrorFinding
@@ -77,6 +77,7 @@ from rule_replay.reviews.rounds import routes as review_routes
 
 
 def create_app(engine: Engine | None = None) -> FastAPI:
+    credentials = projects.keyring()
     database = engine if engine is not None else db.make_engine()
 
     @asynccontextmanager
@@ -93,7 +94,28 @@ def create_app(engine: Engine | None = None) -> FastAPI:
 
     @api.middleware("http")
     async def request_id(request: Request, call_next):
-        response = await call_next(request)
+        # All data routes, including downloads and background work, share one scope.
+        if request.url.path in (
+            "/healthz",
+            "/docs",
+            "/docs/oauth2-redirect",
+            "/redoc",
+            "/openapi.json",
+        ):
+            response = await call_next(request)
+        else:
+            try:
+                name, role = projects.authenticate(request, credentials)
+            except HTTPException as error:
+                response = JSONResponse({"detail": error.detail}, status_code=403)
+            else:
+                request.state.project_role = role
+                with projects.project(name):
+                    response = await call_next(request)
+                response.headers["X-Project"] = name
+                if role is not None:
+                    response.headers["X-Project-Role"] = role
+            response.headers["Cache-Control"] = "no-store"
         response.headers["X-Request-Id"] = uuid4().hex
         return response
 
@@ -173,7 +195,9 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     @api.get("/healthz")
     def health() -> dict[str, str]:
         with database.connect() as conn:
-            store.workspace(conn)
+            for name in credentials or (projects.DEFAULT,):
+                with projects.project(name):
+                    store.workspace(conn)
         return {"status": "ready"}
 
     @api.get("/v1/workspace")
@@ -224,25 +248,25 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             except causes.Ineligible as exc:
                 raise HTTPException(422, "추가 검증 조건에 해당하지 않습니다.") from exc
 
-    @api.post("/v1/audits/resolutions")
+    @api.post("/v1/audits/resolutions", dependencies=[projects.require("evaluate")])
     def audit_resolutions() -> resolutions.Report:
         """Compare message, tool and verified ticket outcomes on the same recorded evidence."""
         with database.begin() as conn:
             return resolutions.run(conn)
 
-    @api.post("/v1/audits/claims")
+    @api.post("/v1/audits/claims", dependencies=[projects.require("evaluate")])
     def audit_claims() -> claim_recovery.AuditReport:
         """Compare three baselines and recheck ambiguous statements on the same evidence."""
         with database.begin() as conn:
             return claim_recovery.with_recovery(claims.run(conn))
 
-    @api.post("/v1/audits/verdicts")
+    @api.post("/v1/audits/verdicts", dependencies=[projects.require("evaluate")])
     def audit_verdicts() -> verdicts.Report:
         """Regrade recorded return evidence against old and version-specific references."""
         with database.begin() as conn:
             return verdicts.run(conn)
 
-    @api.post("/v1/audits/returns")
+    @api.post("/v1/audits/returns", dependencies=[projects.require("evaluate")])
     def audit_returns() -> audit.Audit:
         """Create synthetic replays and compare evaluators on the same evidence."""
         with database.begin() as conn:
@@ -672,7 +696,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         """Score a single order's verified events at a logical cutoff without saving them."""
         return check_goals(body)
 
-    @api.post("/v1/state-replays")
+    @api.post("/v1/state-replays", dependencies=[projects.require("evaluate")])
     def run_state(body: SimulationRequest) -> replay.Replay:
         """Run both seeded policies in separate stores. Allow independent faults in both arms."""
         try:

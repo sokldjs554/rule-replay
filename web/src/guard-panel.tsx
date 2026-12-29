@@ -1,3 +1,4 @@
+import { ProjectLink } from "./project-link";
 import { useState } from "react";
 import { ChevronDown, Download, ShieldCheck } from "lucide-react";
 import { ClosureLimits, type LimitsReport } from "./closure-limits";
@@ -333,13 +334,13 @@ function ClosureAudit() {
                 </button>
               ))}
             </div>
-            <a
+            <ProjectLink
               href={"/v1/experiments/trace-" + view}
               download={"rule-replay-" + view + ".json"}
             >
               <Download size={15} />
               전체 집계
-            </a>
+            </ProjectLink>
           </div>
 
           {view === "bounds" ? (

@@ -1,3 +1,4 @@
+import { ProjectLink } from "./project-link";
 import { useEffect, useState } from "react";
 import { Download, FlaskConical, RefreshCw } from "lucide-react";
 import { request } from "./api";
@@ -290,10 +291,13 @@ function Review({ data }: { data: Report }) {
           <FlaskConical size={20} />
           평가기 신뢰성
         </h2>
-        <a href={url + ".json"} download="rule-replay-reliability.json">
+        <ProjectLink
+          href={url + ".json"}
+          download="rule-replay-reliability.json"
+        >
           <Download size={16} />
           비교 기록 JSON
-        </a>
+        </ProjectLink>
       </div>
       <p>
         합성 실행 {data.cases.length}건을 고정하고 두 로컬 채점기에 같은 조건을

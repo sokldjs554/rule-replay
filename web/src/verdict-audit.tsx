@@ -1,3 +1,4 @@
+import { ProjectLink } from "./project-link";
 import { useEffect, useState } from "react";
 import { ArrowRight, ExternalLink, ChevronRight } from "lucide-react";
 import { faults, verdictLabels, request, type Fault } from "./api";
@@ -95,13 +96,13 @@ function Detail({ row }: { row: Row }) {
         <Run arm={row.before} title="v7 · 기존" fault={ref.baseline_fault} />
         <Run arm={row.after} title="v8 · 후보" fault={ref.fault} />
       </div>
-      <a
+      <ProjectLink
         href={"/v1/state-replays/" + encodeURIComponent(row.replay_id)}
         target="_blank"
         rel="noreferrer"
       >
         원본 기록 열기 · {row.replay_id.slice(0, 12)} <ExternalLink size={14} />
-      </a>
+      </ProjectLink>
     </article>
   );
 }

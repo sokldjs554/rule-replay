@@ -9,7 +9,7 @@ from pydantic import Field, StrictInt
 from sqlalchemy import Connection, Engine
 from sqlalchemy.exc import IntegrityError
 
-from rule_replay import db, store
+from rule_replay import db, projects, store
 from rule_replay.compare import replay
 from rule_replay.compare.sandbox import SimulationRequest, UnsupportedSimulation
 from rule_replay.models import Contract, Key
@@ -155,7 +155,7 @@ def append(conn: Connection, release_id: str, revision: int, event: Event):
     try:
         conn.execute(
             db.release_events.insert().values(
-                project_id=store.PROJECT,
+                project_id=store.project_id(),
                 release_id=release_id,
                 revision=revision,
                 body=body,
@@ -338,7 +338,7 @@ def transition(conn: Connection, key: str, action: Action, body: Target) -> Rele
 def routes(database: Engine) -> APIRouter:
     router = APIRouter(prefix="/v1/releases", tags=["sandbox releases"])
 
-    @router.post("", status_code=201)
+    @router.post("", status_code=201, dependencies=[projects.require("evaluate")])
     def create(body: Start) -> Release:
         with database.begin() as conn:
             return verify(conn, body)
@@ -350,32 +350,32 @@ def routes(database: Engine) -> APIRouter:
             proof = recollect(conn, events[0])
             return view(key, events, proof, now())
 
-    @router.post("/{key}/approve")
+    @router.post("/{key}/approve", dependencies=[projects.require("approve")])
     def approve(key: Key, body: Review) -> Release:
         with database.begin() as conn:
             return transition(conn, key, "approve", body)
 
-    @router.post("/{key}/canary")
+    @router.post("/{key}/canary", dependencies=[projects.require("approve")])
     def promote(key: Key, body: Target) -> Release:
         with database.begin() as conn:
             return transition(conn, key, "canary", body)
 
-    @router.post("/{key}/observe")
+    @router.post("/{key}/observe", dependencies=[projects.require("evaluate")])
     def observe(key: Key, body: Observation) -> Release:
         with database.begin() as conn:
             return transition(conn, key, "observe", body)
 
-    @router.post("/{key}/advance")
+    @router.post("/{key}/advance", dependencies=[projects.require("approve")])
     def advance(key: Key, body: Target) -> Release:
         with database.begin() as conn:
             return transition(conn, key, "advance", body)
 
-    @router.post("/{key}/rollback")
+    @router.post("/{key}/rollback", dependencies=[projects.require("approve")])
     def restore(key: Key, body: Rollback) -> Release:
         with database.begin() as conn:
             return transition(conn, key, "rollback", body)
 
-    @router.post("/{key}/probe")
+    @router.post("/{key}/probe", dependencies=[projects.require("evaluate")])
     def probe(key: Key, body: Probe):
         """Route a synthetic conversation to one recorded output. Never perform a write."""
         with database.connect() as conn:

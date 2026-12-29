@@ -1,3 +1,4 @@
+import { storageKey } from "./project";
 import {
   useEffect,
   useImperativeHandle,
@@ -536,7 +537,7 @@ export function Releases({ review }: { review: () => void }) {
       setFault(
         next.evidence.findings.find((f) => f.fault !== "none")?.fault ?? "none",
       );
-      sessionStorage.setItem(sessionKey, next.id);
+      sessionStorage.setItem(storageKey(sessionKey), next.id);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -544,7 +545,7 @@ export function Releases({ review }: { review: () => void }) {
     }
   }
   useEffect(() => {
-    const id = sessionStorage.getItem(sessionKey);
+    const id = sessionStorage.getItem(storageKey(sessionKey));
     if (id) void run(() => readRelease(id));
   }, []);
   const r = release;

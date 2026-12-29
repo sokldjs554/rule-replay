@@ -1,3 +1,4 @@
+import { ProjectLink } from "./project-link";
 import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { request, type AnswerClaim } from "./api";
@@ -149,13 +150,13 @@ function ClaimDetail({
         <dt>원래 답변</dt>
         <dd>{row.original_answer}</dd>
       </dl>
-      <a
+      <ProjectLink
         href={"/v1/state-replays/" + encodeURIComponent(row.replay_id)}
         target="_blank"
         rel="noreferrer"
       >
         원본 기록 열기 · {row.replay_id.slice(0, 12)} <ExternalLink />
-      </a>
+      </ProjectLink>
     </article>
   );
 }

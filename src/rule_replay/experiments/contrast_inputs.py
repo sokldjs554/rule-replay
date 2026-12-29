@@ -145,7 +145,7 @@ class Capture(Contract):
         archive = rollout.report().capture
         if self.archive != archive.digest or self.period_s != monitor.PERIOD:
             raise ValueError("Unrelated rollout archive or clock")
-        if tuple(map(monitor.bucket, self.conversations)) != BUCKETS:
+        if tuple(map(monitor.recorded_bucket, self.conversations)) != BUCKETS:
             raise ValueError("Unexpected probe buckets")
         selected = {k for k, p in checkpoints().items() if p.original_verdict == "incomplete"}
         trials = {f"{r.scenario}-{r.number:02}": r for r in archive.rows}
