@@ -2498,3 +2498,7 @@ uv run --frozen python labs/83_influence/influence_demo.py --assess
 uv run --frozen python -m rule_replay.results --check docs/results.md
 npm test --prefix web -- flow.spec.ts stage-five.spec.ts --grep 'omitted source|compare evidence'
 ```
+
+## Sendbird Chat 검증 범위
+
+[실행 안내](sendbird.md)와 함께 확인한다. `tests/test_sendbird.py`는 모의 Chat API와 실제 로컬 재실행 엔진을 사용한다. 제3자 참여, 메시지 바꿔치기, 응답 유실, 이전 요청 재제출을 검사한다. `web/tests/sendbird.spec.ts`는 모의 서버 응답을 사용해 새 실행이 중단되면 이전 성공 표시가 지워지는지 확인한다. 두 검사는 실제 Chat 앱의 발송 실적에 포함하지 않는다.

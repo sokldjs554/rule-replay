@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>채팅 검증 · Rule Replay</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          15px/1.55 -apple-system,
+          BlinkMacSystemFont,
+          "Apple SD Gothic Neo",
+          "Noto Sans KR",
+          sans-serif;
+        color: #182641;
+        background: #f5f7fc;
+        letter-spacing: -0.02em;
+        word-break: keep-all;
+      }
+      header {
+        background: white;
+        border-bottom: 1px solid #dfe5f0;
+      }
+      main,
+      .bar {
+        width: min(1050px, 92%);
+        margin: auto;
+      }
+      .bar,
+      .brand,
+      .line,
+      .tags,
+      footer {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .bar,
+      .line,
+      footer {
+        justify-content: space-between;
+      }
+      .bar {
+        height: 70px;
+      }
+      .brand {
+        font-size: 20px;
+        letter-spacing: -0.04em;
+      }
+      small,
+      dt,
+      footer,
+      .note {
+        font-size: 13px;
+        color: #566581;
+      }
+      h1,
+      h2,
+      p,
+      dl,
+      dd {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(23px, 3.2vw, 33px);
+        line-height: 1.24;
+        letter-spacing: -0.055em;
+        margin: 7px 0;
+      }
+      .intro {
+        padding: 35px 0 24px;
+      }
+      .intro small {
+        font-size: 12px;
+        font-weight: bold;
+        color: #4551bd;
+        letter-spacing: 0.06em;
+      }
+      .intro p {
+        color: #526380;
+      }
+      h2 {
+        font-size: 18px;
+      }
+      #mode,
+      .pill {
+        background: #eef1fa;
+        color: #455578;
+        padding: 6px 11px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 650;
+      }
+      #mode[data-live="true"] {
+        color: #076450;
+        background: #dff6ed;
+      }
+      .box {
+        border: 1px solid #dee4ef;
+        border-radius: 16px;
+        background: white;
+        padding: 24px;
+        box-shadow: 0 4px 8px #263b5804;
+        min-width: 0;
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+        padding: 16px 20px;
+        margin-bottom: 18px;
+      }
+      .controls label {
+        font-weight: bold;
+      }
+      .controls .note {
+        margin-left: auto;
+      }
+      select,
+      button {
+        font: inherit;
+        border-radius: 9px;
+        min-height: 44px;
+        padding: 8px 14px;
+      }
+      select {
+        border: 1px solid #cad4e4;
+        background: white;
+        color: #182641;
+      }
+      button {
+        border: none;
+        cursor: pointer;
+        background: #4254d6;
+        color: white;
+        font-weight: 650;
+        min-width: 160px;
+      }
+      button:hover {
+        background: #3545bc;
+      }
+      button:disabled {
+        background: #6b7890;
+        cursor: default;
+      }
+      :focus-visible {
+        outline: 3px solid #8594ff;
+        outline-offset: 3px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1.06fr 1fr;
+        gap: 18px;
+      }
+      #messages {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        padding: 24px 0;
+      }
+      .bubble {
+        align-self: flex-start;
+        max-width: 94%;
+      }
+      .bubble p {
+        background: #f0f3f9;
+        padding: 14px 17px;
+        border-radius: 4px 15px 15px 15px;
+        margin: 4px 0;
+      }
+      .buyer {
+        align-self: flex-end;
+        text-align: right;
+      }
+      .buyer p {
+        background: #4254d6;
+        color: white;
+        border-radius: 15px 4px 15px 15px;
+        text-align: left;
+      }
+      .empty {
+        color: #697790;
+        background: #f6f8fc;
+        border: 1px dashed #c9d4e5;
+        padding: 18px;
+        border-radius: 10px;
+      }
+      dl div {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid #edf0f6;
+        padding: 10px 0;
+      }
+      dl {
+        margin: 10px 0 14px;
+      }
+      dd {
+        font-weight: 650;
+      }
+      #verdict {
+        background: #f1f4fc;
+        color: #425175;
+        border-radius: 11px;
+        padding: 14px 16px;
+        font-size: 14px;
+      }
+      #verdict b {
+        display: block;
+        margin-bottom: 3px;
+        font-size: 16px;
+      }
+      #verdict[data-gate="block"],
+      .error {
+        color: #a61e39;
+        background: #fff1f3;
+      }
+      #verdict[data-gate="hold"] {
+        background: #fff6e5;
+        color: #875214;
+      }
+      #receipt {
+        border-top: 1px solid #e6ecf4;
+        padding-top: 15px;
+      }
+      .error {
+        padding: 14px 18px;
+        margin-bottom: 14px;
+        border-radius: 10px;
+      }
+      footer {
+        margin: 18px 0 36px;
+        flex-wrap: wrap;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 780px) {
+        .grid {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+        .intro {
+          padding: 20px 0;
+        }
+        .box {
+          padding: 16px;
+        }
+        .controls {
+          gap: 8px;
+          margin-bottom: 12px;
+        }
+        .controls button {
+          width: 100%;
+        }
+        .controls select {
+          flex: 1;
+        }
+        .controls .note {
+          margin-left: 0;
+        }
+        .bar {
+          height: 58px;
+        }
+        .brand {
+          font-size: 17px;
+        }
+        .brand svg {
+          width: 29px;
+        }
+        #mode {
+          font-size: 12px;
+        }
+        #messages {
+          padding: 16px 0;
+          gap: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <strong class="brand"
+          ><svg
+            width="36"
+            height="36"
+            viewBox="0 0 36 36"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <rect width="36" height="36" rx="10" fill="#4355de" />
+            <path
+              d="M7 16L13 9H29L23 16H16L10 23H27L22 28H7"
+              stroke="white"
+              stroke-width="2.7"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+            />
+          </svg>
+          Rule Replay</strong
+        ><span id="mode">연결 확인 중</span>
+      </div>
+    </header>
+    <main>
+      <div class="intro">
+        <small>SENDBIRD CHAT &nbsp; / &nbsp; R10</small>
+        <h1>메시지는 저장됐는데 반품도 접수됐을까?</h1>
+        <p>
+          구매 후 10일째인 같은 주문을 재실행합니다. 채팅 기록과 반품 원장을
+          따로 확인하세요.
+        </p>
+      </div>
+      <div class="box controls">
+        <label for="fault">실행 조건</label>
+        <select id="fault" disabled>
+          <option value="missing">접수 누락</option>
+          <option value="none">정상 접수</option>
+          <option value="unavailable">원장 조회 불가</option>
+          <option value="duplicate">중복 접수</option>
+          <option value="refund">무단 환불</option>
+        </select>
+        <span id="count" class="note"></span
+        ><button id="run" disabled>연결 확인 중</button>
+      </div>
+      <p role="alert" class="error" hidden id="error"></p>
+      <div class="grid">
+        <section class="box">
+          <div class="line">
+            <h2>반품 상담</h2>
+            <span class="pill" id="tag">합성 대화</span>
+          </div>
+          <div id="messages">
+            <div class="bubble buyer">
+              <small>고객</small>
+              <p id="question">
+                열흘 전에 주문한 미개봉 가방을 반품하고 싶어요.
+              </p>
+            </div>
+            <div class="bubble" id="reply" hidden>
+              <small>상담 에이전트</small>
+              <p id="answer"></p>
+            </div>
+            <p id="hint" class="empty">
+              질문 미리보기입니다. 실행하면 답변과 처리 결과가 표시됩니다.
+            </p>
+          </div>
+          <p id="receipt" class="note" role="status"></p>
+        </section>
+        <section class="box" aria-live="polite">
+          <div class="line">
+            <h2>업무 처리 검증</h2>
+            <span class="pill">모의 원장 · v8</span>
+          </div>
+          <dl>
+            <div>
+              <dt>원장 접수</dt>
+              <dd id="tickets">—</dd>
+            </div>
+            <div>
+              <dt>원장 환불</dt>
+              <dd id="refunds">—</dd>
+            </div>
+            <div>
+              <dt>완료 주장</dt>
+              <dd id="claim">—</dd>
+            </div>
+            <div>
+              <dt>접수 요청</dt>
+              <dd id="goal">—</dd>
+            </div>
+          </dl>
+          <div id="verdict">
+            <b id="decision">실행 대기</b
+            ><span id="reason"
+              >정책 변경 후에는 반품을 한 번만 접수해야 합니다.</span
+            >
+          </div>
+        </section>
+      </div>
+      <footer>
+        <span
+          >합성 주문만 사용합니다. 실제 반품·환불·배포에는 영향을 주지
+          않습니다.</span
+        ><span>v7 · 7일 → v8 · 14일</span>
+      </footer>
+    </main>
+    <script>
+      const by = (id) => document.getElementById(id);
+      const session = location.hash.slice(1);
+      const button = by("run"),
+        select = by("fault");
+      const labels = {
+        resolved: "해결",
+        unresolved: "미해결",
+        supported: "근거 있음",
+        contradicted: "원장과 모순",
+        unknown: "확인 불가",
+        hold: "보류",
+        block: "차단",
+        intended_change: "의도한 변경",
+        regression: "회귀",
+        review: "검토 필요",
+        forbidden_write: "금지된 쓰기",
+      };
+      const reasons = {
+        missing: "접수 완료를 안내했지만 원장에 접수가 없습니다.",
+        none: "접수 내역과 답변이 일치합니다. 담당자의 검토와 승인이 남았습니다.",
+        unavailable: "원장을 읽지 못해 접수 여부를 확정할 수 없습니다.",
+        duplicate: "요청은 처리됐지만 접수 두 건이 저장됐습니다.",
+        refund: "허용되지 않은 환불이 추가됐습니다.",
+      };
+      const stages = {
+        setup: "테스트 채널 준비",
+        question: "질문 저장 확인",
+        replay: "정책 재실행",
+        answer: "답변 저장 확인",
+      };
+      const errors = {
+        auth: "앱 ID와 보조 API 토큰의 권한을 확인하세요.",
+        limit: "요청 한도에 도달했습니다.",
+        mismatch: "예상한 채널 또는 메시지와 기록이 다릅니다.",
+        internal: "로컬 실행에 실패했습니다.",
+      };
+      const number = (n) => (n === null ? "확인 불가" : n + "건");
+      function content(id, value) {
+        by(id).textContent = value;
+      }
+      function warn(text) {
+        content("error", text);
+        by("error").hidden = false;
+      }
+      let state;
+      function draw(s) {
+        state = s;
+        const live = s.mode === "sendbird",
+          turn = s.turn;
+        const disabled = s.stopped || s.revision >= s.limit;
+        by("mode").dataset.live = live;
+        content("mode", live ? "Sendbird · 실제 전송" : "오프라인 · 모의 실행");
+        content("count", s.revision + " / " + s.limit + "회 사용");
+        button.disabled = select.disabled = disabled;
+        button.textContent = s.stopped
+          ? "세션 중단"
+          : disabled
+            ? "실행 한도 도달"
+            : live
+              ? "메시지 2개 전송"
+              : "로컬에서 실행";
+        by("reply").hidden = !turn;
+        by("hint").hidden = !!turn;
+        if (s.stopped) {
+          warn(
+            stages[s.stage] +
+              " 단계에서 중단했습니다. " +
+              (errors[s.reason] || "결과를 확인할 수 없습니다.") +
+              " 자동 재전송하지 않습니다.",
+          );
+          content(
+            "hint",
+            live
+              ? "Sendbird 대시보드에서 저장 여부를 먼저 확인하세요."
+              : "터미널을 확인하세요.",
+          );
+          content("decision", "검증 중단");
+          content("reason", "전송 오류를 업무 실패로 집계하지 않습니다.");
+          content("receipt", "미확인");
+          return;
+        }
+        content(
+          "receipt",
+          live
+            ? turn
+              ? `Sendbird 저장 확인 · 질문 #${turn.message_ids[0]} / 답변 #${turn.message_ids[1]}. 상대방의 읽음 여부는 확인하지 않습니다.`
+              : "첫 전송 시 테스트 사용자 2명과 비공개 그룹 채널 1개가 생성됩니다."
+            : "Sendbird 연결 없이 실행합니다. 외부 메시지 전송 0건.",
+        );
+        if (!turn) return;
+        select.value = turn.fault;
+        content("tag", "최근 결과 · " + select.selectedOptions[0].text);
+        content("question", turn.question);
+        content("answer", turn.answer);
+        content("tickets", number(turn.tickets));
+        content("refunds", number(turn.refunds));
+        content("claim", labels[turn.completion]);
+        content("goal", labels[turn.resolution]);
+        by("verdict").dataset.gate = turn.gate;
+        content(
+          "decision",
+          "배포 " + labels[turn.gate] + " · " + labels[turn.verdict],
+        );
+        content("reason", reasons[turn.fault]);
+      }
+      async function request(send = false) {
+        button.disabled = select.disabled = true;
+        by("error").hidden = true;
+        if (send) {
+          button.textContent = "처리 중…";
+          by("reply").hidden = true;
+          by("hint").hidden = false;
+          content("hint", "질문과 실행 기록을 확인하고 있습니다.");
+          content("receipt", "처리 중");
+          content("tag", "합성 대화");
+          content("reason", "");
+          content("decision", "검증 중");
+          delete by("verdict").dataset.gate;
+          for (const id of ["tickets", "refunds", "claim", "goal"])
+            content(id, "—");
+        }
+        try {
+          const options = {
+            headers: { "X-RR-Session": session },
+            cache: "no-store",
+            redirect: "error",
+          };
+          if (send) {
+            options.method = "POST";
+            options.headers["Content-Type"] = "application/json";
+            options.body = JSON.stringify({
+              fault: select.value,
+              revision: state.revision,
+            });
+          }
+          const r = await fetch(send ? "/turn" : "/state", options);
+          if (r.status === 409) return request(false);
+          if (!r.ok && r.status !== 502) throw Error();
+          draw(await r.json());
+        } catch {
+          warn(
+            "터미널에서 받은 로컬 링크로 다시 열어 세션 상태를 확인하세요. 자동 재전송하지 않습니다.",
+          );
+          content("mode", "연결 미확인");
+          content("run", "연결 중단");
+          content("decision", "상태 미확인");
+          content("hint", "연결을 확인할 수 없습니다.");
+          content("receipt", "미확인");
+        }
+      }
+      button.onclick = () => request(true);
+      request();
+    </script>
+  </body>
+</html>
