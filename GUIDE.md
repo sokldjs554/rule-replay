@@ -8,7 +8,7 @@
 
 [기술 성과와 재현 방법](docs/results.md) · [판정과 성과 비교 데모](https://rule-replay-showcase.ykh13571.chatgpt.site/#results) · [운영 지표](#운영-지표)
 
-[개발 실습](labs/) · [모바일 화면](docs/review-mobile.png) · [영향 지도](docs/impact-map.png) · [실행 분석](docs/trace-desktop.png) · [회귀 판정](docs/verdict-desktop.png) · [답변 근거](docs/grounding-desktop.png) · [요청 해결](docs/resolution-desktop.png) · [모델 비교](docs/models-desktop.png) · [정책 검토함](docs/reviews-desktop.png) · [배포 관제](docs/release-desktop.png) · [판정 감사](docs/audit-desktop.png) · [버전 관리](docs/registry-desktop.png) · [Python SDK](sdk/) · [검증 기록](docs/verification.md)
+[Sendbird Chat 연결](docs/sendbird.md) · [개발 실습](labs/) · [모바일 화면](docs/review-mobile.png) · [영향 지도](docs/impact-map.png) · [실행 분석](docs/trace-desktop.png) · [회귀 판정](docs/verdict-desktop.png) · [답변 근거](docs/grounding-desktop.png) · [요청 해결](docs/resolution-desktop.png) · [모델 비교](docs/models-desktop.png) · [정책 검토함](docs/reviews-desktop.png) · [배포 관제](docs/release-desktop.png) · [판정 감사](docs/audit-desktop.png) · [버전 관리](docs/registry-desktop.png) · [Python SDK](sdk/) · [검증 기록](docs/verification.md)
 
 ![변경 검토 화면](docs/review-desktop.png)
 

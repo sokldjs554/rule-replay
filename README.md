@@ -39,7 +39,7 @@ Rule Replay는 정책 변경 전후에 같은 요청을 재실행한다. 버전�
 | 답변 근거와 요청 해결 | [주장 검증](src/rule_replay/checks/grounding.py) · [요청 판정](src/rule_replay/checks/resolution.py) · [FastAPI 사용 예시](GUIDE.md#api) |
 | 회귀 검증과 실패 분석 | [판정 우선순위](src/rule_replay/verdict/classify.py) · [원본별 영향](src/rule_replay/audit/influence.py) · [원인 교체 실험](GUIDE.md#원인-분석) |
 | 버전 관리와 배포 | [프롬프트 이력](GUIDE.md#버전-관리) · [GitHub Actions](.github/workflows/ci.yml) · [승인과 차단](src/rule_replay/release/gate.py) · [카나리와 복구](GUIDE.md#배포-관제) |
-| 연동과 관측 | [Five Whys Agent 연동](sdk/README.md#five-whys-agent) · [실행 기록 검증](GUIDE.md#외부-실행-기록-검증) · [프로젝트별 운영 지표](GUIDE.md#운영-지표) |
+| 연동과 관측 | [Sendbird Chat 테스트 앱](docs/sendbird.md) · [Five Whys Agent 연동](sdk/README.md#five-whys-agent) · [실행 기록 검증](GUIDE.md#외부-실행-기록-검증) · [프로젝트별 운영 지표](GUIDE.md#운영-지표) |
 
 ## 로컬에서 재현하기
 
